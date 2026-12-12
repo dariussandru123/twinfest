@@ -37,7 +37,7 @@ function compare(map,proposal,original){
 function Preview({plan,proposal,original,selected,select,source}){
   const parent=useRef(),map=useRef(),cb=useRef(),[ready,readySet]=useState(false)
   const [pins,setPins]=useState([]),[flat,setFlat]=useState(false),[missing,setMissing]=useState(false)
-  const [base]=useBackground()
+  const [base,,baseRevision]=useBackground()
   const shown=proposal&&!original?proposal.next:plan
   const features=shown.features
   const pick=uid=>{if(!proposal)select(uid||null)}
@@ -54,7 +54,7 @@ function Preview({plan,proposal,original,selected,select,source}){
     catch{parent.current.replaceChildren();map.current=localPlan(parent.current,cb)}
     return ()=>map.current?.remove()
   },[])
-  useEffect(()=>{if(ready){setMissing(false);setBase(map.current,base)}},[ready,base])
+  useEffect(()=>{if(ready){setMissing(false);setBase(map.current,base)}},[ready,base,baseRevision])
   useEffect(()=>{
     if(!ready)return
     const m=map.current
@@ -71,7 +71,7 @@ function Preview({plan,proposal,original,selected,select,source}){
   return <section className="setup-map">
     <div className="map" ref={parent}/>
     {base==='Plan'&&<div className="grid"/>}
-    <BackgroundPicker/>
+    <BackgroundPicker failed={missing}/>
     {ready&&map.current?.local&&!missing&&<Credit base={base}/>}
     <div className="markers">{!proposal&&pins.map(({f,x,y,full,overview})=>overview?
       <button key="overview" className="event-pin" style={{left:x,top:y}} onClick={()=>camera(map.current,features,true)}>{shown.name}</button>:

@@ -41,7 +41,7 @@ export function context(plan,selected,prompt){
   const catalog=fs.flatMap((f,i)=>{
     if(area>=0&&i!==area&&!scope.contains(f))return []
     const [lon,lat]=center(f),[[w,s],[e,n]]=bounds([f])
-    return [[i,kind(f),brief(f.properties.name||f.properties.surface||id(f)),
+    return [[i,kind(f),brief(title(f)),
       round((lon-x)*eastUnit(y)),round((lat-y)*111320),f.properties.height_m??0,
       round((e-w)*eastUnit(lat)),round((n-s)*111320)]]
   })

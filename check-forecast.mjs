@@ -5,7 +5,7 @@ import {buildSync} from 'esbuild'
 const script=buildSync({entryPoints:['src/festival/forecast.js'],platform:'node',bundle:true,format:'cjs',write:false})
 const mod={exports:{}}
 new Function('module',script.outputFiles[0].text)(mod)
-const {forecast,frameAt}=mod.exports
+const {forecast,frameAt,weatherComparison}=mod.exports
 const event={open:'16:00',close:'05:00',day1:'69000',day2:'82000',day3:'74000'}
 const slots=['Main','Rock','Dance','Bar','Gate','Path']
 const shows=[
@@ -102,6 +102,33 @@ assert.ok(at(wet,1350).total<at(dry,1350).total)
 assert.ok(at(wet,1350).zones[0].n<at(dry,1350).zones[0].n)
 assert.ok(at(wet,1320).zones[5].n>at(dry,1320).zones[5].n)
 assert.ok(at(hot,1350).zones[3].n>at(dry,1350).zones[3].n)
+// Same concert, rail timetable and tickets. Only the hour of weather changes.
+const weatherFor=(kind,temp)=>[{minute:1260,kind,temp},{minute:1320,kind:'clear',temp:25}]
+const hour=(kind,temp)=>run({weather:weatherFor(kind,temp)})
+const drizzle=hour('rain',20),warm=hour('heat',33),severeHeat=hour('heat',39),storm=hour('storm',18)
+for(const result of [drizzle,warm,severeHeat,storm]){
+ balanced(result)
+ assert.deepEqual(at(result,1255),at(dry,1255))
+ assert.equal(at(result,1260).total,at(dry,1260).total)
+}
+for(const mild of [drizzle,warm]){
+ assert.equal(mild.attendance,dry.attendance)
+ assert.ok(at(mild,1315).total>.98*at(dry,1315).total)
+ assert.ok(at(mild,1315).zones[0].n>.95*at(dry,1315).zones[0].n)
+}
+for(const severe of [severeHeat,storm]){
+ assert.ok(at(severe,1315).total<.94*at(dry,1315).total)
+ assert.ok(at(severe,1315).zones[0].n<.75*at(dry,1315).zones[0].n)
+ assert.ok(at(severe,1345).zones[0].n>at(severe,1315).zones[0].n)
+}
+const fullStorm=run({weather:[{minute:960,kind:'storm',temp:17}]})
+balanced(fullStorm)
+assert.ok(fullStorm.attendance<.9*dry.attendance&&fullStorm.attendance>.7*dry.attendance)
+assert.equal(fullStorm.plannedAttendance,dry.attendance)
+const preview=weatherComparison({event,slots,shows,trains,day:1,weather:weatherFor('storm',18)},[],1260,1320)
+assert.ok(preview.site< -3&&preview.stages< -25)
+assert.deepEqual(weatherComparison({event,slots,shows:[],trains,day:1,weather:[]},[],1260,1320),{site:0,stages:null})
+
 const shifted=run({variant:0}),extra=run({variant:1}),rain=run({variant:2}),staggered=run({variant:3})
 assert.equal(shifted.shifted.start,1275)
 assert.equal(shows[1].start,1260)

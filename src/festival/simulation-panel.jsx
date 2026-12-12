@@ -1,18 +1,14 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import {UsersRound,Footprints,DoorOpen,Martini,AudioLines,PanelRightOpen,PanelRightClose,X,TrainFront,Shuffle,ArrowDownLeft,ArrowUpRight,AlertTriangle,ChevronRight,ChevronDown,Check,Clock3,Maximize2,Minimize2,CloudLightning,Cloud,Sun,ThermometerSun,Moon,CloudRain} from 'lucide-react'
+import {UsersRound,Footprints,DoorOpen,Martini,AudioLines,PanelRightOpen,PanelRightClose,X,TrainFront,Shuffle,ArrowDownLeft,ArrowUpRight,AlertTriangle,ChevronRight,ChevronDown,Check,Clock3,Maximize2,Minimize2} from 'lucide-react'
 import {Wordmark,useUI,fmt,time,dayNames,colors} from './ui'
 import {estimateWait} from './locations'
 import {displayZones} from './simulation-events'
-import {Scenarios} from '../signs'
 import {isEvent,planningScore} from './lineup'
-import {weatherNames} from './conditions'
+import {WeatherSymbol} from './weather-editor'
+import {weatherLabel} from './conditions'
 import {closedAt,overlaps,queueSize,railFocus} from './trains.js'
 
 export const tone=v=>v>=100?colors[4]:v>=80?colors[2]:colors[3]
-export function WeatherSymbol({frame,size=21}){
- const Icon={cloudy:Cloud,storm:CloudLightning,rain:CloudRain,heat:ThermometerSun,clear:frame.minute>=1260?Moon:Sun}[frame.weather.kind]
- return <Icon size={size} aria-hidden="true"/>
-}
 function RailMenu({frame,result,jump}){
   const [open,setOpen]=useState(false)
   const menu=useRef()
@@ -48,11 +44,17 @@ function RailMenu({frame,result,jump}){
   </div>
 }
 
-export function SimHeader({result,jump,frame,simDay,startDay,shuffle,full,expand,clock,compareOpen,toggleComparison,panel,setPanel}){
+export function SimHeader({result,jump,frame,simDay,startDay,shuffle,editWeather,full,expand,clock,compareOpen,panel,setPanel}){
  const {event}=useUI()
  const Icon=full?Minimize2:Maximize2
  const label=full?'Ieși din ecran complet':'Ecran complet'
- const {kind,temp}=frame.weather
+ const {temp}=frame.weather
+ const weather=<div className={full?'hud-weather':'sim-conditions'}>
+   <button className="sim-weather-button" aria-label="Configurează vremea" aria-haspopup="dialog" title="Configurează vremea" onClick={editWeather}>
+     <WeatherSymbol frame={frame} size={19}/><b>{temp}°C</b><span>{weatherLabel(frame.weather)}</span><ChevronDown size={14}/>
+   </button>
+   <button className="sim-shuffle" onClick={shuffle} title="Meteo aleatoriu" aria-label="Meteo aleatoriu"><Shuffle size={16}/></button>
+ </div>
  const sec=useRef()
  useEffect(()=>{
   const c=clock.current
@@ -74,13 +76,10 @@ export function SimHeader({result,jump,frame,simDay,startDay,shuffle,full,expand
   <button className="hud-people" aria-pressed={panel} title="Ocuparea zonelor" onClick={()=>setPanel(!panel)}>
     <UsersRound size={17}/><b>{fmt(frame.total)}</b><span>în festival</span>
   </button>
-  <button className="hud-weather" aria-label="Meteo aleatoriu" title="Meteo aleatoriu" onClick={shuffle}>
-    <WeatherSymbol frame={frame} size={19}/><b>{temp}°C</b><span>{weatherNames[kind]}</span><Shuffle size={13}/>
-  </button>
+  {weather}
   <RailMenu {...{frame,result,jump}}/>
   <time className="sim-now">{time(frame.minute)}<span>:<span ref={sec}>00</span></span>{frame.minute>=1440&&<sup>+1</sup>}</time>
   <div className="hud-actions">
-    <button className="hud-action" aria-label="Compară scenarii" title="Compară scenarii" aria-expanded={!!compareOpen} onClick={toggleComparison}><Scenarios size={17}/></button>
     {!compareOpen&&<button className="hud-action sim-panel-toggle" aria-pressed={panel} aria-label={panel?'Ascunde panoul':'Arată panoul'} title={panel?'Ascunde panoul':'Arată panoul'} onClick={()=>setPanel(!panel)}>
       {panel?<PanelRightClose size={18}/>:<PanelRightOpen size={18}/>}
     </button>}
@@ -94,14 +93,7 @@ export function SimHeader({result,jump,frame,simDay,startDay,shuffle,full,expand
     <span>{d.split(',')[0]}</span> {d.split(', ')[1].split(' ')[0]}<em> iul.</em>
    </button>)}
   </div>
-  <button className="sim-scenarios" onClick={toggleComparison} aria-expanded={!!compareOpen}
-    aria-controls={compareOpen?'sim-scenarios':undefined} title="Compară scenarii" aria-label="Compară scenarii">
-   <Scenarios size={17}/><span>Scenarii</span>
-  </button>
-  <div className="sim-conditions">
-   <WeatherSymbol frame={frame} size={19}/><strong>{temp}°C</strong><span>{weatherNames[kind]}</span>
-   <button onClick={shuffle} title="Meteo aleatoriu" aria-label="Meteo aleatoriu"><Shuffle size={16}/></button>
-  </div>
+  {weather}
   <time className="sim-now">{time(frame.minute)}<span>:<span ref={sec}>00</span></span>{frame.minute>=1440&&<sup>+1</sup>}</time>
   {!compareOpen&&<button className="sim-expand sim-panel-toggle" aria-pressed={panel} title={panel?'Ascunde panoul':'Arată panoul'} aria-label={panel?'Ascunde panoul':'Arată panoul'} onClick={()=>setPanel(!panel)}>
    {panel?<PanelRightClose size={18}/>:<PanelRightOpen size={18}/>}

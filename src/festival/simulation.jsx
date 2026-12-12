@@ -1,11 +1,12 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react'
+import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
 import {Play,Pause,RotateCcw,ChevronRight,X} from 'lucide-react'
-import {WeatherSymbol,SimHeader,History,Occupancy,tone} from './simulation-panel'
+import {WeatherSymbol,WeatherEditor} from './weather-editor'
+import {SimHeader,History,Occupancy,tone} from './simulation-panel'
 import {playbackEvents,simulationEvents,pauseSeconds,toastSeconds,displayZones} from './simulation-events'
 import {railFocus,overlaps} from './trains.js'
-import {Scenarios,Atlas} from '../signs'
+import {Atlas} from '../signs'
 import {useUI,Button,IconButton,Tabs,dayNames,fmt,time} from './ui'
-import {randomWeather,weatherNames} from './conditions'
+import {randomWeather,saveWeather,weatherLabel} from './conditions'
 import {useForecast,pressureWindows,frameIndex} from './use-forecast'
 import {TwinMap,useTwin} from './twin-map'
 import {ScenarioPanel} from './scenario-panel'
@@ -22,8 +23,8 @@ function WeatherStrip({frames,frame,jump}){
   },[hour,frames])
   return <section className="sim-hours" ref={strip} aria-label="Prognoza pe ore">
     {hours.map(f=><button key={f.minute} onClick={()=>jump(f.minute)}
-      title={time(f.minute)+' · '+weatherNames[f.weather.kind]+' · '+f.weather.temp+'°C'}
-      aria-label={time(f.minute)+' · '+weatherNames[f.weather.kind]+' · '+f.weather.temp+'°C'}
+      title={time(f.minute)+' · '+weatherLabel(f.weather)+' · '+f.weather.temp+'°C'}
+      aria-label={time(f.minute)+' · '+weatherLabel(f.weather)+' · '+f.weather.temp+'°C'}
       aria-pressed={Math.floor(f.minute/60)===hour}
       data-wet={['rain','storm'].includes(f.weather.kind)}>
       <time>{time(f.minute)}</time><WeatherSymbol frame={f} size={18}/><strong>{f.weather.temp}°</strong>
@@ -31,9 +32,10 @@ function WeatherStrip({frames,frame,jump}){
   </section>
 }
 
-function Player({result,frame,playing,hold,toggle,speed,setSpeed,jump,focus,restart,full,timeline}){
+function Player({result,frame,playing,hold,toggle,speed,setSpeed,jump,focus,restart,timeline}){
   const stops=useMemo(()=>[...timeline.values()].flat().filter(e=>e.pause).sort((a,b)=>a.minute-b.minute),[timeline])
-  const next=full&&stops.find(e=>e.minute>frame.minute)
+  const chartFill=useId()
+  const next=stops.find(e=>e.minute>frame.minute)
   const {frames,open,close}=result
   const zone=displayZones(frame).find(z=>z.index===focus)
   const [hover,setHover]=useState(null)
@@ -60,17 +62,15 @@ function Player({result,frame,playing,hold,toggle,speed,setSpeed,jump,focus,rest
   const line=points.map((n,i)=>position(frames[i].minute)+','+(34-32*n/peak)).join(' ')
   const over=hover==null?null:result.counts[hover-open]
   return <div className="sim-player">
-    <div className="sim-controls">
-      <IconButton icon={playing?Pause:Play} label={hold?'Rămâi în pauză':playing?'Pauză':'Redă'} onClick={toggle}/>
-      <IconButton icon={RotateCcw} label={'Reia festivalul din prima zi, ora '+time(open)} onClick={restart}/>
-      <select aria-label="Viteza redării" title={speed<.5?'Un minut de festival în '+.5/speed+' secunde':speed===.5?'Un minut de festival pe secundă':2*speed+' minute de festival pe secundă'} value={speed} onChange={e=>setSpeed(+e.target.value)}>
-        {[.1,.25,.5,1,2,4,8].map(v=><option key={v} value={v}>{v.toLocaleString('ro-RO')}×</option>)}
-      </select>
-      <div className="sim-scope">{zone?zone.name:'Public total'}<small>{hold?'Pauză automată':playing?'În redare':'În pauză'}</small></div>
-    </div>
     <div className="sim-scrub">
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-        <polygon points={'0,34 '+line+' 100,34'} fill="var(--pink)" opacity=".34"/>
+        <defs>
+          <linearGradient id={chartFill} x2="0" y2="100%">
+            <stop stopColor="var(--pink)" stopOpacity=".4"/>
+            <stop offset="1" stopColor="var(--pink)" stopOpacity=".07"/>
+          </linearGradient>
+        </defs>
+        <polygon points={'0,34 '+line+' 100,34'} fill={'url(#'+chartFill+')'}/>
         <polyline points={line} fill="none" vectorEffect="non-scaling-stroke" stroke="var(--accent)" strokeWidth="1.5"/>
         <rect y="36" height="4" width="100" fill="var(--line)"/>
         {windows.map(({start,end,color},i)=><rect key={i} x={position(start)} y="36" height="4" width={position(end)-position(start)} fill={color}/>)}
@@ -80,13 +80,21 @@ function Player({result,frame,playing,hold,toggle,speed,setSpeed,jump,focus,rest
       <i className="sim-needle" style={{left:position(frame.minute)+'%'}}/>
       <input type="range" min={open} step={1} max={close} aria-label="Ora simulării" aria-valuetext={time(frame.minute)} value={frame.minute}
         onChange={e=>jump(+e.target.value)}
-        onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();setHover(Math.round(open+(close-open)*(e.clientX-r.left-8)/(r.width-16)))}}
+        onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();setHover(Math.round(open+(close-open)*Math.max(0,Math.min(1,(e.clientX-r.left-8)/(r.width-16)))))}}
         onPointerLeave={()=>setHover(null)} onPointerUp={()=>setHover(null)}/>
-      {over&&<span className="sim-tip" style={{left:Math.min(83,Math.max(17,position(over.minute)))+'%'}}>{time(over.minute)} · {fmt(zone?displayZones(over).find(z=>z.index===focus)?.n??0:over.total)} pers.</span>}
+      {over&&<span className="sim-tip" style={{'--hover-at':position(over.minute)+'%'}}>{time(over.minute)} · {fmt(zone?displayZones(over).find(z=>z.index===focus)?.n??0:over.total)} pers.</span>}
     </div>
-    {full&&<button className="sim-next" disabled={!next} title={next?.title} onClick={()=>jump(next.minute,next.zone,next)}>
-      <span><small>{next?'Urmează la '+time(next.minute):'Sfârșitul programului'}</small><strong>{next?.title??'Zi încheiată'}</strong></span>
-      {next&&<ChevronRight size={16}/>}
+    <div className="sim-scope">{zone?zone.name:'Public total'}<small>{hold?'Pauză automată':playing?'În redare':'În pauză'}</small></div>
+    <div className="sim-controls">
+      <IconButton icon={RotateCcw} label={'Reia festivalul din prima zi, ora '+time(open)} onClick={restart}/>
+      <IconButton className="iconbtn sim-play" icon={playing?Pause:Play} label={hold?'Rămâi în pauză':playing?'Pauză':'Redă'} onClick={toggle}/>
+      <select aria-label="Viteza redării" title={speed<.5?'Un minut de festival în '+.5/speed+' secunde':speed===.5?'Un minut de festival pe secundă':2*speed+' minute de festival pe secundă'} value={speed} onChange={e=>setSpeed(+e.target.value)}>
+        {[.1,.25,.5,1,2,4,8].map(v=><option key={v} value={v}>{v.toLocaleString('ro-RO')}×</option>)}
+      </select>
+    </div>
+    {next&&<button className="sim-next" title={next.title} onClick={()=>jump(next.minute,next.zone,next)}>
+      <span><small>Urmează la {time(next.minute)}</small><strong>{next.title}</strong></span>
+      <ChevronRight size={16}/>
     </button>}
   </div>
 }
@@ -101,7 +109,7 @@ function cause(window,result){
     const name=i=>frame.zones.find(z=>z.index===i)?.name
     if(flow)return name(flow.from)+' → '+name(flow.to)
   }
-  return weatherNames[frame.weather.kind]+' · '+frame.weather.temp+'°C'
+  return weatherLabel(frame.weather)+' · '+frame.weather.temp+'°C'
 }
 
 function DailyPeaks({result,jump,minute}){
@@ -124,6 +132,7 @@ export function Simulation(){
   const [playing,setPlaying]=useState(false),[speed,setSpeed]=useState(.5),map=useRef()
   const [preview,setPreview]=useState(null),[alternate,setAlternate]=useState(false)
   const [full,setFull]=useState(false),[panel,setPanel]=useState(true)
+  const [editingWeather,setEditingWeather]=useState(false)
   const [minimal,setMinimal]=useState(false)
   const [fullPanel,setFullPanel]=useState(false)
   const panelOpen=(full?fullPanel:panel)&&!minimal
@@ -173,20 +182,25 @@ export function Simulation(){
     }
   }
   useEffect(()=>{
-    if(hold||messages?.length===0)return
-    const id=setTimeout(()=>showMessages([]),toastSeconds*1000)
+    if(messages?.length===0)return
+    // Minor notices expire in real time even when a different event pauses playback.
+    const expiry=messages?.[0]?.expiresAt&&Math.min(...messages.map(n=>n.expiresAt))
+    const id=setTimeout(()=>{
+      if(!expiry)showMessages([])
+      else showMessages(list=>list?.filter(n=>n.expiresAt>Date.now())??[])
+    },expiry?Math.max(0,expiry-Date.now()):toastSeconds*1000)
     return ()=>clearTimeout(id)
-  },[hold,messages,simDay,replay])
+  },[messages,simDay,replay])
   useEffect(()=>{
-    if(!hold)return
+    if(!hold||editingWeather)return
     const id=setTimeout(()=>{
       if(hold.seconds<=1){resume();return}
       setHold({...hold,seconds:hold.seconds-1})
     },1000)
     return ()=>clearTimeout(id)
-  },[hold])
+  },[hold,editingWeather])
   useEffect(()=>{
-    if(!playing||hold)return
+    if(!playing||hold||editingWeather)return
     let id,previous,closedAt
     const c=clock.current
     function tick(now){
@@ -194,7 +208,11 @@ export function Simulation(){
       previous=now
       const target=Math.min(close,c.minute+elapsed*speed/500)
       const {stop:events,notices}=playbackEvents(timeline,opening.current&&c.minute===open?open-1:c.minute,target)
-      if(notices.length)showMessages(notices)
+      if(notices.length){
+        const now=Date.now()
+        const hints=notices.filter(n=>n.pause===false).map(n=>({...n,expiresAt:now+toastSeconds*1000}))
+        showMessages(old=>[...hints,...(old??[]).filter(n=>n.expiresAt>now)].slice(0,2))
+      }
       opening.current=false
       const minute=events?.[0].minute??target
       const changed=Math.floor(minute)!==Math.floor(c.minute)
@@ -206,7 +224,7 @@ export function Simulation(){
       c.seconds?.(minute)
       if(changed)setSimMinute(Math.floor(minute))
       if(events){
-        setHold({events,seconds:pauseSeconds})
+        setHold({events:events.filter(n=>n.pause!==false),seconds:pauseSeconds})
         return
       }
       if(minute===close){
@@ -227,7 +245,7 @@ export function Simulation(){
     }
     id=requestAnimationFrame(tick)
     return ()=>cancelAnimationFrame(id)
-  },[playing,hold,speed,simDay,open,close,lastDay,timeline,zone])
+  },[playing,hold,editingWeather,speed,simDay,open,close,lastDay,timeline,zone])
   function move(minute){
     setInstant(null)
     setHold(null)
@@ -255,6 +273,8 @@ export function Simulation(){
     if(playing){pause();return}
     if(frame.minute===close){startDay(lastDay?0:simDay+1,true);return}
     if(!program)setProgram(shows)
+    // A selected event belongs to the manual preview, not the next playback tick.
+    showMessages(old=>old?.filter(n=>!n.pause)??old)
     setPlaying(true)
   }
   function jump(minute,i=focus,event){
@@ -267,12 +287,17 @@ export function Simulation(){
     jump(minute,i,event)
     map.current.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   }
-  function shuffle(){
+  function applyWeather(next){
+    setEditingWeather(false)
     pause()
     showMessages([])
     if(variant===2)setAlternate(false)
-    const next=randomWeather(forecasts[simDay],frame.minute)
-    setForecasts(prev=>prev.map((w,i)=>i===simDay?next:w))
+    const days=forecasts.map((w,i)=>i===simDay?next:w)
+    saveWeather(days)
+    setForecasts(days)
+  }
+  function shuffle(){
+    applyWeather(randomWeather(forecasts[simDay],frame.minute))
   }
   useEffect(()=>{
     if(!compareOpen)return
@@ -291,14 +316,18 @@ export function Simulation(){
     setAlternate(!!i)
   }
   function resume(){
-    showMessages([])
+    showMessages(old=>(old??[]).filter(n=>n.expiresAt>Date.now()))
     setHold(null)
+  }
+  function dismiss(key){
+    showMessages(old=>(old??[]).filter(n=>n.key!==key))
   }
   const events=messages??timeline.get(current)
   return <div className="simulation">
     {!result.acts.length&&<p>Nu sunt spectacole programate în această zi.</p>}
     <div className="sim-console" ref={map} data-full={full}>
-      <SimHeader {...{result,frame,simDay,startDay,shuffle,full,expand,clock,compareOpen,jump}} panel={panelOpen} setPanel={changePanel} toggleComparison={()=>setCompareOpen(!compareOpen)}/>
+      <SimHeader {...{result,frame,simDay,startDay,shuffle,full,expand,clock,compareOpen,jump}} panel={panelOpen} setPanel={changePanel} editWeather={()=>setEditingWeather(true)}/>
+      {editingWeather&&<WeatherEditor program={program} variant={variant} day={simDay} forecast={forecasts[simDay]} minute={frame.minute} open={open} close={close} apply={applyWeather} cancel={()=>setEditingWeather(false)}/>}
       {preview&&<div className="sim-comparison">
         <Tabs value={Number(alternate)} values={['Plan inițial',preview.name]} onChange={switchPlan}/>
         {variant===0&&<p>{result.shifted?result.shifted.name+' · '+time(result.shifted.start)+' – '+time(result.shifted.end):'Nu există un interval liber pentru decalare.'}</p>}
@@ -306,11 +335,11 @@ export function Simulation(){
       </div>}
       <div className="sim-stage" data-wide={!panelOpen&&!compareOpen}>
         <TwinMap key={simDay+'-'+replay} {...{result,frame,clock,focus,twin,hold,pause,minimal,setMinimal}} playing={playing&&!hold}
-          resume={resume} eventGroup={events} onFocus={toggleZone}/>
+          resume={resume} dismiss={dismiss} eventGroup={events} onFocus={toggleZone}/>
         {compareOpen?<ScenarioPanel program={program} preview={showVariant} close={()=>setCompareOpen(false)}/>:
          panelOpen&&<Occupancy {...{result,frame,focus,jump,full,twin}} close={()=>changePanel(false)} onFocus={toggleZone}/>}
       </div>
-      <Player {...{result,frame,playing,hold,toggle,speed,setSpeed,jump,focus,full,timeline}} restart={()=>startDay(0)}/>
+      <Player {...{result,frame,playing,hold,toggle,speed,setSpeed,jump,focus,timeline}} restart={()=>startDay(0)}/>
     </div>
     <WeatherStrip frames={result.frames} frame={frame} jump={visit}/>
     <div className="sim-details">
@@ -327,10 +356,7 @@ export function Simulation(){
         <p>Trenurile trec fără oprire. În scenariul demo, aproximativ 65% din sosiri trec pe la barieră spre poarta 1. Ceilalți folosesc poarta 2. Poți modifica intervalele în Configurare → Acces și transport.</p>
         <p>Galbenul afișează o notificare discretă. La roșu, la concerte și la alerte, redarea se oprește patru secunde. Butonul Pauză anulează reluarea automată. Pragurile, capacitățile și timpii sunt estimări demonstrative, fără calibrare în teren.</p>
       </details>
-      <div className="row wrap">
-        {can('teren')&&<Button icon={Atlas} onClick={()=>go('teren')}>Deschide Teren GIS</Button>}
-        <Button icon={Scenarios} onClick={()=>{setCompareOpen(true);map.current?.scrollIntoView({block:'start'})}}>Compară scenarii</Button>
-      </div>
+      {can('teren')&&<Button icon={Atlas} onClick={()=>go('teren')}>Deschide Teren GIS</Button>}
     </div>
   </div>
 }

@@ -1,3 +1,4 @@
+import {weatherImpact} from './conditions'
 import {isEvent,planningScore} from './lineup'
 import {measure} from './lane-routing'
 // A visit is one arrival, a stationary stay, and a walk to the next goal.
@@ -132,8 +133,8 @@ function journey(layout,routing,a,b,id,pace,result){
   const t=b.initial||b.release?b.at:Math.max(a.at,b.at-distance(a.point,b.point)/pace)
   const leg=routing?routing.route(a,b,id,t):measure(layout.walk(a.point,b.point))
   const frame=result.frames[clamp(Math.round((t-result.open)/5),0,result.frames.length-1)]
-  const {kind}=frame.weather
-  const slow=kind==='storm'?1.25:kind==='rain'?1.12:1
+  const {heat,wet}=weatherImpact(frame.weather)
+  const slow=1+.25*wet+.16*heat
   const crowd=frame.zones.reduce((v,z)=>z.index===a.zone||z.index===b.zone||z.index===PATH?Math.max(v,z.v):v,0)
   const approach=1+Math.min(1,crowd/110)*Math.min(1,90/(leg.length||1))*.42
   leg.duration=leg.length*approach*slow*leg.delay/pace

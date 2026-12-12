@@ -2,7 +2,18 @@ import original from '../public/data/site.geojson'
 export const id=f=>f.properties.id
 export const kind=f=>f.properties.kind
 export const names={stage:'Scenă',venue:'Arenă',bar:'Bar',exit:'Poartă',medical:'Punct medical',toilet:'Toaletă',obstacle:'Construcție',camping:'Camping',service:'Servicii',parking:'Parcare',bus_stop:'Stație de autobuz',walkable:'Zonă pietonală',walkable_slow:'Spațiu verde',railway:'Cale ferată',zone:'Zonă',food:'Restaurant'}
-export const title=f=>f.properties.name||[names[kind(f)]||'Element',f.properties.surface,id(f)].filter(Boolean).join(' · ')
+// IDs belong to the geometry. Old saved copies may still have the former
+// generated suffix in their name, even after the copy received a new ID.
+const generatedId=/(?:^|\s*·\s*)(?:(?:nib|surf)-\d+|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})(?=\s*·|\s*$)/gi
+function displayPart(value,uid){
+ if(typeof value!=='string')return ''
+ const text=value.trim().replace(generatedId,'').replace(/^·\s*/,'').trim()
+ return text===uid?'':text
+}
+export function title(f){
+ const name=displayPart(f.properties.name,id(f))
+ return name||[names[kind(f)]||'Element',displayPart(f.properties.surface,id(f))].filter(Boolean).join(' · ')
+}
 names.path='Traseu'
 export const ground=['walkable_slow','walkable','railway','camping','parking','bus_stop','zone','path']
 export const rank=f=>{const i=ground.indexOf(kind(f));return i===-1?kind(f)==='venue'?9:10:i}

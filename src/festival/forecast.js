@@ -1,5 +1,6 @@
 import {attendance,isEvent,minutes,placed,planningScore} from './lineup'
 import {fromAttraction,HEADLINER,pull} from './popularity'
+import {weatherImpact} from './conditions'
 import {capacities} from './monitoring'
 import {passage,closures,crossingTraffic,leavingQueue} from './trains.js'
 
@@ -42,10 +43,6 @@ function conditions(weather,t,variant){
  const {kind,temp}=weather.find(w=>w.minute<=t)??{kind:'clear',temp:24}
  return variant===2&&t>=1320?{kind:'rain',temp:Math.min(temp,21)}:{kind,temp}
 }
-function exposure({kind,temp}){
- const heat=Math.max(kind==='heat' ? .7 : 0,ramp((temp-27)/10))
- return {heat,wet:kind==='storm'?1:kind==='rain' ? .6 : 0}
-}
 
 // Gates see a broad opening/closing wave plus narrower peaks before and
 // after popular sets. Late concerts mostly draw people already on site.
@@ -69,32 +66,51 @@ function gateTraffic(times,acts,attendance,rail,weather,variant){
   outgoing.push(t===open?0:leave)
  }
  const entries=split(attendance,incoming)
- const scheduled=times.map(()=>0)
+ // Apply the conditions experienced during the interval, never the weather
+ // at its end. Only a severe episode deters a share of prospective arrivals.
+ const impacts=weather.map(weatherImpact)
+ const scheduled=times.map(()=>0),absent=times.map(()=>0)
+ const finalEntry=Math.max(1,last-1)
+ let missed=0,rounded=0
  entries.forEach((n,i)=>{
-  const {heat,wet}=exposure(weather[i])
-  const postponed=Math.round(n*(.48*wet+.16*heat))
-  const staggered=variant===3?Math.round((n-postponed)/2):0
-  scheduled[i]+=n-postponed-staggered
-  const finalEntry=Math.max(1,last-1)
+  if(!n)return
+  const {heat,wet,extreme,storm}=impacts[i-1]
+  missed+=n*(storm ? .18 : .14*extreme)
+  absent[i]=Math.round(missed)-rounded
+  rounded+=absent[i]
+  const coming=n-absent[i]
+  const postponed=Math.round(coming*(.48*wet+.34*heat))
+  const staggered=variant===3?Math.round((coming-postponed)/2):0
+  scheduled[i]+=coming-postponed-staggered
   scheduled[Math.min(i+10/STEP,finalEntry)]+=staggered
-  scheduled[Math.min(i+30/STEP,finalEntry)]+=postponed
+  // Spread late arrivals over several windows instead of creating one spike.
+  const delays=split(postponed,[1,2,1])
+  delays.forEach((count,k)=>{scheduled[Math.min(i+(k+1)*15/STEP,finalEntry)]+=count})
  })
  const {flow,buckets,waiting,inbound}=crossingTraffic(scheduled,times,rail)
- let total=0,flexible=attendance,weight=sum(outgoing)
+ let total=0,flexible=attendance,weight=sum(outgoing),exposureMinutes=0
  const frames=times.map((minute,i)=>{
-  const {heat,wet}=exposure(weather[i])
+  const {heat,wet,extreme,storm}=impacts[Math.max(0,i-1)]
+  const elapsed=i?minute-times[i-1]:0
+  flexible-=absent[i]
   const entering=flow[i]
   total+=entering
   // Bad weather brings some departures forward. Recalculate the share
   // from the remaining pool so these people do not leave twice.
-  const due=Math.round(flexible*outgoing[i]/Math.max(weight,1e-10)+total*(.006*wet+.0005*heat))
+  // Those most likely to leave do so early. A long storm should not keep
+  // removing the same fraction of the remaining audience indefinitely.
+  const severity=storm?1:extreme
+  const response=.14+.86*Math.exp(-exposureMinutes/65)
+  const early=(storm ? .015 : .012*extreme)*response+(storm?0:.004*wet+.001*heat)
+  exposureMinutes=severity>0?exposureMinutes+elapsed*severity:Math.max(0,exposureMinutes-2*elapsed)
+  const due=Math.round(flexible*outgoing[i]/Math.max(weight,1e-10)+total*early*elapsed/STEP)
   const leaving=i===last?total:Math.min(flexible,total,due)
   total-=leaving
   flexible-=leaving
   weight-=outgoing[i]
   return {minute,total,entering,leaving,weather:weather[i],entryBuckets:buckets[i]}
  })
- return {frames,waiting,inbound}
+ return {frames,waiting,inbound,expected:attendance-rounded,impacts}
 }
 
 // Demand builds over 45 min before a set, then disperses over 25 min.
@@ -159,7 +175,7 @@ function distribute(frame,previous,acts,slots,top,{heat,wet}){
  const recent=(previous?.entering??0)+(previous?.leaving??0)
  if(slots[GATE])n[GATE]=Math.min(total,Math.round((traffic+.5*recent)*(1+.3*wet)))
  let available=total-n[GATE]
- const stageShare=HEADLINER*(.55+.45*Math.min(1,top/90))*(1-.38*wet-.12*heat)
+ const stageShare=HEADLINER*(.55+.45*Math.min(1,top/90))*(1-.38*wet-.30*heat)
  const scale=available*stageShare/Math.max(1,sum(demand))
  for(let i=0;i<3;i++)n[i]=Math.floor(demand[i]*scale)
  available-=sum(n.slice(0,3))
@@ -198,14 +214,34 @@ export function forecast({event,shows=[],day,trains=[],weather=[],slots=[],varia
   .map(passage).sort((a,b)=>a.minute-b.minute)
  const hours=[...weather].sort((a,b)=>b.minute-a.minute)
  const barriers=closures(rail)
- const {frames,waiting,inbound}=gateTraffic(times,acts,people,barriers,times.map(t=>conditions(hours,t,variant)),variant)
+ const {frames,waiting,inbound,expected,impacts}=gateTraffic(times,acts,people,barriers,times.map(t=>conditions(hours,t,variant)),variant)
  // People take several time steps to react to a change in conditions.
- const effect=exposure(frames[0].weather)
+ const effect={...impacts[0]}
  frames.forEach((frame,i)=>{
-  const {heat,wet}=exposure(frame.weather)
+  const {heat,wet}=impacts[i]
   effect.wet+=.4*(wet-effect.wet)
   effect.heat+=.4*(heat-effect.heat)
   distribute(frame,frames[i-1],acts,slots,top,effect)
  })
- return {frames,attendance:people,open,close,trains:rail,barriers,waiting,inbound,...leavingQueue(frames,barriers),shifted,acts:acts.map(a=>a.set)}
+ return {frames,attendance:expected,plannedAttendance:people,open,close,trains:rail,barriers,waiting,inbound,...leavingQueue(frames,barriers),shifted,acts:acts.map(a=>a.set)}
+}
+
+// Compare visitor-minutes within the selected period, keeping the program,
+// trains and all weather outside it identical. No pedestrian rebuild needed.
+export function weatherComparison(options,reference,from,until){
+ const totals=weather=>{
+  const {frames}=forecast({...options,weather})
+  let site=0,stages=0
+  for(let i=0;i<frames.length-1;i++){
+   const frame=frames[i]
+   const duration=Math.min(until,frames[i+1].minute)-Math.max(from,frame.minute)
+   if(duration<=0)continue
+   site+=duration*frame.total
+   for(const z of frame.zones)if(z.index<3)stages+=duration*z.n
+  }
+  return {site,stages}
+ }
+ const before=totals(reference),after=totals(options.weather)
+ const delta=key=>before[key]?100*(after[key]/before[key]-1):null
+ return {site:delta('site'),stages:delta('stages')}
 }

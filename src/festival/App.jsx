@@ -9,7 +9,7 @@ import {Setup,Lineup,Reports,AlertPage,Cameras,Team,Field} from './pages'
 import {Live} from './terrain'
 import {Simulation} from './simulation'
 import {loadTrains} from './trains.js'
-import {initialWeather} from './conditions'
+import {loadWeather} from './conditions'
 import {defaultEvent} from './event-defaults'
 import {SourceWizard} from './preview'
 import {ArtistForm,MomentForm,ImportProgram,lookupMany} from './program'
@@ -203,7 +203,7 @@ export function App({initialPage}={}){
    else go('simulare',-1,true)
  }
  const [simDay,setSimDay]=useState(0),[simMinute,setSimMinute]=useState(null)
- const [trains,setTrains]=useState(loadTrains),[forecasts,setForecasts]=useState(initialWeather)
+ const [trains,setTrains]=useState(loadTrains),[forecasts,setForecasts]=useState(loadWeather)
  function simulate(day,minute,index=-1){
    setSimDay(day)
    setSimMinute(minute)

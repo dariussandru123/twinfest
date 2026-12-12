@@ -4,13 +4,13 @@ import {Send,Square,Loader2,RotateCcw,ChevronDown,Check,CheckCircle2,AlertTriang
 import {useUI,Button,IconButton,colors,dayNames,now,liveDay} from './ui'
 import {roles,saveMembers} from './access'
 import {saveTrains} from './trains.js'
-import {crowds,attendance,placed,planningScore,isEvent,clockText} from './lineup'
+import {crowds,attendance,placed,planningScore,isEvent,clockText,minutes} from './lineup'
 import {capacities,clock,historyFor} from './monitoring'
 import {anchors} from './plan'
 import {center,kind,names,title} from '../geo'
 import {setupFields,setupSections} from './pages'
 import {presets} from './scenario-panel'
-import {weatherNames} from './conditions'
+import {weatherLevel,weatherPresets} from './conditions'
 import {TEAMS,allowedTools,stateOf,runActions,prepareMaps,summary,destination} from './actions'
 
 // What the general AI assistant knows: a JSON snapshot of the app, rebuilt for every question so the answer
@@ -23,17 +23,26 @@ function offset(f,[x,y]){
   const [lon,lat]=center(f),e=Math.round((lon-x)*eastUnit(y)/10)*10,n=Math.round((lat-y)*111320/10)*10
   return Math.abs(e)+' m '+(e<0?'V':'E')+', '+Math.abs(n)+' m '+(n<0?'S':'N')
 }
-// A day's forecast in a sentence: the hottest hour and the wet spells.
-function weather(hours){
+// Summarize the edited hourly forecast on the same overnight clock as the simulation.
+function weather(hours,event){
   if(!Array.isArray(hours)||!hours.length)return {}
+  const open=minutes(event.open)??960,end=minutes(event.close)??1740
+  const close=end<=open?end+1440:end
+  const slots=hours.filter(h=>h.minute<close&&h.minute+60>open)
+  if(!slots.length)return {}
   const spells=[]
-  for(const h of hours){
-    const wet=h.kind==='rain'||h.kind==='storm',last=spells.at(-1)
-    if(wet&&last&&last.end===h.minute){last.end=h.minute+60;if(h.kind==='storm')last.storm=true}
-    else if(wet)spells.push({start:h.minute,end:h.minute+60,storm:h.kind==='storm'})
+  for(const h of slots){
+    const kind=weatherLevel(h),last=spells.at(-1)
+    if(kind==='clear'||kind==='cloudy')continue
+    const until=Math.min(close,h.minute+60)
+    if(last?.kind===kind&&last.end===h.minute)last.end=until
+    else spells.push({start:Math.max(open,h.minute),end:until,kind})
   }
-  return {maxGradeC:Math.max(...hours.map(h=>h.temp)),caniculă:hours.some(h=>h.kind==='heat')||undefined,
-    precipitatii:spells.map(s=>(s.storm?weatherNames.storm:weatherNames.rain)+' '+clockText(s.start)+'–'+clockText(s.end))}
+  const describe=s=>weatherPresets[s.kind]+' '+clockText(s.start)+'–'+clockText(s.end)
+  return {maxGradeC:Math.max(...slots.map(h=>h.temp)),
+    caniculă:spells.some(s=>s.kind==='heat'||s.kind==='extreme')||undefined,
+    intervaleCaldura:spells.filter(s=>s.kind==='heat'||s.kind==='extreme').map(describe),
+    precipitatii:spells.filter(s=>s.kind==='rain'||s.kind==='storm').map(describe)}
 }
 const percent=(n,cap)=>n==null||!cap?null:Math.round(100*n/cap)
 const trend=(monitor,minutes)=>{
@@ -117,12 +126,12 @@ export function assistantContext(ui){
     echipeAlerte:TEAMS,
     alerte:issues.map(a=>({id:a.id,titlu:a.title,loc:a.site,ora:a.when,nivel:a.level,descriere:a.desc,
       stare:status[a.id]?.state||'Nouă',echipa:status[a.id]?.team||a.team})),
-    scenarii:{nota:'Comparația plan inițial / scenariu se calculează în Harta simulării → Compară scenarii.',
+    scenarii:{nota:'După ce utilizatorul aplică o propunere de scenariu, comparația se deschide în Harta simulării.',
       variante:options.map((o,i)=>({index:i,nume:o.name,descriere:o.description})),selectat:options[scenario]?.name??null,
       salvate:saved.map(k=>{const [d,i]=String(k).split('-').map(Number);return dayName(d)+': '+(options[i]?.name??'?')})},
     trecereCaleFerata:{nota:'Trenurile trec fără oprire. Bariera se închide cu câteva minute înainte și după fiecare trecere.',
       trenuri:trains.map(t=>({id:t.id,zi:dayName(t.day),tren:t.name,ora:t.time,inchisInainteMin:t.before,inchisDupaMin:t.after}))},
-    meteo:forecasts.map((hours,d)=>({zi:dayName(d),...weather(hours)})),
+    meteo:forecasts.map((hours,d)=>({zi:dayName(d),...weather(hours,event)})),
     echipa:members.map(m=>({id:m.id,nume:m.name,rol:m.role,rolNume:roles[m.role]?.name,...(m.id===user.id?{tu:true}:{})})),
     roluri:Object.fromEntries(Object.entries(roles).map(([k,r])=>[k,r.name+': '+r.description]))
   }

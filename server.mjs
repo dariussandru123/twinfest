@@ -7,6 +7,7 @@ import { cameraRoute,dronePhoto,generateDayFrame } from './camera-api.mjs'
 import { dayArchiveRoute } from './day-archive.mjs'
 import { dronePhotoPath } from './src/festival/drone-reference.js'
 import { visionRoute } from './vision-api.mjs'
+import { cartoRoute,basemapKey } from './carto.mjs'
 import { artistRoute } from './artists.mjs'
 import { assistantRoute, loadModels } from './assistant.mjs'
 
@@ -30,6 +31,7 @@ async function respond(req, res) {
     res.writeHead(403).end()
     return
   }
+  if (path.startsWith('/api/carto/')) return cartoRoute(req,res)
   if (req.url === '/api/gis') return aiRoute(req,res)
   if (req.url === '/api/assistant' || req.url === '/api/assistant/models') return assistantRoute(req,res)
   if (req.url === '/api/camera') return cameraRoute(req,res)
@@ -90,6 +92,7 @@ export async function serve({open = false, check = false} = {}) {
       const ai = await fetch(url+'api/gis',{signal:AbortSignal.timeout(4000)})
       if(!ai.ok) throw Error('Ruta locala AI nu este disponibila.')
       const {configured,model}=await ai.json()
+      console.log('CARTO Basemaps  | '+(await basemapKey()?'cheie API configurată':'cheie API lipsă')+'  · CARTO_API_KEY în .env.local sau .env')
       console.log('OpenRouter  '+model+' (Asistent GIS)  | '+(configured?'cheie configurata':'cheie lipsa'))
       const assistant = await (await fetch(url+'api/assistant',{signal:AbortSignal.timeout(4000)})).json()
       console.log('Asistent AI  '+assistant.model+' implicit, se poate schimba din pagina')

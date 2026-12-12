@@ -6,6 +6,7 @@ import {anchors} from './plan'
 import {pedestrianLayout} from './pedestrians'
 import {withLanes} from './lanes'
 import {drawLanes} from './draw-lanes'
+import {paint as gisColor} from '../layers'
 
 // All 3D geometry, including the crowd and the camera target, shares one
 // local metric coordinate system. Positive y points south on the screen.
@@ -43,7 +44,10 @@ export function cameraView(geometry,camera,width,height){
     const [x,y]=rotate(p)
     l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
   }
-  const padX=width<480?39:66,padY=height<420?58:71
+  // A collapsing panel can transiently leave fewer pixels than the normal
+  // margins. Preserve a usable scale for both the canvas and the basemap.
+  const padX=Math.min(width/4,width<480?39:66)
+  const padY=Math.min(height/4,height<420?58:71)
   const base=Math.min((width-2*padX)/Math.max(30,r-l),(height-2*padY)/Math.max(24,b-t))
   const scale=zoom*Math.max(1e-8,base)
   const ox=width/2+dx-(r+l)*scale/2,oy=height/2+dy+9-(b+t)*scale/2
@@ -58,8 +62,6 @@ export function cameraView(geometry,camera,width,height){
   return {screen,ground,scale,depth,width,height,angle}
 }
 
-const groundColors={walkable_slow:'#203c39',walkable:'#354756',railway:'#283743',parking:'#20303d',camping:'#253d40',bus_stop:'#33414b',zone:'#213441',venue:'#324354'}
-const roofs={stage:'#ed91b9',bar:'#bd967d',exit:'#71e6ce',service:'#7a909e',medical:'#df7580',toilet:'#649ab2'}
 function path(rings,closed=true){
   const out=new Path2D()
   for(const r of rings){
@@ -110,10 +112,12 @@ export function drawSite(canvas,geometry,view,planLanes,gridVisible=true){
     const d=path(rings,s.polygon)
     if(s.boundary){stroke(ctx,d,'#9b95ad88',1);continue}
     if(s.polygon){
-      const paint=groundColors[s.type]||roofs[s.type]||'#3c4753'
+      const paint=gisColor(s.type)
       ctx.globalAlpha=gridVisible?1:.87
       fill(ctx,d,s.surface==='nisip'?'#414542':paint)
       ctx.globalAlpha=1
+      // Retain the GIS land-use colors while keeping light crowd marks legible.
+      fill(ctx,d,s.type==='walkable'?'#11152860':'#11152836')
       stroke(ctx,d,s.type==='venue'?'#8f88ac':'#898ab149',.9)
       if(['parking','camping','railway'].includes(s.type)){
         ctx.save();ctx.clip(d,'evenodd')
@@ -155,12 +159,11 @@ export function drawBuildings(canvas,geometry,view){
         const a=r[i-1],b=r[i],u=screen(s.rings[k][i-1]),v=screen(s.rings[k][i])
         const face=path([[a,b,v,u]])
         const side=Math.abs(a[0]-b[0])<Math.abs(a[1]-b[1])
-        fill(ctx,face,stage?(side?'#a75072':'#71334c'):side?'#374554':'#212e3a')
+        fill(ctx,face,stage?(side?'#a75072':'#71334c'):side?'#686676':'#4c4a59')
         stroke(ctx,face,'#17182a55',.55)
       }
     }
-    const paint=roofs[s.type]||'#778799'
-    fill(ctx,top,paint)
+    fill(ctx,top,gisColor(s.type))
     if(stage){
       ctx.save()
       ctx.shadowColor='#14212b';ctx.shadowBlur=4
@@ -168,7 +171,7 @@ export function drawBuildings(canvas,geometry,view){
       ctx.restore()
       ctx.save();ctx.clip(top,'evenodd')
       const ring=roof[0]
-      ctx.strokeStyle='#813b7a99';ctx.lineWidth=1.8
+      ctx.strokeStyle='#813b7a4d';ctx.lineWidth=1.8
       const x=ring.map(p=>p[0]),y=ring.map(p=>p[1])
       const left=Math.min(...x),right=Math.max(...x),bottom=Math.max(...y),up=Math.min(...y)
       ctx.beginPath()
