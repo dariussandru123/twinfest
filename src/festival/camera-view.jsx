@@ -58,11 +58,11 @@ export function ZonePicture({zone}){
 function AerialPreview({mode,scene}){
  const {plan,monitor}=useUI()
  const canvas=useRef(null)
- const {slots,drone:{t}}=monitor
+ const {slots,hazards,drone:{t}}=monitor
  useEffect(()=>{
-  const {zones}=snapshot(t,slots)
+  const {zones}=snapshot(t,slots,hazards)
   drawOverview(canvas.current,plan,scene,zones,mode,t)
- },[plan,scene,slots,t,mode])
+ },[plan,scene,slots,hazards,t,mode])
  return <canvas className="generated-frame" width="1280" height="720" ref={canvas}
    role="img" aria-label={overviewName+' · '+labelMode(mode)+' · simulare GIS'}/>
 }
@@ -288,7 +288,7 @@ export function CameraDetail({zone,id,mode:initialMode}){
  // Keep the viewer's simulated headcounts on the displayed frame's clock,
  // even during pause, replay or after restoring an older sequence.
  const at=frame?.at??(device?.drone?device.t:null)
- const replay=useMemo(()=>at==null?null:snapshot(at,monitor.slots),[at,monitor.slots])
+ const replay=useMemo(()=>at==null?null:snapshot(at,monitor.slots,monitor.hazards),[at,monitor.slots,monitor.hazards])
  const source=replay?.sources.find(s=>s.id===current)??device
  const sample=replay||monitor
  const z=sample.zones.find(z=>z.index===source?.zone)

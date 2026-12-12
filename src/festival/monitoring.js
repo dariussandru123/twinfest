@@ -1,4 +1,5 @@
 import {droneId,frameInterval} from './camera-profile'
+import {crowdFactor,lostSince,conditions} from './hazards'
 
 // Demo clock in seconds from 22:30. Each reading represents a headcount
 // within a ground sector, not a cumulative count of entries.
@@ -10,12 +11,11 @@ export const clock=(sec,short=false)=>{
 export const sectors=[16,6,4,1,2,1]
 export const capacities=[50000,10000,16000,750,2600,3000]
 export const pictures=[8,11,12,10,9,13]
-const lostAt=-18*60
 const profiles=[
  [27700,30200,33900,36100,37000,38750,39200],
- [6200,7100,7300,8950,9600,9890,11200],
+ [6200,7100,7300,8950,9200,9450,9300],
  [7100,6900,7050,7290,8340,8150,8640],
- [390,460,510,475,545,586,640],
+ [390,460,510,475,545,560,530],
  [1910,1530,1610,1420,1270,1410,1240],
  [1340,1510,1690,1580,1720,1640,1800]
 ]
@@ -24,7 +24,8 @@ const devices=sectors.flatMap((size,zone)=>Array.from({length:size},(_,sector)=>
 }))).map((d,i)=>({...d,id:'CAM '+String(i+1).padStart(2,'0'),seed:i}))
 // A reproducible replay with slow arrivals/departures, uneven distribution
 // within a zone, and small independent measurement errors on each frame.
-function frame(device,t){
+// The baseline stays calm; demo hazards (./hazards) add the problems.
+function frame(device,t,hazards=[]){
   const {zone,sector,seed,id}=device
   const p=profiles[zone],u=Math.max(0,Math.min(6,6+t/600)),i=Math.min(5,Math.floor(u))
   const baseline=p[i]+(p[i+1]-p[i])*(u-i)
@@ -33,12 +34,13 @@ function frame(device,t){
   // Neighbouring frames share most lighting and occlusion errors. Let the
   // bias drift slowly, leaving only a small frame-to-frame residual.
   const noise=1+.015*Math.sin(1.37*seed+t*.033)+.009*Math.cos(seed*2.7+t*.052)+.0015*Math.sin(seed+t*.37)
-  return {id,zone,sector,t,count:Math.round(baseline*flow*share*noise)}
+  return {id,zone,sector,t,count:Math.round(baseline*flow*share*noise*crowdFactor(hazards,zone,sector,t))}
 }
-export function observations(at,slots){
+export function observations(at,slots,hazards=[]){
   return devices.filter(d=>slots[d.zone]).flatMap(d=>{
-    const t=Math.floor((d.zone===5?Math.min(lostAt,at):at)/d.period)*d.period
-    return [0,1,2].map(n=>frame(d,t-n*d.period))
+    const lost=lostSince(hazards,d.seed,at)
+    const t=Math.floor((lost==null?at:Math.min(lost,at))/d.period)*d.period
+    return [0,1,2].map(n=>frame(d,t-n*d.period,hazards))
   })
 }
 const average=values=>values.reduce((sum,n)=>sum+n,0)/values.length
@@ -62,8 +64,8 @@ export function aggregate(frames,at){
   // Only disjoint sectors can be added together.
   return new Map([...cells].map(([key,values])=>[key,Math.round(average(values))]))
 }
-export function snapshot(at,slots){
-  const frames=observations(at,slots),cells=aggregate(frames,at)
+export function snapshot(at,slots,hazards=[]){
+  const frames=observations(at,slots,hazards),cells=aggregate(frames,at)
   const sources=devices.filter(d=>slots[d.zone]).map(d=>{
     const latest=frames.find(f=>f.id===d.id)
     return {...d,...latest,online:at-latest.t<=MAX_AGE,estimate:cells.get(d.zone+'/'+d.sector)}
@@ -86,12 +88,12 @@ export function snapshot(at,slots){
     t:Math.floor(at/frameInterval)*frameInterval,period:frameInterval,
     count:total,occupancy:capacity?Math.round(100*total/capacity):null}
   sources.push(drone)
-  return {at,slots,sources,zones,covered,drone,total,online:sources.filter(s=>s.online).length}
+  return {at,slots,hazards,conditions:conditions(hazards,at),sources,zones,covered,drone,total,online:sources.filter(s=>s.online).length}
 }
 export function historyFor(monitor,minutes,zoneIndex=null){
   // Recalculate the entire window for the same footprint, so a signal loss
   // never resembles an abrupt crowd departure.
-  const {at,slots}=monitor
+  const {at,slots,hazards=[]}=monitor
   const covered=monitor.covered.filter(z=>zoneIndex===null||z.index===zoneIndex)
   if(!covered.length)return []
   const footprint=slots.map((s,i)=>covered.some(z=>z.index===i)?s:null)
@@ -101,7 +103,7 @@ export function historyFor(monitor,minutes,zoneIndex=null){
   const intervals=minutes*60/stride
   return Array.from({length:intervals+1},(_,i)=>{
     const t=at-(intervals-i)*stride
-    const row=snapshot(t,footprint)
+    const row=snapshot(t,footprint,hazards)
     return {t,total:row.covered.length===covered.length?row.total:null}
   })
 }

@@ -152,7 +152,7 @@ const areaNames=['A','B','C','D','E','F']
 const liveSample=video.snapshot(0,areaNames)
 const overview=liveSample.drone
 assert.equal(liveSample.sources.length,31)
-assert.equal(liveSample.online,30)
+assert.equal(liveSample.online,31)
 assert.deepEqual(liveSample.sources.filter(s=>s.drone).map(s=>s.id),['Dronă 01'])
 assert.equal(overview.id,'Dronă 01')
 assert.equal(overview.zone,null)
@@ -161,9 +161,9 @@ assert.equal(overview.count,liveSample.total)
 assert.equal(overview.online,true)
 assert.ok(liveSample.zones.every(z=>z.sources.every(s=>!s.drone)))
 assert.ok(video.observations(0,areaNames).every(f=>f.id!==overview.id))
-assert.equal(liveSample.zones[5].n,null)
+assert.ok(liveSample.zones.every(z=>z.n!==null),'the calm baseline covers every zone')
 assert.equal(liveSample.total,liveSample.covered.reduce((n,z)=>n+z.n,0))
-assert.equal(video.snapshot(0,[null,null,null,null,null,'F']).total,null)
+assert.equal(video.snapshot(0,[null,null,null,null,null,'F'],[{id:'s',kind:'signal',camera:29,start:-60,end:90}]).total,null)
 assert.equal(video.STEP,5)
 assert.equal(video.MAX_AGE,15)
 assert.equal(video.snapshot(video.STEP-1,areaNames).sources[0].t,0)
@@ -172,14 +172,62 @@ assert.equal(video.snapshot(1200,areaNames).drone.t,1200)
 assert.equal(video.snapshot(video.STEP,areaNames).sources[0].t,video.STEP)
 assert.notEqual(liveSample.total,video.snapshot(video.STEP,areaNames).total)
 assert.equal(video.historyFor(liveSample,15,0).at(-1).total,liveSample.zones[0].n)
-assert.equal(video.historyFor(liveSample,5,5).length,0)
+const lostSample=video.snapshot(0,areaNames,[{id:'s',kind:'signal',camera:29,start:-60,end:90}])
+assert.equal(lostSample.zones[5].n,null)
+assert.equal(lostSample.online,30)
+assert.equal(video.historyFor(lostSample,5,5).length,0)
 for(const duration of [5,15,60]){
   const series=video.historyFor(liveSample,duration)
   assert.equal(series.length,61)
   assert.equal(series.at(-1).total,liveSample.total)
-  assert.equal(series[0].total,video.snapshot(-duration*60,areaNames.slice(0,5)).total)
+  assert.equal(series[0].total,video.snapshot(-duration*60,areaNames).total)
 }
 console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage, comparable history')
+
+// Demo hazards: each one changes only sensor readings, and the alert rules catch it.
+{
+  const H=bundle(`
+    export * from "./src/festival/hazards"
+    export {demoIssues,trackIssues} from "./src/festival/alert-rules"
+    export {snapshot} from "./src/festival/monitoring"
+  `)
+  const areas=['A','B','C','D','E','F'],calm=H.snapshot(600,areas)
+  assert.deepEqual(H.demoIssues(calm),[],'no alerts before the hazard starts')
+  const keysAt=(hazards,at)=>H.demoIssues(H.snapshot(at,areas,hazards)).map(i=>i.key)
+  const mid=r=>()=>r
+  const cases=[['surge','cap-1',150],['queue','queue-3',100],['signal','signal-0',60],['emptying','drop-0',100],
+    ['fight','fight-1',30],['rain','rain',200],['hotspot','hot-3',140],['storm','storm',60]]
+  for(const [kind,key,after] of cases){
+    // r=0 picks the first zone/spot/sector option; fights need a sector with two neighbours.
+    const hazard={...H.makeHazard(kind,1000,mid(kind==='fight'?.4:0)),...(kind==='signal'?{camera:3}:{})}
+    assert.deepEqual(keysAt([hazard],990),[],kind+' is quiet before it starts')
+    assert.ok(keysAt([hazard],1000+after).includes(key),kind+' raises '+key+' at +'+after+'s: '+keysAt([hazard],1000+after))
+    assert.ok(!keysAt([hazard],hazard.end+240).includes(key),kind+' clears after it ends')
+  }
+  // The storm evacuates through the exit, so the exit goes over capacity while the drop rule stays quiet.
+  const storm=H.makeHazard('storm',1000,mid(0))
+  const during=keysAt([storm],1000+145)
+  assert.ok(during.includes('cap-4'),'evacuation crowds the exit: '+during)
+  assert.ok(!during.some(k=>k.startsWith('drop-')||k.startsWith('fight-')),'evacuation is not reported as a drop: '+during)
+  // Heavy rain pushes the covered bar over capacity.
+  assert.ok(keysAt([H.makeHazard('rain',1000,mid(1))],1000+250).includes('cap-3'))
+  // A run is every hazard once, at increasing times, ending with rain and the storm.
+  const run=H.hazardRun(42,500)
+  assert.deepEqual(run.map(h=>h.kind).sort(),['emptying','fight','hotspot','queue','rain','signal','storm','surge'])
+  assert.deepEqual(run.slice(-2).map(h=>h.kind),['rain','storm'])
+  assert.ok(run.every((h,i)=>h.start>500&&(!i||h.start>run[i-1].start)))
+  // Tracking: one id per occurrence, auto-resolved after the grace period.
+  const store={},issue={key:'cap-1',title:'x',desc:'d.',level:'Critică'}
+  const first=H.trackIssues(store,[issue],100)
+  assert.equal(first.open[0].id,'cap-1@100')
+  assert.equal(H.trackIssues(store,[issue],100).open.length,1,'idempotent')
+  assert.equal(H.trackIssues(store,[],115).open.length,1,'kept during the grace period')
+  const done=H.trackIssues(store,[],135)
+  assert.equal(done.open.length,0)
+  assert.equal(done.closed[0].id,'cap-1@100')
+  assert.equal(H.trackIssues(store,[issue],200).open[0].id,'cap-1@200','a new occurrence gets a new id')
+  console.log('OK: demo hazards raise and clear their alerts from sensor readings only')
+}
 // Feed the same saved plan into the real camera selector and frame scheduler.
 // The provider and the clock are local fixtures. Never make a billable call.
 {
@@ -285,7 +333,6 @@ console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage
  const pole='CAM 01',drone=overview.id,key=frameKey(pole,'rgb')
  const run=()=>studio.getSnapshot()[key]
  assert.equal(calls.length,0)
- assert.throws(()=>studio.begin('CAM 30','rgb',10),/semnal/)
  assert.throws(()=>studio.begin('Dronă 02','thermal',10),/semnal/)
  assert.throws(()=>studio.begin(pole,'thermal',10),/dronă/)
  for(const n of [1,3,9,16,Infinity])assert.throws(()=>studio.begin(pole,'rgb',n),/15/)
@@ -832,14 +879,16 @@ try{
  const A=bundle(`
   export {assistantContext} from "./src/festival/assistant"
   export {fromDemo} from "./src/festival/lineup"
-  export {demoLineup,demoIssues} from "./src/festival/ui"
+  export {demoLineup} from "./src/festival/ui"
+  export {demoIssues} from "./src/festival/alert-rules"
+  export {makeHazard} from "./src/festival/hazards"
   export {snapshot} from "./src/festival/monitoring"
   export {zoneNames,stageNames} from "./src/festival/plan"
   export {initial} from "./src/geo"
   export {accounts,allows} from "./src/festival/access"
   export {runActions,stateOf,allowedTools} from "./src/festival/actions"
  `)
- const monitor=A.snapshot(300,A.zoneNames(A.initial))
+ const monitor=A.snapshot(300,A.zoneNames(A.initial),[A.makeHazard('surge',120,()=>1)])
  const ctx=A.assistantContext({user:A.accounts[0],sections:[['acasa','Panou general']],page:'Panou general',
   event:{name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costinești',total:'150000',day1:'69000',day2:'82000',day3:'74000',open:'16:00',close:'05:00'},
   plan:A.initial,stages:A.stageNames(A.initial),shows:A.fromDemo(A.demoLineup),monitor,issues:A.demoIssues(monitor),status:{},
@@ -898,13 +947,13 @@ try{
  const run=A.runActions([{name:'change_lineup',args:{operations:[{action:'move',id:garrix.id,start:'21:30'},
    {action:'add',name:'Coldplay',day:2,stage:'Center Stage',start:'04:00',end:'05:15'},{action:'remove',name:'Golan'}]}},
   {name:'update_event',args:{close:'05:30',day2:90000}},{name:'manage_team',args:{operations:[{action:'remove',id:admin.id}]}},
-  {name:'update_alerts',args:{changes:[{id:0,team:'Echipă acces'}]}}],state,env)
+  {name:'update_alerts',args:{changes:[{id:'cap-1',team:'Echipă acces'}]}}],state,env)
  assert.deepEqual(run.items.map(i=>i.ok),[true,true,false,true,true,false,true])
  assert.match(run.items[2].text,/Show de drone/)
  assert.equal(run.state.event.close,'05:30')
  assert.equal(run.state.sets.find(s=>s.name==='Coldplay').end,1755)
  assert.equal(run.state.sets.some(s=>s.name==='Golan'),false)
- assert.deepEqual(run.state.status[0],{state:'În lucru',team:'Echipă acces'})
+ assert.deepEqual(run.state.status['cap-1'],{state:'În lucru',team:'Echipă acces'})
  assert.equal(state.sets,sets)
  assert.deepEqual(A.allowedTools(g=>A.allows(A.accounts.find(a=>a.role==='operator'),g)),['update_alerts'])
  console.log('OK: assistant actions checked for overlaps, hours, roles and team rules, without touching the state')

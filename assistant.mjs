@@ -68,7 +68,7 @@ export const TOOLS={
       total:integer('Unique participants over the festival'),day1:integer('Participants on day 1'),day2:integer('Participants on day 2'),day3:integer('Participants on day 3'),
       settings:{type:'array',items:{type:'object',properties:{field:string('Setting label exactly as in CONTEXT.configurare'),value:string('New value')},required:['field','value']}}}}],
   update_alerts:['Assign alerts to a team or change their state (Nouă, În lucru, Rezolvată).',
-    {type:'object',properties:{changes:{type:'array',items:{type:'object',properties:{id:integer('Alert id from CONTEXT.alerte'),
+    {type:'object',properties:{changes:{type:'array',items:{type:'object',properties:{id:string('Alert id from CONTEXT.alerte'),
       state:string('New state',{enum:['Nouă','În lucru','Rezolvată']}),team:string('Team from CONTEXT.echipeAlerte')},required:['id']}}},required:['changes']}],
   change_trains:['Edit the railway crossing schedule: change a train time or the barrier closure minutes, add or remove a train.',
     operations({action:string('edit, add or remove',{enum:['edit','add','remove']}),id:string('Train id from CONTEXT.trecereCaleFerata'),day:integer('Festival day, 1-based, for add'),

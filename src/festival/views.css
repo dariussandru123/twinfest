@@ -56,6 +56,9 @@ button.choice:hover,.zones button:hover{background:#fff0f8}
 .map-header,.map-footer{padding:14px 18px;font-size:.9rem}
 .terrain{position:relative;background:radial-gradient(ellipse at 60% 65%,#39364c,#191622);border-block:1px solid var(--line);overflow:hidden}
 .svg-map{position:relative;width:100%;aspect-ratio:740/530;isolation:isolate}
+.alarm-ring{fill:none;stroke:#ff4b3e;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:alarm-ring 1.4s ease-out infinite}
+@keyframes alarm-ring{from{transform:scale(.6);opacity:1}to{transform:scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.alarm-ring{animation:none}}
 .land{position:absolute;inset:0;width:100%;height:100%}
 .map-label,.zoom,.map-key{background:#ffffffef;position:absolute;border-radius:8px;border:1px solid #8e98c04d;box-shadow:0 3px 14px #0005}
 .map-label{transform:translate(-50%,calc(-100% - 10px));font-size:.76rem;font-weight:600;white-space:nowrap;gap:5px;padding:6px 9px}

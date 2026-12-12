@@ -1,8 +1,8 @@
 import {Atlas as Map,Alert as Bell,Message as MessageSquare,Crew as Users} from '../signs'
 import React,{useEffect,useState,useRef} from 'react'
-import {X,MapPin,Plus,Check,CheckCircle2,Settings} from 'lucide-react'
+import {X,MapPin,Plus,Check,CheckCircle2,Settings,Siren} from 'lucide-react'
 import {LayoutDashboard,Map as MapIcon,CalendarDays,SlidersHorizontal,Route,Radio,Video,BellRing,BarChart3,Users2,ChevronDown,ChevronsUpDown,PanelLeftClose} from 'lucide-react'
-import {UI,useUI,demoIssues,colors,demoLineup,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Select,Alerts} from './ui'
+import {UI,useUI,colors,demoLineup,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Select,Alerts} from './ui'
 import {Chat} from './assistant'
 import {roles,allows,initials,readMembers,readId,saveId,Login,MemberForm} from './access'
 import {Setup,Lineup,Reports,AlertPage,Cameras,Team,Field} from './pages'
@@ -20,6 +20,8 @@ import {TEAMS} from './actions'
 import {stageNames,zoneNames,anchors} from './plan'
 import {Dashboard,CameraDetail,Method} from './monitor'
 import {STEP,snapshot,clock,capacities} from './monitoring'
+import {demoIssues,trackIssues} from './alert-rules'
+import {hazardRun} from './hazards'
 import {createStudio} from './frame-stream'
 import {cameraCache} from './camera-cache'
 import {photoSnapshot} from './photo-analysis'
@@ -51,8 +53,12 @@ function ThemeSwitch({dark,onToggle}){
  </button>
 }
 function EventTools(){
- const {open,active}=useUI()
+ const {open,active,hazard}=useUI()
  return <div className="event-tools">
+  {/* Temporary demo control: starts a run of simulated hazards for live monitoring. */}
+  {hazard&&<button className={'hazard-button'+(hazard.on?' on':'')} onClick={hazard.toggle} title={hazard.on?'Oprește incidentele simulate':'Pornește incidentele simulate pentru monitorizarea live'}>
+   <Siren size={17} aria-hidden="true"/><span>{hazard.on?'Oprește hazardul · '+hazard.running+' activ'+(hazard.running===1?'':'e')+', '+hazard.pending+' urmează':'Pornește hazardul'}</span>
+  </button>}
   <button className="ask-twin" onClick={()=>open('chat')} aria-label="Asistent AI" title="Asistent AI">
    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M1 10h3v6H1zM6 5h3v14H6zM11 2h3v20h-3zM16 8h3v9h-3zM21 6h2v7h-2z"/>
@@ -64,7 +70,7 @@ function EventTools(){
     <circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.7 2.5c-1.6 1-1.7 1.4-1.7 2.8"/><circle cx="12" cy="17" r=".45" fill="currentColor"/>
    </svg>
   </button>
-  <button className="notice-button" aria-label="Notificări" title="Notificări" onClick={()=>open('notifications')}><Bell size={20}/>{active.length>0&&<i/>}</button>
+  <button className="notice-button" aria-label={'Notificări · '+active.length+' alerte active'} title="Notificări" onClick={()=>open('notifications')}><Bell size={20}/>{active.length>0&&<b className="notice-count">{active.length}</b>}</button>
  </div>
 }
 function SideButton({expanded,toggle}){
@@ -149,7 +155,7 @@ export function App({initialPage}={}){
    try{sessionStorage.setItem(modeKey,pageMode)}catch{}
  },[pageMode,user])
  const [plan,setPlan]=useState(restore)
- const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(()=>loadLineup(fromDemo(demoLineup))),[lookup,setLookup]=useState(null),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
+ const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(()=>loadLineup(fromDemo(demoLineup))),[lookup,setLookup]=useState(null),[localStatus,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
  const [config,setConfig]=useState({step:0,details:{}})
  const [compact,setCompact]=useState(()=>globalThis.matchMedia?.(narrow).matches??false)
  const [closed,setClosed]=useState(()=>{try{return localStorage.getItem(sideKey)==='true'}catch{return false}})
@@ -218,7 +224,13 @@ export function App({initialPage}={}){
    const interval=setInterval(tick,1000)
    return ()=>clearInterval(interval)
  },[start,inMap,userId])
- const monitor=React.useMemo(()=>snapshot(elapsed,slots),[elapsed,slots])
+ // Demo hazards (temporary button in the top bar): they change the sensor readings, the alert rules catch them.
+ const [hazards,setHazards]=useState([])
+ const monitor=React.useMemo(()=>snapshot(elapsed,slots,hazards),[elapsed,slots,hazards])
+ const hazard={running:hazards.filter(h=>h.start<=elapsed&&h.end>elapsed).length,pending:hazards.filter(h=>h.start>elapsed).length}
+ hazard.on=hazard.running+hazard.pending>0
+ // Stopping removes the running and pending hazards; their alerts resolve once the readings settle.
+ hazard.toggle=()=>setHazards(list=>list.some(h=>h.end>elapsed)?list.filter(h=>h.end<=elapsed):[...list,...hazardRun(Date.now(),elapsed)])
  const studio=React.useMemo(()=>createStudio({plan,slots,start,cache:cameraCache}),[plan,slots,start,userId])
  // Only completed analyses change the layer. The player cursor and the
  // paused simulation clock in the GIS editor must never extend its lifetime.
@@ -235,9 +247,20 @@ export function App({initialPage}={}){
    window.addEventListener('pagehide',studio.stopAll)
    return ()=>{window.removeEventListener('pagehide',studio.stopAll);studio.dispose()}
  },[studio,userId])
- const issues=demoIssues(monitor)
+ // Each occurrence of a monitoring alert keeps its start time; it resolves itself once the readings are normal again.
+ const tracker=useRef({})
+ const tracked=React.useMemo(()=>trackIssues(tracker.current,demoIssues(monitor),monitor.at),[monitor])
+ const issues=[...tracked.open,...tracked.closed]
+ const status={...localStatus,...Object.fromEntries(tracked.closed.map(i=>[i.id,{state:'Rezolvată',team:localStatus[i.id]?.team||i.team}]))}
  const active=issues.filter(f=>status[f.id]?.state!=='Rezolvată')
  function notify(value){clearTimeout(timer.current);setNotice(value);timer.current=setTimeout(()=>setNotice(''),3100)}
+ // A new monitoring alert pops up as a toast; the bell lists every active one.
+ const announced=useRef(new Set())
+ useEffect(()=>{
+   const fresh=tracked.open.filter(i=>!announced.current.has(i.id))
+   for(const i of fresh)announced.current.add(i.id)
+   if(fresh.length)notify('Alertă nouă · '+fresh[0].title+' · '+fresh[0].site+(fresh.length>1?' · încă '+(fresh.length-1):''))
+ },[tracked])
  function close(){setModal(null)}
  function open(type,data){
    const required=({newEvent:'configurare',member:'echipa',moment:'editProgram'})[type]||(type==='confirm'?data?.require:null)
@@ -294,7 +317,7 @@ export function App({initialPage}={}){
    login(id)
  }
  const sections=pages.filter(([id])=>can(id)).map(([id,text])=>[id,text])
- const ui={user,can,sections,page:title,applyPlan,logout,switchProfile,monitor,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
+ const ui={user,can,sections,page:title,applyPlan,logout,switchProfile,monitor,hazard,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
    mode,compare,compareOpen,setCompareOpen,simDay,setSimDay,simMinute,setSimMinute,simulate,trains,setTrains,forecasts,setForecasts,slots,captures,photoData}
  const mapActive=inMap&&!modal&&!mobile
  const liveMinute=now+Math.floor(monitor.at/60)

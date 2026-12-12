@@ -25,7 +25,8 @@ function PhotoPoints({points,project}){
  })}</g>
 }
 function Terrain({values,polygons,mode,photos,project}){
- const {zone,setZone,plan}=useUI(),[zoom,change]=useState(1)
+ const {zone,setZone,plan,active}=useUI(),[zoom,change]=useState(1)
+ const alarms=new Set(active.filter(a=>Number.isInteger(a.zone)).map(a=>a.zone))
  const selected=values.find(f=>f.index===zone),cx=selected?.x??366,cy=selected?.y??264
  const [w,h]=[740/zoom,530/zoom],left=Math.min(740-w,Math.max(0,cx-w/2)),top=Math.min(530-h,Math.max(0,cy-h/2))
  return <div className="terrain">
@@ -37,6 +38,7 @@ function Terrain({values,polygons,mode,photos,project}){
  <rect width="740" height="530" fill="url(#grid)"/><BaseGraphic polygons={polygons}/>
  {mode===0&&values.map(({x,y,v},i)=>v!==null&&<circle cx={x} cy={y} r={Math.max(28,(i<3?1.12:.72)*v)} key={i} fill={'url(#heat'+i+')'}/>)}
  {mode===1?photos&&<PhotoPoints points={photos.points} project={project}/>:values.map(({x,y,v,index:i})=><g key={i} transform={'translate('+x+' '+y+')'}><circle r={zone===i?18:10} fill={shade(v)} opacity=".22"/><circle r={zone===i?7:4} fill={shade(v)} stroke="#fff" strokeWidth="1.6"/></g>)}
+ {values.filter(v=>alarms.has(v.index)).map(({x,y,index:i})=><circle key={'alarm'+i} className="alarm-ring" cx={x} cy={y} r="22"/>)}
  </svg>
  {values.map(({name,x,y,v,I,index:i},pos)=>{
  const below=values.some((other,j)=>j!==pos&&(other.y<y||(other.y===y&&j<pos))&&Math.abs(other.x-x)*zoom<165&&(y-other.y)*zoom<70)
@@ -53,17 +55,20 @@ export function Live(){
  const [offset,pick]=useState(0),[chosen,choose]=useState(null)
  const {polygons,markers,project}=useMemo(()=>projectPlan(plan),[plan])
  const seconds=[0,300,900][offset]
- const obs=offset?snapshot(monitor.at-seconds,monitor.slots):monitor
+ const obs=offset?snapshot(monitor.at-seconds,monitor.slots,monitor.hazards):monitor
  // Historical views use only frames that were already analysed at that time.
  const photos=offset?photoSnapshot(captures,Date.now()-seconds*1000):photoData
  const mode=chosen??(photos||photoData?1:0)
  const values=obs.zones.map(z=>({...z,...markers[z.index],I:zoneIcons[z.index]}))
  const selected=values.find(v=>v.index===zone)
+ const {rain=0,wind=0,warning}=monitor.conditions||{}
+ const weather=warning?'Avertizare furtună · vânt '+wind+' km/h':rain>=1?'Ploaie '+String(rain).replace('.',',')+' mm/h':wind>=40?'Vânt '+wind+' km/h':null
  const label=mode===1
    ? photos?'Densitate simulată · '+fmt(photos.points.length)+(photos.points.length===1?' punct':' puncte')+' · ultimul cadru la '+clock(photos.at):'Nicio imagine validată pentru acest interval.'
    : selected?selected.name+' · '+(selected.n===null?'Fără semnal':'≈ '+fmt(selected.n)+' persoane'):'Selectează o zonă de pe hartă'
  return <>
   <Head title={<span className="row"><i className="online"/>Dispecerat {event.name}</span>} sub={'Estimare simulată · '+obs.covered.length+' din '+obs.zones.length+' zone acoperite'}>
+   {weather&&<Tag c={colors[monitor.conditions.warning?4:2]}>{weather}</Tag>}
    <Button icon={Drone} onClick={()=>open('camera',{id:monitor.drone.id,mode:'thermal'})}>Dronă · Termoviziune</Button>
    <Tabs values={['Acum','Acum 5 min','Acum 15 min']} value={offset} onChange={pick}/>
   </Head>

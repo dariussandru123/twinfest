@@ -110,7 +110,7 @@ function event(args,st,env,say){
 
 function alerts(args,st,env,say){
   for(const change of list(args?.changes)){
-    const alert=env.issues.find(a=>a.id===change.id)
+    const alert=env.issues.find(a=>String(a.id)===String(change.id))
     if(!alert){say(false,'Alerta '+change.id+' nu este activă.');continue}
     const current=st.status[alert.id]
     const team=change.team==null||change.team===''?null:TEAMS.find(t=>fold(t)===fold(change.team))

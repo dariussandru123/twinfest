@@ -1,4 +1,4 @@
-import {Crew as Users,Wave as Activity,Camera as Video} from '../signs'
+import {Crew as Users} from '../signs'
 import React,{createContext,useContext} from 'react'
 import {ChevronDown,CheckCircle2,ChevronRight,Sparkles} from 'lucide-react'
 
@@ -32,20 +32,6 @@ export const now=1350
 // The demo clock runs on day 2 (Saturday) from 22:30; live views use this day.
 export const liveDay=1
 export const dayNames=['Vineri, 16 iulie','Sâmbătă, 17 iulie','Duminică, 18 iulie']
-export function demoIssues(monitor){
- const result=[]
- for(const z of monitor.zones){
-   const site=z.name,zone=z.index
-   if(z.n===null){
-     result.push({id:2,title:'Semnal video întrerupt',desc:'Ultimul cadru de la '+z.sources[0].id+' a sosit la 22:12. Zona a fost exclusă din estimare.',site,when:'22:12',level:'Tehnică',color:colors[3],icon:Video,team:'Echipă tehnică',zone})
-   }else if(z.n>z.cap){
-     result.push({id:0,title:'Public peste capacitate',desc:'Aproximativ '+fmt(z.n)+' de persoane în zona publicului, la o capacitate configurată de '+fmt(z.cap)+'. Ocupare estimată de '+z.v+'%.',site,when:'22:22',level:'Critică',color:colors[4],icon:Users,team:'Coordonare teren',zone})
-   }else if(zone===3&&z.v>=80){
-     result.push({id:1,title:'Aglomerație la servire',desc:'Camerele indică aproximativ '+fmt(z.n)+' de persoane în zona de așteptare. Ocuparea estimată de '+z.v+'% a depășit pragul de 80%.',site,when:'22:24',level:'Ridicată',color:colors[2],icon:Activity,team:'Coordonare teren',zone})
-   }
- }
- return result
-}
 export function Photo({i,className='',size,style}){
  return <span aria-hidden="true" className={'photo '+className} style={{width:size,height:size,'--x':i%4*100/3+'%','--y':Math.floor(i/4)*100/3+'%',...style}}/>
 }

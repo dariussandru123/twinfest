@@ -13,6 +13,19 @@ Poți schimba pagina și reveni la editor fără să pierzi sesiunea. Confirmă 
 
 Asistentul GIS, Asistentul AI și generarea de imagini folosesc OpenRouter prin serverul local. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
 
+## Hazard demonstrativ
+
+Butonul temporar **Pornește hazardul** din bara de sus pornește o serie de incidente simulate pentru **Timp real**. Primul apare după 8–18 secunde, următoarele la intervale aleatorii de 40–90 de secunde. Seria se încheie cu ploaie și o avertizare de furtună, în aproximativ 15 minute. Incidentele modifică doar citirile senzorilor: numărătorile camerelor, stația meteo și termoviziunea dronei. Regulile de alertă le detectează din aceste citiri.
+
+- **Public peste capacitate**, **Aglomerație la servire** și **Semnal video întrerupt**: alertele inițiale, acum declanșate de incidente.
+- **Golire bruscă a zonei**: publicul unei scene scade cu peste 30% în trei minute, cu toate camerele online.
+- **Posibil conflict în public**: un sector se golește cu peste 40% în mai puțin de 90 de secunde, iar totalul zonei rămâne stabil.
+- **Ploaie puternică**: peste 4 mm/h. Publicul se mută de la scene spre bar și ieșiri, iar barul poate depăși capacitatea.
+- **Punct fierbinte · termoviziune**: peste 60 °C (Ridicată) sau peste 85 °C (Critică), la grătare, la generator sau lângă ieșire.
+- **Avertizare meteo · cod portocaliu**: rafale puternice și evacuare. Alerta arată ce procent din public a plecat. Ieșirea se aglomerează în timpul evacuării.
+
+Fiecare alertă nouă apare ca notificare și în lista de sub clopoțel, iar zona ei pulsează pe harta live. Alerta se rezolvă singură după 30 de secunde de valori normale. Apasă din nou butonul pentru a opri incidentele rămase.
+
 ## Simularea publicului
 
 **Simulare** se deschide în prima zi, la ora de acces configurată. La Nibiru, harta pornește aproape de poarta principală și se retrage treptat în primele șase minute simulate. Punctele mov reprezintă grupurile care urmează să intre în următoarele 90 de secunde. Aceste persoane intră în total doar când trec de poartă. Apasă **Redă** pentru a parcurge zilele în ordine. La viteza inițială de 0,5× trece un minut de festival pe secundă. La 0,1× poți urmări mai ușor grupurile. Butonul cu săgeată circulară revine la începutul festivalului.
@@ -43,7 +56,7 @@ Simularea folosește participanții fiecărei zile și artiștii programați pe 
 
 În Panou general poți urmări evoluția publicului pe 5, 15 sau 60 de minute. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
 
-Exemplul NIBIRU simulează 30 de camere fixe și o singură dronă. Camerele fixe actualizează numărătorile la 5 secunde. CAM 30 simulează o pierdere de semnal. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
+Exemplul NIBIRU simulează 30 de camere fixe și o singură dronă. Camerele fixe actualizează numărătorile la 5 secunde. La pornire, toate zonele sunt în parametri și nu există alerte. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
 
 În **Camere → Dronă** vezi tot terenul în același cadru, inclusiv scenele, intrările, campingul și parcările. Drona se deschide în modul **Color**. Când există o fotografie etalon, ea apare înainte de primul cadru generat, fără oră de captură simulată. Poți compara imaginea cu **GIS 3D** sau comuta pe **Termoviziune**. Previzualizarea GIS funcționează local, inclusiv offline, fără consum de credit. Din **Monitorizare live** poți deschide direct vederea termică.
 
