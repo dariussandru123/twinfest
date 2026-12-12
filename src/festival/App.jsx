@@ -1,12 +1,14 @@
 import React,{useEffect,useState,useRef} from 'react'
 import {LayoutDashboard,CalendarDays,Map,GitCompare,Radio,Video,Bell,BarChart3,Sparkles,Menu,X,PanelLeft,ChevronsUpDown,MapPin,Plus,Users,Check,HelpCircle,SlidersHorizontal,Send,MoreHorizontal,FlaskConical,CheckCircle2,Activity,Settings} from 'lucide-react'
-import {UI,useUI,demoIssues,colors,shows,fmt,artists,time,Button,IconButton,Tag,Mark,Photo,Bar,Select,Alerts} from './ui'
+import {UI,useUI,demoIssues,colors,shows,fmt,artists,time,now,liveDay,Button,IconButton,Tag,Mark,Photo,Bar,Select,Alerts} from './ui'
 import {Setup,Lineup,Scenarios,Reports,AlertPage,Cameras,Team,Field} from './pages'
 import {Simulation,Live} from './terrain'
-import {SourceWizard,ProgramPreview} from './preview'
+import {SourceWizard} from './preview'
+import {ArtistForm,ImportProgram,Suggestion,lookupMany} from './program'
+import {fromDemo,loadLineup,saveLineup,withProfile} from './lineup'
 import MapEditor from '../app'
 import {restore} from '../geo'
-import {stageNames,zoneNames} from './plan'
+import {stageNames,zoneNames,anchors} from './plan'
 import {Dashboard,CameraDetail,Method} from './monitor'
 import {STEP,snapshot,clock,capacities} from './monitoring'
 
@@ -20,7 +22,7 @@ const defaultEvent={name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costineșt
 export function App({initialPage}={}){
  const [[page,title,I,Page],setPage]=useState(()=>pages.find(p=>p[0]===initialPage)||current()),[mobile,setMobile]=useState(false),[collapsed,collapse]=useState(false)
  const [plan,setPlan]=useState(restore)
- const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(shows),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
+ const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(()=>loadLineup(fromDemo(shows,artists))),[lookup,setLookup]=useState(null),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
  const [config,setConfig]=useState({step:0,details:{},done:[0,1,2,3,5,7]})
  const inMap=page==='teren'
  const [visitedMap,setVisitedMap]=useState(inMap)
@@ -30,6 +32,13 @@ export function App({initialPage}={}){
    setPlan(next)
  },[plan.name])
  useEffect(()=>{if(inMap)setVisitedMap(true)},[inMap])
+ // The lineup is saved in this browser, like the plan.
+ useEffect(()=>{saveLineup(sets)},[sets])
+ const total=event.total
+ const enrich=React.useCallback(targets=>{
+   if(!targets.length)return
+   lookupMany(targets,{progress:setLookup,update:(id,profile)=>setSets(list=>list.map(s=>s.id===id?withProfile(s,profile,total):s))})
+ },[total])
  const [scenario,setScenario]=useState(0),[zone,setZone]=useState(-1),[chat,setChat]=useState([]),[members,setMembers]=useState([['Mara Ionescu','Administrator','MI'],['Andrei Pavel','Coordonare teren','AP'],['Daria Petre','Operator','DP'],['Luca Mureșan','Analist','LM']])
  const slots=React.useMemo(()=>zoneNames(plan),[plan])
  const [start]=useState(Date.now),[elapsed,setElapsed]=useState(0)
@@ -56,12 +65,21 @@ export function App({initialPage}={}){
  useEffect(()=>{document.title=title+' · Festival Twin';},[title])
  useEffect(()=>{document.body.style.overflow=mobile||modal?'hidden':''; return ()=>document.body.style.overflow=''},[modal,mobile])
  const [variants,setVariants]=useState([]),[saved,setSaved]=useState([])
- const ui={monitor,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved}
+ const ui={monitor,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved}
  const menu=React.useMemo(()=><><button className="mobile-toggle iconbtn" aria-label="Navigare" onClick={()=>setMobile(true)}><Menu size={22}/></button>
  <button className="desktop-toggle iconbtn" aria-label="Restrânge sau extinde meniul" onClick={()=>collapse(!collapsed)}><PanelLeft size={19}/></button></>,[collapsed])
  const mapActive=inMap&&!modal&&!mobile
+ const liveMinute=now+Math.floor(monitor.at/60)
+ const live=React.useMemo(()=>{
+   const result={}
+   anchors(plan).slice(0,3).forEach((f,i)=>{
+     const set=f&&sets.find(r=>r.day===liveDay&&r.s===i&&r.start!=null&&r.start<=liveMinute&&r.end>liveMinute)
+     if(set)result[f.properties.id]={name:set.name,when:time(set.start)+' – '+time(set.end),set}
+   })
+   return result
+ },[plan,sets,liveMinute])
  // Monitoring updates do not need to re-render the GIS editor.
- const editor=React.useMemo(()=><MapEditor starting={plan} menu={<div className="map-menu">{menu}</div>} onSave={savePlan} active={mapActive}/>,[plan,menu,savePlan,mapActive])
+ const editor=React.useMemo(()=><MapEditor starting={plan} menu={<div className="map-menu">{menu}</div>} onSave={savePlan} active={mapActive} live={live} onLive={set=>open('artist',set)}/>,[plan,menu,savePlan,mapActive,live])
  return <UI.Provider value={ui}><div className="festival"><div className={'shell'+(collapsed?' collapsed':'')+(mobile?' mobile':'')}>
  {mobile&&<button className="shade" aria-label="Închide navigarea" onClick={()=>setMobile(false)}/>}
  <aside className="sidebar">
@@ -95,7 +113,7 @@ export function App({initialPage}={}){
 function Overlay({type,data}){
  const {go,open,close,active,event,setEvent,notify,monitor}=useUI()
  const drawer=['chat','notifications','alert'].includes(type)
- const title=({chat:'Asistent AI',artist:data?.id!=null?'Detalii artist':'Adaugă artist',alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',scenario:'Scenariu nou',member:'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
+ const title=({chat:'Asistent AI',artist:data?.id!=null?'Detalii artist':'Adaugă artist',suggest:'Sugestie AI pentru program',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',scenario:'Scenariu nou',member:'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
  const dialog=useRef()
  useEffect(()=>{const prev=document.activeElement;dialog.current.focus();return()=>prev?.focus()},[])
  return <div className={'overlay '+(drawer?'drawer':'')} onClick={e=>{if(e.target===e.currentTarget)close()}}>
@@ -103,7 +121,7 @@ function Overlay({type,data}){
  <div className="dialog-top between"><h3 className="row">{type==='chat'&&<Sparkles color={colors[0]} size={20}/>}{title}</h3><IconButton icon={X} label="Închide" onClick={close}/></div>
  {type==='chat'?<Chat/>:<div className="dialog-body stack">
  {type==='notifications'&&<><p>Ziua 2 · 17 iulie, {clock(monitor.at)}</p><Alerts data={active} compact/><Button onClick={()=>go('alerte')}>Vezi toate alertele</Button></>}
- {type==='help'&&<><Tag c={colors[1]}>Festival Twin</Tag><p>În Teren GIS poți importa și edita planul. Deschide harta pentru a confirma importul sau apasă Salvează după editare. Planul se păstrează în acest browser.</p><p>Asistentul GIS folosește OpenRouter prin serverul local. Asistentul din panoul general afișează răspunsuri demonstrative.</p><p>Programul, simulările, imaginile și indicatorii sunt exemple. Modificările din aceste pagini se păstrează până la reîncărcare.</p><Button variant="primary" onClick={()=>go('teren')}>Deschide Teren GIS</Button></>}
+ {type==='help'&&<><Tag c={colors[1]}>Festival Twin</Tag><p>În Teren GIS poți importa și edita planul. Deschide harta pentru a confirma importul sau apasă Salvează după editare. Planul se păstrează în acest browser.</p><p>Asistentul GIS folosește OpenRouter prin serverul local. Asistentul din panoul general afișează răspunsuri demonstrative.</p><p>Programul artiștilor se salvează în acest browser. Importă un CSV sau adaugă artiști: căutarea folosește Deezer și, cu o cheie, Last.fm, prin serverul local. Sugestia AI propune ziua, scena și ordinea. Simulările, imaginile și indicatorii sunt exemple.</p><Button variant="primary" onClick={()=>go('teren')}>Deschide Teren GIS</Button></>}
  {type==='profile'&&<><div className="row"><span className="initials large">MI</span><div><h3>Mara Ionescu</h3><p>Administrator · {event.name}</p></div></div><Button icon={Users} onClick={()=>go('echipa')}>Gestionează echipa</Button><Button icon={Settings} onClick={()=>go('configurare')}>Configurare eveniment</Button></>}
  {type==='event'&&<><button className="choice" onClick={()=>go('acasa')}><span className="cover-tile"/><span className="grow"><strong>{event.name}</strong><p>{event.dates}</p></span><Check size={18} color={colors[1]}/></button>
  <h4>Ediții anterioare</h4><button className="choice" onClick={()=>open('form',{title:'NIBIRU 2026 · Arhivă',text:'Ediție demonstrativă · 3 zile · 126.400 de participanți · 41 de concerte.'})}><Photo i={14} size={38}/><span className="grow">NIBIRU 2026</span><Tag>Încheiat</Tag></button>
@@ -111,36 +129,16 @@ function Overlay({type,data}){
  {type==='newEvent'&&<form className="stack" onSubmit={e=>{e.preventDefault();setEvent({...event,...Object.fromEntries(new FormData(e.target))});go('configurare');notify('Schiță deschisă cu datele exemplu')}}>
  <Field label="Denumire" name="name" required maxLength={32}/><Field name="place" required label="Localitate"/><Field name="dates" label="Perioada" placeholder="16 – 18 iulie 2027" required/><p>Pornești de la modelul NIBIRU. Programul și datele demonstrative se păstrează.</p><Button variant="primary">Deschide schița</Button></form>}
  {type==='form'&&data?.wizard==='camera'&&<SourceWizard/>}
- {type==='form'&&data?.wizard==='program'&&<ProgramPreview/>}
- {type==='artist'&&<Artist item={data}/>}
+ {type==='form'&&data?.wizard==='program'&&<ImportProgram/>}
+ {type==='artist'&&<ArtistForm item={data}/>}
+ {type==='suggest'&&<Suggestion/>}
+ {type==='confirm'&&<><p>{data.text}</p><div className="between"><Button onClick={close}>Renunță</Button><Button variant="danger" onClick={()=>{data.action();close()}}>{data.label}</Button></div></>}
  {type==='alert'&&<Detail id={data}/>}
  {type==='camera'&&<CameraDetail {...data}/>}
  {type==='method'&&<Method/>}
  {type==='form'&&!data?.wizard&&<><p>{data.text}</p>{data.fields?<form className="stack" onSubmit={e=>{e.preventDefault();data.save?.(Object.fromEntries(new FormData(e.target)));close();notify(data.done||'Previzualizare actualizată')}}>{data.fields.map(([label,value],i)=><Field key={label} name={String(i)} required label={label} defaultValue={value}/>)}<Button variant="primary">{data.submit||'Salvează în demo'}</Button></form>:<Button onClick={close}>Închide</Button>}</>}
  {type==='scenario'&&<form className="stack" onSubmit={e=>{e.preventDefault();data.add(e.target.test.value);close()}}><Field label="Ce vrei să testezi?" required name="test" defaultValue="Headlinerul întârzie 45 de minute"/><p>Previzualizarea folosește comparația demonstrativă a programului.</p><Button icon={Sparkles} variant="primary">Previzualizează</Button></form>}
  </div>}</div></div>
-}
-function Artist({item}){
- const {setSets,shows:all,notify,close,go,stages}=useUI()
- const [s,setS]=useState(item?.s||0),[score,setScore]=useState(item?.score??(item?.count>20000?5:4)),[warning,setWarning]=useState('')
- const capacity=capacities[s],count=item?.count||9200
- return <form className="stack" onSubmit={e=>{
- e.preventDefault();const form=Object.fromEntries(new FormData(e.target))
- const minutes=t=>{let [h,m]=t.split(':').map(Number);return (h<6?h+24:h)*60+m}
- const start=minutes(form.start),end=minutes(form.end)
- if(end<=start||start<1080||end>1620)return setWarning('Alege un interval între 18:00 și 03:00.')
- if(all.some(r=>r.id!==item?.id&&r.s===s&&r.start<end&&r.end>start))return setWarning('Se suprapune cu alt artist pe aceeași scenă.')
- const updated={id:item?.id??all.length,a:item?.a??24,name:form.name||item?.name,s,start,end,count,score}
- setSets([...all.filter(r=>r.id!==updated.id),updated].sort((a,b)=>a.start-b.start));close();notify('Program actualizat în demo')
- }}>
- {item?<div className="row"><Photo i={item.a%8} size={62} className="portrait"/><div><h2>{artists[item.a]||item.name}</h2><p>{stages[item.s]} · {time(item.start)} – {time(item.end)}</p></div></div>:<Field label="Artist" required name="name"/>}
- <div className="stack sm"><label>Scenă</label><Select label="Scenă" options={stages} value={s} onChange={v=>setS(+v)}/></div>
- <div className="pair"><Field type="time" label="Început" name="start" defaultValue={time(item?.start??1155)} required/><Field type="time" label="Sfârșit" name="end" defaultValue={time(item?.end??1170)} required/></div>
- <div className="between"><label>Atracția artistului</label><div className="scale">{[1,2,3,4,5].map(i=><button type="button" className={score>=i?'chosen':''} key={i} onClick={()=>setScore(i)}>{i}</button>)}</div></div>
- <div className="summary"><p>Public estimat în plan <b>{fmt(count)} / {fmt(capacity)}</b></p><Bar val={count/capacity*100} c={count>capacity?colors[4]:colors[1]}/><p>{count>capacity?'Peste capacitatea zonei':'În limita configurată'} <b>{Math.round(count/capacity*100)}%</b></p></div>
- {warning&&<p className="red">{warning}</p>}
- <div className="row wrap"><Button type="button" onClick={()=>go('simulare',+s)}>Vezi simularea</Button><Button variant="primary">Salvează</Button></div>
- </form>
 }
 function Detail({id}){
  const {go,status,setStatus,close,notify,issues,open}=useUI()

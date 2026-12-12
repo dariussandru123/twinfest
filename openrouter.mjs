@@ -1,5 +1,5 @@
-import {readFile} from 'node:fs/promises'
 import {parseEnv} from 'node:util'
+import {localEnv} from './env.mjs'
 
 const fields = {
   action: {type:'string',enum:['add','edit','copy','delete']},
@@ -28,9 +28,41 @@ export function resolveConfig(file,system=process.env){
   return {key:env.OPENROUTER_API_KEY||system.OPENROUTER_API_KEY,
     model:env.OPENROUTER_MODEL||system.OPENROUTER_MODEL||'openai/gpt-6.3-astra'}
 }
-async function config(){
-  const file=await readFile(new URL('./.env.openrouter',import.meta.url),'utf8').catch(()=>'')
-  return resolveConfig(file)
+// Keys come from .env.openrouter, then .env, then the environment (see env.mjs).
+export async function config(){
+  const env=await localEnv()
+  return {key:env.OPENROUTER_API_KEY,model:env.OPENROUTER_MODEL||'openai/gpt-6.3-astra'}
+}
+// One structured completion: strict JSON Schema first. If the model route lacks structured outputs,
+// retry once with the schema in the prompt. Returns {result} or {status,error} with a Romanian message.
+export async function structured({key,model,name,schema,instructions,payload,signal,maxTokens=3200}){
+  const complete=strict=>fetch('https://openrouter.ai/api/v1/chat/completions',{
+    method:'POST',redirect:'error',signal,
+    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','X-Title':'Festival Twin'},
+    body:JSON.stringify({model,max_tokens:maxTokens,
+      ...(strict?{provider:{require_parameters:true},response_format:{type:'json_schema',json_schema:{name,strict:true,schema}}}:{}),
+      messages:[{role:'system',content:strict?instructions:instructions+' Return only valid JSON, no markdown. Follow this schema exactly: '+JSON.stringify(schema)},{role:'user',content:JSON.stringify(payload)}]})
+  })
+  let response=await complete(true)
+  if(response.status===404){
+    const problem=await response.clone().json().catch(()=>null)
+    const message=String(problem?.error?.message||'')
+    if(/parameter|structured output/i.test(message)&&!/privacy|data policy|data collection/i.test(message))
+      response=await complete(false)
+  }
+  if(!response.ok){
+    const error={401:'OpenRouter a refuzat cheia.',402:'Credit OpenRouter insuficient.',403:'Acces refuzat de OpenRouter.',429:'Limita OpenRouter a fost atinsă. Încearcă din nou.'}
+    if(response.status===404){
+      const detail=await response.json().catch(()=>null)
+      const reason=String(detail?.error?.message||'')
+      const hint=/privacy|data policy|data collection/i.test(reason)?'Verifică preferințele de confidențialitate din contul OpenRouter.':
+        /parameter|structured output/i.test(reason)?'Alege un model compatibil cu JSON Schema.':'Verifică modelul și accesul la furnizor în OpenRouter.'
+      return {status:502,error:'OpenRouter nu a găsit o rută disponibilă pentru '+model+' (404). '+hint}
+    }
+    return {status:response.status,error:error[response.status]||'OpenRouter nu a putut procesa cererea ('+response.status+').'}
+  }
+  const data=await response.json()
+  return {result:JSON.parse((data.choices?.[0]?.message?.content||'null').trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}
 }
 let running=false
 export async function aiRoute(req,res,loadConfig=config){
@@ -62,35 +94,11 @@ export async function aiRoute(req,res,loadConfig=config){
        !catalog.every(row=>Array.isArray(row)&&row.length===8&&Number.isInteger(row[0])&&typeof row[1]==='string'&&typeof row[2]==='string'&&row.slice(3).every(Number.isFinite)))
        return fail(400,'Verifică instrucțiunea și datele GIS.')
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])
-    const complete=strict=>fetch('https://openrouter.ai/api/v1/chat/completions',{
-      method:'POST',redirect:'error',signal,
-      headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','X-Title':'Festival Twin'},
-      body:JSON.stringify({model,max_tokens:3200,
-        ...(strict?{provider:{require_parameters:true},response_format:{type:'json_schema',json_schema:{name:'festival_edits',strict:true,schema}}}:{}),
-        messages:[{role:'system',content:strict?instructions:instructions+' Return only valid JSON, no markdown. Follow this schema exactly: '+JSON.stringify(schema)},{role:'user',content:JSON.stringify({
-          kinds:'stage venue exit bar medical toilet parking camping bus_stop service obstacle zone food walkable walkable_slow railway',
-          catalog,selected,prompt})}]})
-    })
-    let response=await complete(true)
-    if(response.status===404){
-      const problem=await response.clone().json().catch(()=>null)
-      const message=String(problem?.error?.message||'')
-      if(/parameter|structured output/i.test(message)&&!/privacy|data policy|data collection/i.test(message))
-        response=await complete(false)
-    }
-    if(!response.ok){
-      const error={401:'OpenRouter a refuzat cheia.',402:'Credit OpenRouter insuficient.',403:'Acces refuzat de OpenRouter.',429:'Limita OpenRouter a fost atinsă. Încearcă din nou.'}
-      if(response.status===404){
-        const detail=await response.json().catch(()=>null)
-        const reason=String(detail?.error?.message||'')
-        const hint=/privacy|data policy|data collection/i.test(reason)?'Verifică preferințele de confidențialitate din contul OpenRouter.':
-          /parameter|structured output/i.test(reason)?'Alege un model compatibil cu JSON Schema.':'Verifică modelul și accesul la furnizor în OpenRouter.'
-        return fail(502,'OpenRouter nu a găsit o rută disponibilă pentru '+model+' (404). '+hint)
-      }
-      return fail(response.status,error[response.status]||'OpenRouter nu a putut procesa cererea ('+response.status+').')
-    }
-    const data=await response.json()
-    const result=JSON.parse((data.choices?.[0]?.message?.content||'null').trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))
+    const out=await structured({key,model,name:'festival_edits',schema,instructions,signal,payload:{
+      kinds:'stage venue exit bar medical toilet parking camping bus_stop service obstacle zone food walkable walkable_slow railway',
+      catalog,selected,prompt}})
+    if(out.error)return fail(out.status,out.error)
+    const result=out.result
     if(typeof result?.message!=='string'||!Array.isArray(result.operations)||result.operations.length>30||
       !result.operations.every(op=>op&&fields.action.enum.includes(op.action)&&Object.entries(fields).every(([k,spec])=>
         spec.type==='integer'?Number.isInteger(op[k]):spec.type==='number'?Number.isFinite(op[k]):typeof op[k]==='string')))

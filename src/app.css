@@ -27,3 +27,12 @@ main{display:flex;flex:1;min-height:0;position:relative}aside{width:var(--panel)
 @media(max-width:890px){.framing button{font-size:12px;padding:0 9px}.framing button svg{display:none}}
 @media(max-width:740px){.framing,.shell:not(.open) .framing{top:67px;left:10px}.offline{top:118px}}
 }
+/* LIVE badge above a stage with a set on now (festival demo clock). */
+.live-badge{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;border-radius:20px;background:#e5304f;border:1px solid #ff8a9d;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;max-width:220px;box-shadow:0 4px 16px #e5304f55,0 0 0 4px #e5304f22;z-index:3;animation:live-glow 2s ease-in-out infinite}
+.live-badge:hover{background:#f2405e;color:#fff}
+.live-badge-tag{font-size:10px;font-weight:800;letter-spacing:.9px;background:#0003;padding:1px 5px;border-radius:4px}
+.live-badge-name{overflow:hidden;text-overflow:ellipsis}
+.live-badge:after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#e5304f}
+@keyframes live-glow{50%{box-shadow:0 4px 16px #e5304f55,0 0 0 8px #e5304f11}}
+.pin.airing{border-color:#e5304f;box-shadow:0 0 0 2px #e5304f55,0 3px 10px #0006}
+@media(prefers-reduced-motion:reduce){.live-badge{animation:none}}

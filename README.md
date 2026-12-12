@@ -6,7 +6,7 @@ Festival Twin se deschide în Teren GIS. În același meniu găsești Panou gene
 
 Poți schimba pagina și reveni la editor fără să pierzi sesiunea. Confirmă planul prin „Deschide harta” sau „Salvează” în editor. Simularea și monitorizarea preiau geometria salvată. Programul demonstrativ folosește trei scene. Dacă imporți alt teren, primele trei scene primesc datele exemplu.
 
-Asistentul GIS este conectat la serviciul local OpenRouter. Asistentul general, programul, numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare. Planul GIS salvat rămâne în browser.
+Asistentul GIS și sugestia AI pentru program sunt conectate la serviciul local OpenRouter. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Asistentul general, numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
 
 ## Monitorizare video în demo
 
@@ -30,11 +30,32 @@ Selectează o suprafață în Teren GIS pentru a restrânge AI-ul la aceasta. Ap
 
 ## Asistent GIS
 
-Pentru AI este necesar serverul local cu internet. Configurează OPENROUTER_API_KEY în fișierul local `.env.openrouter`, exclus din Git. Valorile din acest fișier au prioritate față de variabilele de mediu. Lansatorul Windows folosește openai/gpt-6.3-astra dacă fișierul nu specifică un model. Îl poți schimba prin OPENROUTER_MODEL cu un model compatibil cu răspunsuri JSON Schema. Repornește serverul când actualizezi codul lui. Fișierul cu cheia se recitește la fiecare cerere. Verifică numele modelului afișat la pornire sau ține cursorul peste OpenRouter în pagină.
+Pentru AI este necesar serverul local cu internet. Cheile se pun în fișierul local `.env` din folderul proiectului (vezi „Chei API” mai jos). Fișierul vechi `.env.openrouter` funcționează în continuare și are prioritate. Valorile din fișiere au prioritate față de variabilele de mediu. Lansatorul Windows folosește openai/gpt-6.3-astra dacă fișierul nu specifică un model. Îl poți schimba prin OPENROUTER_MODEL cu un model compatibil cu răspunsuri JSON Schema. Repornește serverul când actualizezi codul lui. Fișierul cu cheia se recitește la fiecare cerere. Verifică numele modelului afișat la pornire sau ține cursorul peste OpenRouter în pagină.
 
 Încearcă „Mută Scena 02 cu 20 m spre nord” sau selectează un element și scrie „Adaugă un bar la 40 m est de acesta”. Compară Înainte și După, verifică lista de operații și apasă Aplică sau Renunță. Poți anula și reface modificările în configurare. Asistentul poate muta, adăuga, duplica, redenumi, redimensiona, roti și șterge elemente, în limita a 30 de operații pe cerere.
 
 OpenRouter primește instrucțiunea, selecția și un catalog cu denumiri, tipuri, dimensiuni și poziții relative în metri. Pentru mai mult de 1.500 de elemente trebuie să selectezi un reper și sunt trimise cele mai apropiate 1.000. Solicitările consumă credit OpenRouter. Verifică dacă planul propus corespunde terenului înainte de a-l folosi.
+
+## Program artiști
+
+Pagina Program artiști are trei zile reale (16–18 iulie) și trei scene, cu grilă și listă. Programul se salvează în acest browser. Exportă CSV pentru o copie.
+
+- **Import CSV.** Coloane: `artist` (obligatoriu), `zi`, `scena`, `inceput`, `sfarsit`, `gen`, opțional `durata` în minute. Ziua poate fi 1–3, numele zilei sau data. Orele sunt HH:MM, iar după miezul nopții se scrie 01:30. Separatorul poate fi virgulă sau punct și virgulă. Rândurile fără oră, cu o scenă necunoscută sau care se suprapun rămân în lista „Neprogramați”, cu o observație pentru fiecare rând. Dialogul oferă un model descărcabil.
+- **Adăugare manuală.** Când scrii numele, serverul local caută artistul pe Deezer și afișează potrivirile cu fotografie și număr de fani. După alegere se aduc și ascultătorii Last.fm. Un artist negăsit poate fi adăugat cu atracția setată manual (1–5). Editarea permite schimbarea zilei, scenei și orelor, iar butonul Șterge îl scoate din program.
+- **Popularitate.** Un scor 0–100 pe scară logaritmică: 1.000 de fani sau ascultători înseamnă 0, 10 milioane înseamnă 100. Media dintre fanii Deezer și ascultătorii Last.fm, când ambele există. Scorul alimentează atracția 1–5 și publicul estimat (între 2% și 30% din participanți), folosite la verificarea capacității scenelor.
+- **Sugestie AI.** AI alege ziua, scena și ordinea fiecărui artist, după popularitate, gen și capacitatea scenelor. Aplicația calculează orele (începutul serii, pauza dintre seturi, durata unui set și a headlinerului) și verifică suprapunerile. Propunerea apare lângă programul actual. Poți aplica tot sau doar artiștii bifați. Zilele deja stabilite se pot păstra.
+- **LIVE pe hartă.** În Teren GIS, eticheta LIVE de deasupra unei scene arată cine cântă la ora demonstrativă (sâmbătă, 22:30). Un clic deschide artistul.
+
+## Chei API
+
+Cheile stau doar în fișierul `.env` din folderul proiectului. Git îl ignoră (`.env*` în `.gitignore`), doar serverul local îl citește și cheile nu ajung în browser sau în paginile generate. Serverul recitește fișierul la fiecare cerere, deci nu trebuie repornit.
+
+```
+OPENROUTER_API_KEY=...   # sugestia AI și asistentul GIS · https://openrouter.ai/settings/keys
+LASTFM_API_KEY=...       # opțional, ascultători și genuri · https://www.last.fm/api/account/create
+```
+
+Deezer nu necesită cheie. Fără cheia Last.fm, popularitatea folosește doar fanii Deezer. `npm run check` eșuează dacă o valoare din `.env` apare în alt fișier al proiectului, inclusiv în `dist/` sau în Festival-Twin.html.
 
 ## Demo rapid
 
