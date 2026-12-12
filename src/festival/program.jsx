@@ -79,13 +79,13 @@ export function ArtistFacts({set,onRefresh,busy}){
 }
 
 export function ArtistForm({item}){
-  const {setSets,shows:all,notify,close,stages,event,can,go}=useUI()
+  const {setSets,shows:all,notify,close,stages,event,can,simulate,simDay}=useUI()
   const people=attendance(event),open=minutes(event.open)??960,end=minutes(event.close)??1740
   const [draft,setDraft]=useState(()=>item?{...item}:{id:uid(),name:'',day:null,s:null,start:null,end:null,genre:'',score:3,pop:null,source:'manual'})
   const [query,setQuery]=useState(item?.name||''),[typing,setTyping]=useState(false)
   const [results,setResults]=useState(null),[busy,setBusy]=useState(''),[error,setError]=useState('')
   const [schedule,setSchedule]=useState(item?placed(item):true)
-  const [day,setDay]=useState(String(item?.day??(item?'':1))),[s,setS]=useState(String(item?.s??0))
+  const [day,setDay]=useState(String(item?.day??(item?'':simDay))),[s,setS]=useState(String(item?.s??0))
   const [from,setFrom]=useState(item?.start!=null?clockText(item.start):'22:00'),[to,setTo]=useState(item?.end!=null?clockText(item.end):'23:00')
   const [warning,setWarning]=useState(''),[sure,setSure]=useState(false)
   useEffect(()=>{
@@ -144,7 +144,7 @@ export function ArtistForm({item}){
     <div className="row"><Avatar set={item} size={62}/><div><h2>{item.name}</h2><p>{placed(item)?dayNames[item.day]+' · '+stages[item.s]+' · '+clockText(item.start)+' – '+clockText(item.end):'Neprogramat'}</p></div></div>
     <ArtistFacts set={item}/>
     {placed(item)&&<p>Public estimat · {fmt(crowds(all,people).get(item.id)?.count??0)} din {fmt(capacities[item.s]||0)} locuri</p>}
-    {can('simulare')&&placed(item)&&<Button onClick={()=>go('simulare',item.s)}>Vezi simularea</Button>}
+    {can('simulare')&&placed(item)&&<Button onClick={()=>simulate(item.day,item.start,item.s)}>Vezi simularea</Button>}
   </div>:null
   return <form className="stack" onSubmit={save}>
     <div className="stack sm search-field">
@@ -174,6 +174,8 @@ export function ArtistForm({item}){
     <div className="between wrap">
       {item?(sure?<div className="row"><span className="red">Ștergi definitiv?</span><Button type="button" variant="danger" onClick={()=>{setSets(all.filter(r=>r.id!==item.id));close();notify(item.name+' a fost scos din program')}}>Da, șterge</Button><Button type="button" onClick={()=>setSure(false)}>Nu</Button></div>
         :<Button type="button" icon={Trash2} onClick={()=>setSure(true)}>Șterge</Button>):<span/>}
+      {can('simulare')&&item&&placed(item)&&!sure&&candidate?.start===item.start&&candidate.end===item.end&&candidate.day===item.day&&candidate.s===item.s&&score===planningScore(item)&&draft.name===item.name&&
+       <Button type="button" onClick={()=>simulate(item.day,item.start,item.s)}>Vezi simularea</Button>}
       <Button variant="primary" icon={Check} disabled={busy==='profile'}>{item?'Salvează':'Adaugă în program'}</Button>
     </div>
   </form>
@@ -187,10 +189,10 @@ function span(from,to){
 const presets=['Ceremonia de deschidere','Foc de artificii','Show de drone','Moment special','Concurs','Ceremonia de închidere']
 // A special moment on a stage: a ceremony, fireworks, a drone show. No lookup: its pull is the manual attraction.
 export function MomentForm({item}){
-  const {setSets,shows:all,notify,close,stages,event,can}=useUI()
+  const {setSets,shows:all,notify,close,stages,event,can,simDay}=useUI()
   const people=attendance(event),open=minutes(event.open)??960,end=minutes(event.close)??1740
   const [name,setName]=useState(item?.name||''),[note,setNote]=useState(item?.genre||''),[score,setScore]=useState(item?.score||3)
-  const [day,setDay]=useState(String(item?.day??1)),[s,setS]=useState(String(item?.s??0))
+  const [day,setDay]=useState(String(item?.day??simDay)),[s,setS]=useState(String(item?.s??0))
   const [from,setFrom]=useState(item?.start!=null?clockText(item.start):'23:15'),[to,setTo]=useState(item?.end!=null?clockText(item.end):'23:30')
   const [warning,setWarning]=useState(''),[sure,setSure]=useState(false)
   const [a,b]=span(from,to)

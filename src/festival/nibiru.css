@@ -5,26 +5,34 @@
 .shell{--side:0px}
 .shell.with-rail{--side:var(--rail)}
 .shell .main{margin-left:var(--side);min-width:0;width:auto;container-type:inline-size}
-.festival-nav:not([hidden]){position:fixed;inset:0 auto 0 0;width:var(--rail);background:#faf9f9;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:6;padding-inline:14px;overflow:auto;scrollbar-width:thin}
+.festival-nav:not([hidden]){position:fixed;inset:0 auto 0 0;width:var(--rail);background:#faf9fa;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:6;padding-inline:14px;overflow:hidden}
 .rail-brand,.rail-brand button,.festival-nav a,.rail-profile,.event-line,.event-name,.settings-title,.overview-title,.headcount{display:flex;align-items:center}
 .rail-brand,.overview-title,.settings-title{justify-content:space-between}
-.rail-brand{min-height:74px;padding:0 2px 0 10px}
+.rail-brand{min-height:68px;padding:0 2px 0 10px}
 .rail-brand button{gap:6px;color:black;white-space:nowrap;letter-spacing:-.6px}
 .rail-brand .wordmark{color:#090909;width:99px;min-width:0;filter:none}
 .rail-brand .side-trigger{color:#615e61}
-.festival-nav nav{padding:0 0 20px;flex:auto}
-.festival-nav nav section{margin-top:clamp(18px,3vh,36px)}
-.festival-nav nav section:first-child{margin-top:12px}
-.festival-nav h2{color:#747074;font-size:12px;letter-spacing:.015em;font-weight:500;margin:0 0 8px 13px}
-.festival-nav a{min-height:clamp(36px,4.7vh,46px);gap:13px;border-radius:8px;font-size:15px;letter-spacing:-.022em;font-weight:500;padding:7px 12px;color:#332f33;margin:2px 0}
-.festival-nav a svg{color:#514c51}
-.festival-nav a:hover,.side-trigger:hover,.rail-profile:hover,.notice-button:hover{background:#eeebed}
-.festival-nav a[aria-current]{background:var(--pink);color:#110d10;font-weight:700}
-.festival-nav a[aria-current] svg{color:#161316}
-.festival-nav a b{margin-left:auto;background:#201e20;color:white;border-radius:50%;font-size:12px;min-width:21px;line-height:21px;text-align:center}
+.festival-nav nav{flex:auto;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:8px 0;--section-gap:clamp(14px,2.4vh,24px)}
+.festival-nav section+section{margin-top:var(--section-gap)}
+.festival-nav section:last-child{padding-top:var(--section-gap);border-top:1px solid var(--line)}
+.festival-nav h2{margin-bottom:4px}
+.festival-nav h2 button{display:flex;align-items:center;width:100%;padding:0 12px;height:30px;font-size:11px;font-weight:700;letter-spacing:.095em;text-transform:uppercase;color:var(--muted);border-radius:8px;gap:8px}
+.festival-nav h2 svg{margin-left:auto;order:1;transition:transform .16s}
+.festival-nav h2 [aria-expanded=false] svg{transform:rotate(-90deg)}
+.festival-nav [data-current] h2 [aria-expanded=false]{color:var(--accent);background:var(--soft-pink,#ffe2f1)}
+.festival-nav [data-mode=live] h2 button:not(:has(.alert-count)):after{content:"";width:6px;height:6px;border-radius:50%;background:#15a778;box-shadow:0 0 0 3px #15a77819}
+.festival-nav a{min-height:clamp(38px,4.65vh,44px);gap:12px;border-radius:9px;font-size:14.5px;letter-spacing:-.015em;font-weight:500;padding:7px 12px;color:#332f36;margin:2px 0}
+.festival-nav a svg,.rail-profile svg{color:var(--muted)}
+.festival-nav h2 button:hover,.festival-nav a:hover,.side-trigger:hover,.rail-profile:hover,.notice-button:hover{background:var(--hover,#eeebed);color:var(--light)}
+.festival-nav a[aria-current]{background:var(--soft-pink,#ffe2f1);color:#561032;font-weight:600}
+.festival-nav a[aria-current] svg{color:#b92973;stroke-width:2}
+.festival-nav :is(a,h2 button):focus-visible{outline-offset:-2px}
+.festival-nav .alert-count{min-width:22px;line-height:20px;padding:0 6px;border-radius:10px;font-size:12px;font-weight:600;letter-spacing:0;text-align:center;background:#ffe4e4;color:#ae3237}
+.festival-nav a .alert-count{margin-left:auto}
 .event-name:hover{text-decoration:underline}
-.rail-profile{gap:11px;padding:17px 9px;border-top:1px solid #dfdddf;text-align:left;color:#111}
-.rail-profile span{background:#211c21;color:var(--pink);font-weight:bold;font-size:13px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+.rail-profile{gap:11px;padding:17px 9px;border-top:1px solid var(--line);text-align:left;color:#111;flex:none}
+.rail-profile svg{margin-left:auto}
+.rail-profile span{background:#211c21;color:var(--pink);font-weight:bold;font-size:13px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;flex:none}
 .rail-profile strong{font-size:14px;line-height:1.35}
 .rail-profile small{display:block;font-weight:400}
 .nav-scrim{position:fixed;inset:0;background:#15101680;z-index:5}

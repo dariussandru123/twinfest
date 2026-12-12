@@ -46,5 +46,5 @@ export function projectPlan(plan){
     const [x,y]=project(center(f))
     return {name:zoneName(f),x,y}
   })
-  return {polygons,markers}
+  return {polygons,markers,project}
 }

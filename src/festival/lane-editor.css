@@ -1,0 +1,32 @@
+@scope (.festival) to (.gis) {
+ .settings-sheet.transport-settings{row-gap:22px}
+ .settings-section.lane-editor{grid-column:1/-1;container-type:inline-size;border-bottom:1px solid var(--line);padding-bottom:22px}
+ .lane-editor h2{margin-bottom:5px}
+ .lane-editor button[aria-expanded=true] svg{transform:rotate(180deg)}
+ .lane-body{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,30%,355px);gap:18px 24px;margin-top:20px}
+ .lane-panel{display:flex;flex-direction:column;gap:14px;min-width:0}
+ .lane-panel .field{align-items:stretch;gap:6px;min-width:0}
+ .lane-panel .field :is(select,input){font-size:15px;min-height:42px;padding:8px 10px;appearance:auto}
+ .lane-pair{display:grid;grid-template-columns:1fr 1.65fr;gap:10px}
+ .lane-preview{position:relative;min-width:0;min-height:clamp(345px,43cqw,590px);background:#151928;border-radius:12px;overflow:hidden;color:white;align-self:stretch}
+ .lane-map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}
+ .lane-map [data-lane]{cursor:pointer}
+ .lane-map:active{cursor:grabbing}
+ .lane-map[data-drawing=true],.lane-map[data-drawing=true] [data-lane]{cursor:crosshair}
+ .lane-zoom,.lane-key{position:absolute;display:flex;align-items:center;gap:4px;padding:3px;border:1px solid #fff3;border-radius:9px;background:#10131fe8}
+ .lane-zoom{top:12px;right:12px;flex-direction:column}
+ .lane-zoom .iconbtn{color:#fff}
+ .lane-zoom .iconbtn:hover{background:#ffffff21;color:#fff}
+ .lane-key{bottom:12px;left:12px;gap:13px;font-size:12px;padding:6px 10px;pointer-events:none}
+ .lane-key span{display:inline-flex;align-items:center;gap:5px}
+ .lane-key i{width:12px;height:3px;border-radius:2px}
+ .lane-bottom{grid-column:1/-1}
+ @container(max-width:755px){
+  .lane-body{grid-template-columns:minmax(0,1fr);gap:16px}
+  .lane-panel{gap:12px}
+  .lane-preview{min-height:clamp(315px,77cqw,460px)}
+  .lane-zoom{right:7px;top:7px}
+  .lane-key{left:7px;bottom:7px}
+  .lane-panel .field :is(select,input){font-size:16px}
+ }
+}
