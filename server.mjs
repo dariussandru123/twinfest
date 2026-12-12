@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { aiRoute } from './openrouter.mjs'
 import { artistRoute } from './artists.mjs'
-import { lineupRoute } from './lineup-ai.mjs'
 
 // Only serve the built frontend. Never expose the source tree or local configuration.
 const files = new Map([
@@ -23,7 +22,6 @@ async function respond(req, res) {
     return
   }
   if (req.url === '/api/gis') return aiRoute(req,res)
-  if (req.url === '/api/lineup') return lineupRoute(req,res)
   if (req.url.startsWith('/api/artists/')) return artistRoute(req,res)
   if (!name || !['HEAD', 'GET'].includes(req.method)) {
     res.writeHead(name ? 405 : 404).end()

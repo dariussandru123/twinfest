@@ -1,13 +1,13 @@
 import {Stage,Wristband,Atlas as Map,Lineup as LineupSign,Wave,Scenarios as ScenariosSign,Broadcast as Radio,Camera as Video,Alert as Bell,Report,Pass,Message as MessageSquare,Crew as Users} from '../signs'
 import React,{useEffect,useState,useRef} from 'react'
 import {X,MapPin,Plus,Check,Send,CheckCircle2,Settings} from 'lucide-react'
-import {UI,useUI,demoIssues,colors,shows,fmt,artists,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Bar,Select,Alerts} from './ui'
+import {UI,useUI,demoIssues,colors,demoLineup,fmt,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Bar,Select,Alerts} from './ui'
 import {roles,allows,initials,readMembers,readId,saveId,Login,MemberForm} from './access'
 import {Setup,Lineup,Scenarios,Reports,AlertPage,Cameras,Team,Field} from './pages'
 import {Simulation,Live} from './terrain'
 import {SourceWizard} from './preview'
-import {ArtistForm,ImportProgram,Suggestion,lookupMany} from './program'
-import {fromDemo,loadLineup,saveLineup,withProfile} from './lineup'
+import {ArtistForm,MomentForm,ImportProgram,lookupMany} from './program'
+import {fromDemo,loadLineup,saveLineup,withProfile,isEvent} from './lineup'
 import MapEditor from '../app'
 import {restore} from '../geo'
 import {stageNames,zoneNames,anchors} from './plan'
@@ -20,7 +20,8 @@ const navigation=[
  ['Organizare',['raport','Rapoarte',Report,Reports],['echipa','Echipă',Pass,Team]]]
 const pages=navigation.flatMap(g=>g.slice(1))
 const current=()=>pages.find(p=>p[0]===globalThis.location?.hash?.slice(1))||pages[0]
-const defaultEvent={name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costinești, România',total:'150000',open:'16:00',close:'05:00'}
+// total: unique participants over the festival · day1–day3: participants on each day, used for the crowd estimates.
+const defaultEvent={name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costinești, România',total:'150000',day1:'69000',day2:'82000',day3:'74000',open:'16:00',close:'05:00'}
 const narrow='(max-width: 960px)'
 const sideKey='festival-twin:sidebar-closed'
 const themeKey='festival-twin:theme'
@@ -100,7 +101,7 @@ export function App({initialPage}={}){
  const [requested,setPage]=useState(()=>pages.find(p=>p[0]===initialPage)||current()),[mobile,setMobile]=useState(false)
  const [page,title,,Page]=can(requested[0])?requested:pages[0]
  const [plan,setPlan]=useState(restore)
- const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(()=>loadLineup(fromDemo(shows,artists))),[lookup,setLookup]=useState(null),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
+ const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(()=>loadLineup(fromDemo(demoLineup))),[lookup,setLookup]=useState(null),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
  const [config,setConfig]=useState({step:0,details:{}})
  const [compact,setCompact]=useState(()=>globalThis.matchMedia?.(narrow).matches??false)
  const [closed,setClosed]=useState(()=>{try{return localStorage.getItem(sideKey)==='true'}catch{return false}})
@@ -127,11 +128,18 @@ export function App({initialPage}={}){
  useEffect(()=>{if(inMap)setVisitedMap(true)},[inMap])
  // The lineup is saved in this browser, like the plan.
  useEffect(()=>{saveLineup(sets)},[sets])
- const total=event.total
  const enrich=React.useCallback(targets=>{
    if(!targets.length)return
-   lookupMany(targets,{progress:setLookup,update:(id,profile)=>setSets(list=>list.map(s=>s.id===id?withProfile(s,profile,total):s))})
- },[total])
+   lookupMany(targets,{progress:setLookup,update:(id,profile)=>setSets(list=>list.map(s=>s.id===id?withProfile(s,profile):s))})
+ },[])
+ // Artists without data get their photo and popularity once per session, as soon as someone is signed in.
+ // The lookup needs the local server; the offline page keeps initials and the manual attraction.
+ const looked=useRef(false)
+ useEffect(()=>{
+   if(!userId||looked.current||location.protocol==='file:')return
+   looked.current=true
+   enrich(sets.filter(s=>!s.pop&&!isEvent(s)).map(s=>({id:s.id,name:s.name})))
+ },[userId])
  const [scenario,setScenario]=useState(0),[zone,setZone]=useState(-1),[chat,setChat]=useState([])
  const slots=React.useMemo(()=>zoneNames(plan),[plan])
  const [start]=useState(Date.now),[elapsed,setElapsed]=useState(0)
@@ -148,7 +156,7 @@ export function App({initialPage}={}){
  function notify(value){clearTimeout(timer.current);setNotice(value);timer.current=setTimeout(()=>setNotice(''),3100)}
  function close(){setModal(null)}
  function open(type,data){
-   const required=({newEvent:'configurare',member:'echipa',scenario:'scenarii',suggest:'editProgram'})[type]||(type==='confirm'?data?.require:null)
+   const required=({newEvent:'configurare',member:'echipa',scenario:'scenarii',moment:'editProgram'})[type]||(type==='confirm'?data?.require:null)
      ||(type==='artist'&&!data?'editProgram':null)
      ||(type==='form'?(data?.wizard==='camera'?'editCameras':data?.wizard==='program'?'editProgram':data?.fields?'configurare':null):null)
    if(required&&!can(required))return
@@ -221,7 +229,7 @@ export function App({initialPage}={}){
 function Overlay({type,data}){
  const {go,open,close,active,event,setEvent,notify,monitor,user,can,logout,switchProfile,members}=useUI()
  const drawer=['chat','notifications','alert'].includes(type)
- const title=({chat:'Asistent AI',artist:data?.id!=null?'Detalii artist':'Adaugă artist',suggest:'Sugestie AI pentru program',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',scenario:'Scenariu nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
+ const title=({chat:'Asistent AI',artist:isEvent(data)?'Moment special':data?.id!=null?'Detalii artist':'Adaugă artist',moment:'Adaugă moment special',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',scenario:'Scenariu nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
  const dialog=useRef()
  const [chosen,setChosen]=useState(user.id)
  useEffect(()=>{const prev=document.activeElement;dialog.current.focus();return()=>prev?.focus()},[])
@@ -233,7 +241,7 @@ function Overlay({type,data}){
  {type==='help'&&<><Tag c={colors[1]}>Festival Twin</Tag><p>{roles[user.role].description}</p>
   {can('teren')&&<p>În Teren GIS poți importa și edita planul. Asistentul GIS folosește OpenRouter prin serverul local.</p>}
   <p>Asistentul din panoul general afișează răspunsuri demonstrative. Profilurile sunt simulate, fără parole sau bază de date.</p>
-  <p>Programul artiștilor se salvează în acest browser. Căutarea artiștilor folosește Deezer și, cu o cheie, Last.fm, prin serverul local. Sugestia AI propune ziua, scena și ordinea. Simulările și indicatorii sunt exemple.</p>
+  <p>Programul artiștilor se salvează în acest browser. Căutarea artiștilor folosește Deezer și, cu o cheie, Last.fm, prin serverul local. Pe grilă, concertele se mută prin tragere. Simulările și indicatorii sunt exemple.</p>
   {can('teren')&&<Button variant="primary" onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</>}
  {type==='profile'&&<>
   <div className="row"><span className="demo-avatar">{initials(user.name)}</span><div><h3>{user.name}</h3><p>{roles[user.role].name} · {event.name}</p></div></div>
@@ -254,8 +262,8 @@ function Overlay({type,data}){
  <Field label="Denumire" name="name" required maxLength={32}/><Field name="place" required label="Localitate"/><Field name="dates" label="Perioada" placeholder="16 – 18 iulie 2027" required/><p>Pornești de la modelul NIBIRU. Programul și datele demonstrative se păstrează.</p><Button variant="primary">Deschide schița</Button></form>}
  {type==='form'&&data?.wizard==='camera'&&<SourceWizard/>}
  {type==='form'&&data?.wizard==='program'&&<ImportProgram/>}
- {type==='artist'&&<ArtistForm item={data}/>}
- {type==='suggest'&&<Suggestion/>}
+ {type==='artist'&&(isEvent(data)?<MomentForm item={data}/>:<ArtistForm item={data}/>)}
+ {type==='moment'&&<MomentForm/>}
  {type==='confirm'&&<><p>{data.text}</p><div className="between"><Button onClick={close}>Renunță</Button><Button variant="danger" onClick={()=>{data.action();close()}}>{data.label}</Button></div></>}
  {type==='alert'&&<Detail id={data}/>}
  {type==='camera'&&<CameraDetail {...data}/>}

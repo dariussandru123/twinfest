@@ -1,16 +1,15 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {Search,Check,Trash2,RefreshCw,AlertTriangle,Loader2,ExternalLink,FileSpreadsheet,Info} from 'lucide-react'
-import {Command as Sparkles,ImportFile as Upload} from '../signs'
+import {Search,Check,Trash2,RefreshCw,AlertTriangle,Loader2,ExternalLink,FileSpreadsheet} from 'lucide-react'
+import {ImportFile as Upload} from '../signs'
 import {useUI,Button,Tag,Bar,Avatar,colors,fmt,dayNames} from './ui'
 import {capacities} from './monitoring'
-import {uid,fold,minutes,clockText,placed,clash,readLineup,template,withProfile,planningScore,estimate,arrange,audience} from './lineup'
-import {fromAttraction} from './popularity'
+import {uid,fold,minutes,clockText,placed,clash,readLineup,template,withProfile,planningScore,crowds,attendance,isEvent} from './lineup'
 
 const compact=n=>n==null?'—':new Intl.NumberFormat('ro-RO',{notation:'compact',maximumFractionDigits:1}).format(n)
 const serverHint='Pornește aplicația cu npm run dev sau Porneste-Festival-Twin.cmd.'
 // The browser only talks to the local server. Keys stay there (.env).
 async function request(path,options={}){
-  if(globalThis.location?.protocol==='file:')throw Error('Datele artiștilor și sugestiile AI necesită serverul local. '+serverHint)
+  if(globalThis.location?.protocol==='file:')throw Error('Datele artiștilor necesită serverul local. '+serverHint)
   let res
   try{res=await fetch(path,{cache:'no-store',...options})}
   catch(e){if(options.signal?.aborted)throw e;throw Error('Serverul local nu răspunde. '+serverHint)}
@@ -81,8 +80,8 @@ export function ArtistFacts({set,onRefresh,busy}){
 
 export function ArtistForm({item}){
   const {setSets,shows:all,notify,close,stages,event,can,go}=useUI()
-  const total=event.total,open=minutes(event.open)??960,end=minutes(event.close)??1740
-  const [draft,setDraft]=useState(()=>item?{...item}:{id:uid(),name:'',day:null,s:null,start:null,end:null,genre:'',count:0,score:3,pop:null,source:'manual'})
+  const people=attendance(event),open=minutes(event.open)??960,end=minutes(event.close)??1740
+  const [draft,setDraft]=useState(()=>item?{...item}:{id:uid(),name:'',day:null,s:null,start:null,end:null,genre:'',score:3,pop:null,source:'manual'})
   const [query,setQuery]=useState(item?.name||''),[typing,setTyping]=useState(false)
   const [results,setResults]=useState(null),[busy,setBusy]=useState(''),[error,setError]=useState('')
   const [schedule,setSchedule]=useState(item?placed(item):true)
@@ -105,7 +104,7 @@ export function ArtistForm({item}){
     setBusy('profile');setError('');setResults(null);setTyping(false)
     try{
       const p=await request(profileURL(name,deezer))
-      setDraft(d=>withProfile({...d,name:p.found?p.name:d.name||name},p,total))
+      setDraft(d=>withProfile({...d,name:p.found?p.name:d.name||name},p))
       if(p.found)setQuery(p.name)
     }catch(e){setError(e.message)}
     finally{setBusy('')}
@@ -131,16 +130,20 @@ export function ArtistForm({item}){
       const other=clash(all,next)
       if(other)return setWarning('Se suprapune cu '+other.name+' ('+clockText(other.start)+' – '+clockText(other.end)+') pe aceeași scenă.')
     }else next={...next,day:day===''?null:+day,s:null,start:null,end:null}
-    if(next.pop?.score==null){next.score=next.score||3;next.count=audience(fromAttraction(next.score),total)}
+    if(next.pop?.score==null)next.score=next.score||3
     setSets([...all.filter(r=>r.id!==next.id),next]);close()
     notify(item?'Program actualizat':'Artist adăugat în program')
   }
-  const score=planningScore(draft),count=estimate(draft,total),capacity=capacities[+s]||0
+  // The estimate depends on the rest of the day (the headliner, overlapping sets), so place the draft among them.
+  const at=minutes(from),until=minutes(to),finish=at!=null&&until!=null&&until<=at&&until<720?until+1440:until
+  const candidate=schedule&&day!==''&&at!=null&&finish>at?{...draft,day:+day,s:+s,start:at,end:finish}:null
+  const crowd=candidate&&crowds([...all.filter(r=>r.id!==draft.id),candidate],people).get(candidate.id)
+  const score=planningScore(draft),count=crowd?.count??0,capacity=capacities[+s]||0
   // Roles without program rights see the artist, the data found and the audience estimate, without editing.
   if(!can?.('editProgram'))return item?<div className="stack">
     <div className="row"><Avatar set={item} size={62}/><div><h2>{item.name}</h2><p>{placed(item)?dayNames[item.day]+' · '+stages[item.s]+' · '+clockText(item.start)+' – '+clockText(item.end):'Neprogramat'}</p></div></div>
     <ArtistFacts set={item}/>
-    {placed(item)&&<p>Public estimat · {fmt(estimate(item,total))} din {fmt(capacities[item.s]||0)} locuri</p>}
+    {placed(item)&&<p>Public estimat · {fmt(crowds(all,people).get(item.id)?.count??0)} din {fmt(capacities[item.s]||0)} locuri</p>}
     {can('simulare')&&placed(item)&&<Button onClick={()=>go('simulare',item.s)}>Vezi simularea</Button>}
   </div>:null
   return <form className="stack" onSubmit={save}>
@@ -165,13 +168,66 @@ export function ArtistForm({item}){
       {schedule&&<label className="field">Scenă<select value={s} onChange={e=>setS(e.target.value)}>{stages.map((name,i)=><option key={name+i} value={i}>{name}</option>)}</select></label>}
     </div>
     {schedule&&<div className="pair"><label className="field">Început<input type="time" value={from} onChange={e=>setFrom(e.target.value)} required/></label><label className="field">Sfârșit<input type="time" value={to} onChange={e=>setTo(e.target.value)} required/></label></div>}
-    {!schedule&&<p className="muted">Artistul rămâne în lista „Neprogramați”. Sugestia AI îl poate plasa.</p>}
-    {schedule&&capacity>0&&<div className="summary"><p>Public estimat <b>{fmt(count)} / {fmt(capacity)}</b> · din popularitate {score??'—'}</p><Bar val={count/capacity*100} c={count>capacity?colors[4]:colors[1]}/><p>{count>capacity?'Peste capacitatea zonei':'În limita configurată'} <b>{Math.round(count/capacity*100)}%</b></p></div>}
+    {!schedule&&<p className="muted">Artistul rămâne în lista „Neprogramați”. Îl poți trage pe grilă mai târziu.</p>}
+    {crowd&&capacity>0&&<div className="summary"><p>Public estimat <b>{fmt(count)} / {fmt(capacity)}</b> · {crowd.headliner?'headlinerul zilei':'popularitate '+(score??'—')}</p><Bar val={count/capacity*100} c={count>capacity?colors[4]:colors[1]}/><p>{count>capacity?'Peste capacitatea zonei':'În limita configurată'} <b>{Math.round(count/capacity*100)}%</b></p></div>}
     {warning&&<p className="red">{warning}</p>}
     <div className="between wrap">
       {item?(sure?<div className="row"><span className="red">Ștergi definitiv?</span><Button type="button" variant="danger" onClick={()=>{setSets(all.filter(r=>r.id!==item.id));close();notify(item.name+' a fost scos din program')}}>Da, șterge</Button><Button type="button" onClick={()=>setSure(false)}>Nu</Button></div>
         :<Button type="button" icon={Trash2} onClick={()=>setSure(true)}>Șterge</Button>):<span/>}
       <Button variant="primary" icon={Check} disabled={busy==='profile'}>{item?'Salvează':'Adaugă în program'}</Button>
+    </div>
+  </form>
+}
+
+// Times typed in a form → [start, end] in festival minutes, with an end after midnight carried to the same night.
+function span(from,to){
+  const a=minutes(from),b=minutes(to)
+  return [a,a!=null&&b!=null&&b<=a&&b<720?b+1440:b]
+}
+const presets=['Ceremonia de deschidere','Foc de artificii','Show de drone','Moment special','Concurs','Ceremonia de închidere']
+// A special moment on a stage: a ceremony, fireworks, a drone show. No lookup: its pull is the manual attraction.
+export function MomentForm({item}){
+  const {setSets,shows:all,notify,close,stages,event,can}=useUI()
+  const people=attendance(event),open=minutes(event.open)??960,end=minutes(event.close)??1740
+  const [name,setName]=useState(item?.name||''),[note,setNote]=useState(item?.genre||''),[score,setScore]=useState(item?.score||3)
+  const [day,setDay]=useState(String(item?.day??1)),[s,setS]=useState(String(item?.s??0))
+  const [from,setFrom]=useState(item?.start!=null?clockText(item.start):'23:15'),[to,setTo]=useState(item?.end!=null?clockText(item.end):'23:30')
+  const [warning,setWarning]=useState(''),[sure,setSure]=useState(false)
+  const [a,b]=span(from,to)
+  const draft={id:item?.id||uid(),kind:'event',name:name.trim(),genre:note.trim().slice(0,60),score,pop:null,source:item?.source||'manual',day:+day,s:+s,start:a,end:b}
+  const valid=a!=null&&b!=null&&b>a
+  const crowd=valid&&crowds([...all.filter(r=>r.id!==draft.id),draft],people).get(draft.id),capacity=capacities[+s]||0
+  if(!can?.('editProgram'))return item?<div className="stack">
+    <div className="row"><Avatar set={item} size={62}/><div><h2>{item.name}</h2><p>{placed(item)?dayNames[item.day]+' · '+stages[item.s]+' · '+clockText(item.start)+' – '+clockText(item.end):'Neprogramat'}</p></div></div>
+    {item.genre&&<p>{item.genre}</p>}
+    {placed(item)&&<p>Public estimat · {fmt(crowds(all,people).get(item.id)?.count??0)} din {fmt(capacities[item.s]||0)} locuri</p>}
+  </div>:null
+  function save(e){
+    e.preventDefault()
+    if(!draft.name)return setWarning('Scrie numele momentului.')
+    if(!valid)return setWarning('Completează orele în formatul HH:MM, cu sfârșitul după început.')
+    if(a<open||b>end)return setWarning('Alege un interval între '+clockText(open)+' și '+clockText(end)+'.')
+    const other=clash(all,draft)
+    if(other)return setWarning('Se suprapune cu '+other.name+' ('+clockText(other.start)+' – '+clockText(other.end)+') pe aceeași scenă.')
+    setSets([...all.filter(r=>r.id!==draft.id),draft]);close()
+    notify(item?'Moment actualizat':'Moment adăugat în program')
+  }
+  return <form className="stack" onSubmit={save}>
+    <label className="field">Moment<input value={name} onChange={e=>{setName(e.target.value);setWarning('')}} list="moment-presets" placeholder="Foc de artificii" required maxLength={100} autoFocus={!item}/></label>
+    <datalist id="moment-presets">{presets.map(p=><option key={p} value={p}/>)}</datalist>
+    <label className="field">Detalii (opțional)<input value={note} onChange={e=>setNote(e.target.value)} maxLength={60} placeholder="600 de drone, pirotehnie, invitați"/></label>
+    <div className="between"><label>Atracția momentului</label><div className="scale">{[1,2,3,4,5].map(i=><button type="button" aria-label={'Atracție '+i} className={score>=i?'chosen':''} key={i} onClick={()=>setScore(i)}>{i}</button>)}</div></div>
+    <div className="pair">
+      <label className="field">Zi<select value={day} onChange={e=>setDay(e.target.value)}>{dayNames.map((d,i)=><option key={d} value={i}>{d}</option>)}</select></label>
+      <label className="field">Scenă<select value={s} onChange={e=>setS(e.target.value)}>{stages.map((n,i)=><option key={n+i} value={i}>{n}</option>)}</select></label>
+    </div>
+    <div className="pair"><label className="field">Început<input type="time" value={from} onChange={e=>setFrom(e.target.value)} required/></label><label className="field">Sfârșit<input type="time" value={to} onChange={e=>setTo(e.target.value)} required/></label></div>
+    {crowd&&capacity>0&&<div className="summary"><p>Public estimat <b>{fmt(crowd.count)} / {fmt(capacity)}</b> · atracție {score}</p><Bar val={crowd.count/capacity*100} c={crowd.count>capacity?colors[4]:colors[1]}/><p>{crowd.count>capacity?'Peste capacitatea zonei':'În limita configurată'} <b>{Math.round(crowd.count/capacity*100)}%</b></p></div>}
+    {warning&&<p className="red">{warning}</p>}
+    <div className="between wrap">
+      {item?(sure?<div className="row"><span className="red">Ștergi momentul?</span><Button type="button" variant="danger" onClick={()=>{setSets(all.filter(r=>r.id!==item.id));close();notify(item.name+' a fost scos din program')}}>Da, șterge</Button><Button type="button" onClick={()=>setSure(false)}>Nu</Button></div>
+        :<Button type="button" icon={Trash2} onClick={()=>setSure(true)}>Șterge</Button>):<span/>}
+      <Button variant="primary" icon={Check}>{item?'Salvează':'Adaugă în program'}</Button>
     </div>
   </form>
 }
@@ -193,13 +249,13 @@ export function ImportProgram(){
     setSets(mode==='replace'?incoming:[...all,...incoming])
     close()
     notify(incoming.length+' artiști importați'+(moved?' · '+moved+' lăsați neprogramați din cauza suprapunerilor':''))
-    if(lookup)enrich(incoming.map(s=>({id:s.id,name:s.name})))
+    if(lookup)enrich(incoming.filter(s=>!isEvent(s)).map(s=>({id:s.id,name:s.name})))
   }
   const ready=result?.sets.filter(placed).length??0
   return <>
     <input ref={input} hidden type="file" accept=".csv,text/csv,.txt" onChange={e=>{read(e.target.files[0]);e.target.value=''}}/>
     <button className={'filedrop'+(over?' over':'')} onClick={()=>input.current.click()} onDragOver={e=>{e.preventDefault();setOver(true)}} onDragLeave={()=>setOver(false)} onDrop={e=>{e.preventDefault();setOver(false);read(e.dataTransfer.files[0])}}>
-      <FileSpreadsheet size={35} color={colors[0]}/><strong>{result?result.file:'Alege sau trage fișierul CSV'}</strong><p>Coloane: artist (obligatoriu) · zi · scena · inceput · sfarsit · gen</p>
+      <FileSpreadsheet size={35} color={colors[0]}/><strong>{result?result.file:'Alege sau trage fișierul CSV'}</strong><p>Coloane: artist (obligatoriu) · zi · scena · inceput · sfarsit · gen · tip (artist sau moment)</p>
     </button>
     <p className="muted">Ziua poate fi 1–3, numele zilei sau data. Orele sunt HH:MM; după miezul nopții scrie 01:30. Rândurile fără oră rămân neprogramate. <button className="link" onClick={()=>download('model-program.csv',template(stages))}>Descarcă modelul</button></p>
     {error&&<p className="red">{error}</p>}
@@ -215,77 +271,4 @@ export function ImportProgram(){
     </>}
     <div className="between"><Button onClick={close}>Renunță</Button><Button variant="primary" icon={Upload} disabled={!result?.sets.length} onClick={apply}>Importă {result?.sets.length||''}</Button></div>
   </>
-}
-
-export function Suggestion(){
-  const {shows:all,setSets,stages,notify,close,event}=useUI()
-  const [status,setStatus]=useState(null),[error,setError]=useState(''),[phase,setPhase]=useState('idle'),[plan,setPlan]=useState(null),[picked,setPicked]=useState(new Set())
-  const [keepDays,setKeepDays]=useState(all.some(s=>s.day!=null)),[start,setStart]=useState('18:00'),[gap,setGap]=useState(15),[length,setLength]=useState(60),[headliner,setHeadliner]=useState(90)
-  const close_=minutes(event.close)??1740
-  useEffect(()=>{request('/api/lineup').then(setStatus,e=>setError(e.message))},[])
-  async function generate(){
-    setPhase('loading');setError('')
-    try{
-      const body={days:dayNames,stages:stages.map((name,i)=>({name,capacity:capacities[i]||1000})),keepDays,
-        artists:all.map(s=>({name:s.name,popularity:planningScore(s),day:s.day,
-          genres:[...new Set([s.genre,...(s.pop?.lastfm?.tags||[])].filter(Boolean).map(g=>g.slice(0,40)))].slice(0,5)}))}
-      const out=await request('/api/lineup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-      const arranged=arrange(all,out.placements,{start:minutes(start)??1080,gap:+gap,length:+length,headliner:+headliner,close:close_})
-      setPlan({message:out.message,model:out.model,...arranged})
-      setPicked(new Set(arranged.rows.map(r=>r.ref)))
-      setPhase('done')
-    }catch(e){setError(e.message);setPhase('idle')}
-  }
-  if(!all.length)return <><p>Programul este gol. Importă un CSV sau adaugă artiști, apoi cere o sugestie.</p><Button onClick={close}>Închide</Button></>
-  if(status&&!status.configured)return <div className="stack">
-    <div className="summary"><p><b>Lipsește cheia OpenRouter.</b></p><p>Deschide fișierul <code>.env</code> din folderul proiectului și completează <code>OPENROUTER_API_KEY=</code>. Serverul citește cheia la fiecare cerere, nu trebuie repornit. Fișierul este exclus din Git.</p></div>
-    <Button onClick={()=>request('/api/lineup').then(setStatus,e=>setError(e.message))} icon={RefreshCw}>Verifică din nou</Button>{error&&<p className="red">{error}</p>}</div>
-  const changed=r=>['day','s','start','end'].some(k=>r.before[k]!==r.set[k])
-  const combined=plan?all.map((s,ref)=>picked.has(ref)?plan.rows[ref].set:s):all
-  const conflicts=plan?combined.filter(s=>clash(combined,s)):[]
-  function apply(){
-    if(conflicts.length)return
-    setSets(combined);close()
-    notify('Sugestia AI a fost aplicată pentru '+picked.size+' artiști')
-  }
-  const toggle=ref=>setPicked(p=>{const n=new Set(p);n.has(ref)?n.delete(ref):n.add(ref);return n})
-  return <div className="stack">
-    {phase!=='done'&&<>
-      <p>AI alege ziua, scena și ordinea pentru fiecare dintre cei {all.length} artiști, pe baza popularității, genului și capacității scenelor. Orele le calculăm noi, fără suprapuneri. Vezi propunerea înainte să o aplici.</p>
-      <div className="pair">
-        <label className="field">Începutul serii<input type="time" value={start} onChange={e=>setStart(e.target.value)}/></label>
-        <label className="field">Pauză între seturi (min)<input type="number" min="0" max="60" value={gap} onChange={e=>setGap(e.target.value)}/></label>
-        <label className="field">Durata unui set (min)<input type="number" min="20" max="180" value={length} onChange={e=>setLength(e.target.value)}/></label>
-        <label className="field">Durata headlinerului (min)<input type="number" min="20" max="240" value={headliner} onChange={e=>setHeadliner(e.target.value)}/></label>
-      </div>
-      <label className="check"><input type="checkbox" checked={keepDays} onChange={e=>setKeepDays(e.target.checked)}/>Păstrează zilele deja stabilite</label>
-      {all.some(s=>!s.pop?.found)&&<p className="muted"><Info size={13}/> {all.filter(s=>!s.pop?.found).length} artiști nu au date găsite. AI folosește atracția setată manual.</p>}
-      {error&&<p className="red">{error}</p>}
-      <div className="between"><Button onClick={close}>Renunță</Button><Button variant="primary" icon={phase==='loading'?Loader2:Sparkles} disabled={phase==='loading'||!status} onClick={generate}>{phase==='loading'?'Se generează…':'Generează sugestia'}</Button></div>
-    </>}
-    {phase==='done'&&plan&&<>
-      <div className="summary"><p className="row"><Sparkles size={16} color={colors[0]}/><b>Propunere AI</b>{plan.model&&<small className="muted">{plan.model}</small>}</p><p>{plan.message}</p></div>
-      {plan.warnings.length>0&&<ul className="problems">{plan.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul>}
-      {dayNames.map((d,day)=>{
-        const rows=plan.rows.filter(r=>r.set.day===day)
-        if(!rows.length)return null
-        return <section key={d} className="suggest-day"><h4>{d}</h4>{stages.map((name,s)=>{
-          const lane=rows.filter(r=>r.set.s===s).sort((a,b)=>a.set.start-b.set.start)
-          if(!lane.length)return null
-          return <div key={name+s} className="suggest-stage"><p className="muted">{name} · {fmt(capacities[s]||0)} locuri</p>
-            {lane.map(r=>{const count=estimate(r.set,event.total),over=count>(capacities[s]||Infinity)
-              return <label key={r.ref} className={'suggest-row'+(picked.has(r.ref)?'':' off')}>
-                <input type="checkbox" checked={picked.has(r.ref)} onChange={()=>toggle(r.ref)}/>
-                <span className="when">{clockText(r.set.start)} – {clockText(r.set.end)}</span>
-                <Avatar set={r.set} size={30}/>
-                <span className="grow"><strong>{r.set.name}</strong><small>{r.reason}{r.note?' '+r.note:''}</small></span>
-                <span className={'change '+(r.before.day==null||!placed(r.before)?'new':changed(r)?'moved':'same')}>{!placed(r.before)?'nou':changed(r)?'mutat':'la fel'}</span>
-                <span className={'pop'+(over?' red':'')} title={'Public estimat '+fmt(count)}>{planningScore(r.set)??'—'}</span>
-              </label>})}
-          </div>})}</section>})}
-      {conflicts.length>0&&<p className="red">Selecția amestecă seturi vechi și noi care se suprapun: {conflicts.slice(0,4).map(s=>s.name).join(', ')}. Bifează-le sau debifează-le împreună.</p>}
-      <div className="between wrap"><Button onClick={()=>setPhase('idle')}>Altă sugestie</Button>
-        <div className="row"><Button onClick={close}>Renunță</Button><Button variant="primary" icon={Check} disabled={!picked.size||conflicts.length>0} onClick={apply}>Aplică {picked.size} din {plan.rows.length}</Button></div></div>
-    </>}
-  </div>
 }

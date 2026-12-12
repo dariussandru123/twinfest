@@ -1,18 +1,33 @@
 import {Crew as Users,Wave as Activity,Camera as Video} from '../signs'
 import React,{createContext,useContext} from 'react'
-import {ChevronDown,CheckCircle2,ChevronRight} from 'lucide-react'
+import {ChevronDown,CheckCircle2,ChevronRight,Sparkles} from 'lucide-react'
 
 export const UI=createContext(null)
 export const useUI=()=>useContext(UI)
 export const fmt=n=>Math.round(n).toLocaleString('ro-RO')
 export const time=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
 export const colors=['var(--audience,#b52d72)','var(--sources,#385cb3)','var(--warning,#a75b09)','var(--coverage,#03736a)','var(--critical,#bb4137)']
-export const artists=['Evan Kross','Luna Rae','Kairo','NORA V','Milo West','Zaya','Omen','SOLA','Dax Lee','Iris Vale','Malik','Eira','Voss','Aria J','Nyro','Blair','Atlas','Mona','Lox','Nala','Theo K','Cleo','Onyx','Yuka']
-export const shows=[
- [3,0,1080,1155,18300],[4,0,1170,1260,26750],[0,0,1275,1395,39200],[5,0,1410,1500,42450],[6,0,1515,1620,33300],
- [7,1,1095,1185,4850],[6,1,1200,1290,7480],[1,1,1305,1380,11200],[3,1,1395,1500,9900],[4,1,1515,1620,7650],
- [5,2,1080,1170,3900],[7,2,1185,1305,8360],[2,2,1320,1410,8640],[0,2,1425,1530,13300],[1,2,1545,1620,6890]
-].map(([a,s,start,end,count],id)=>({id,a,s,start,end,count}))
+// Demo lineup: real artists in an invented booking. Per day and stage, in running order: [name, genre, attraction 1–5].
+// The attraction follows their Deezer audience and is used until "Caută datele" brings the measured popularity.
+const slots=[
+ [[1080,1155],[1170,1260],[1275,1395],[1410,1500],[1515,1620]],
+ [[1095,1185],[1200,1290],[1305,1380],[1395,1500],[1515,1620]],
+ [[1080,1170],[1185,1305],[1320,1410],[1425,1530],[1545,1620]]]
+const booking=[
+ [[['Irina Rimes','pop',2],['Smiley','pop',3],['David Guetta','dance',5],['Timmy Trumpet','EDM',4],['Morandi','dance',2]],
+  [['Luna Amară','rock',1],['Vița de Vie','rock',2],['Robin and the Backstabbers','indie rock',2],['Coma','rock',1],['Dirty Shirt','folk rock',1]],
+  [['Nane','hip-hop',3],['Grasu XXL','hip-hop',3],['Șatra B.E.N.Z.','hip-hop',1],['Boris Brejcha','techno',4],['Golan','electronic',1]]],
+ [[['Theo Rose','pop',2],['Delia','pop',3],['Martin Garrix','EDM',5],['INNA','dance',4],['Afrojack','EDM',4]],
+  [['Moonlight Breakfast','electro swing',2],['Byron','rock',2],['Subcarpați','folk electronic',2],['Șuie Paparude','electronic',2],['Bucovina','folk metal',1]],
+  [['Ian','hip-hop',2],['Killa Fonic','hip-hop',2],['B.U.G. Mafia','hip-hop',2],['ARTBAT','melodic techno',3],['Vintage Culture','house',4]]],
+ [[['Alina Eremia','pop',3],["Carla's Dreams",'pop',3],['Alan Walker','electronic',5],['Alexandra Stan','dance',4],['Meduza','house',4]],
+  [['Les Elephants Bizarres','indie',2],['Alternosfera','rock',2],['Zdob și Zdub','folk rock',2],['Voltaj','pop rock',3],['Grimus','rock',1]],
+  [['Azteca','hip-hop',1],['Puya','hip-hop',2],['Paraziții','hip-hop',3],['Paul Kalkbrenner','techno',4],['Mahmut Orhan','deep house',2]]]]
+// Special moments on the main stage, in the changeovers: [day, stage, start, end, name, note, attraction 1–5].
+const moments=[[0,0,1060,1080,'Ceremonia de deschidere','ceremonie',3],[0,0,1395,1410,'Foc de artificii','pirotehnie',4],
+ [1,0,1395,1410,'Show de drone','600 de drone',4],[2,0,1620,1645,'Ceremonia de închidere','artificii',4]]
+export const demoLineup=[...booking.flatMap((stages,day)=>stages.flatMap((acts,s)=>acts.map(([name,genre,score],i)=>[day,s,...slots[s][i],name,genre,score]))),
+ ...moments.map(m=>[...m,'event'])]
 export const now=1350
 // The demo clock runs on day 2 (Saturday) from 22:30; live views use this day.
 export const liveDay=1
@@ -35,8 +50,9 @@ export function Photo({i,className='',size,style}){
  return <span aria-hidden="true" className={'photo '+className} style={{width:size,height:size,'--x':i%4*100/3+'%','--y':Math.floor(i/4)*100/3+'%',...style}}/>
 }
 const initials=name=>String(name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()
-// Deezer picture when the artist was found, the demo portrait for demo artists, otherwise initials.
+// Deezer picture when the artist was found, a demo portrait when a set has one, a sparkle for a special moment, otherwise initials.
 export function Avatar({set,size=36,className=''}){
+ if(set?.kind==='event')return <span aria-hidden="true" className={'portrait avatar moment '+className} style={{width:size,height:size}}><Sparkles size={Math.round(size*.55)}/></span>
  const picture=set?.pop?.deezer?.picture
  if(picture)return <img className={'portrait avatar '+className} src={picture} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" style={{width:size,height:size}}/>
  if(Number.isInteger(set?.photo))return <Photo i={set.photo} size={size} className={'portrait '+className}/>

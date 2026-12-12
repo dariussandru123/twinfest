@@ -1,15 +1,14 @@
-/* Lineup: artist search, import, AI suggestion, lookup progress.
+/* Lineup: artist search, import, lookup progress, drag and drop on the schedule grid.
    Colours come from the festival theme (light by default, data-theme=dark), with fallbacks. */
 .festival{--lineup-hover:var(--hover,#f1eef0);--lineup-soft:var(--soft-pink,#fde8f3);--lineup-warn:var(--warning,#9a5a12)}
 .avatar{object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center}
 img.avatar{background:var(--control);box-shadow:inset 0 0 0 1px var(--line)}
 .btn.danger{background:color-mix(in srgb,var(--red) 10%,var(--card));border:1px solid color-mix(in srgb,var(--red) 45%,var(--card));color:var(--red)}
 .btn.danger:hover{background:color-mix(in srgb,var(--red) 18%,var(--card))}
-.dialog.suggest{width:min(94vw,860px)}
 .dialog.artist{width:min(92vw,560px)}
 .dialog code{background:var(--control);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.84em}
 .check{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;font-size:.9rem;color:var(--light);cursor:pointer}
-.check input,.suggest-row input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--accent)}
+.check input{width:16px;height:16px;padding:0;flex:none;accent-color:var(--accent)}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .warn{color:var(--lineup-warn);display:flex;align-items:center;gap:6px}
@@ -49,20 +48,33 @@ img.avatar{background:var(--control);box-shadow:inset 0 0 0 1px var(--line)}
 .tablerow.head>:last-child{text-align:right}
 .tablelist.five .tablerow:not(.head)>strong:last-child{text-align:right}
 
-.suggest-day h4{margin:4px 0 8px}
-.suggest-stage{margin:0 0 12px;padding:10px 12px;border-radius:11px;background:var(--card);border:1px solid var(--line)}
-.suggest-stage>p{font-size:.8rem;margin-bottom:4px}
-.suggest-row{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;padding:7px 0;cursor:pointer;color:var(--light)}
-.suggest-row+.suggest-row{border-top:1px solid var(--line)}
-.suggest-row.off{opacity:.45}
-.suggest-row .when{font-variant-numeric:tabular-nums;font-size:.8rem;color:var(--muted);width:96px;flex:none}
-.suggest-row .grow{min-width:0}
-.suggest-row strong{display:block;font-size:.9rem}
-.suggest-row small{display:block;color:var(--muted);font-size:.78rem;line-height:1.4}
-.suggest-row .change{font-size:.7rem;font-weight:600;padding:2px 7px;border-radius:5px;flex:none;text-transform:uppercase;letter-spacing:.4px}
-.change.new{background:color-mix(in srgb,var(--green) 16%,var(--card));color:var(--green)}
-.change.moved{background:color-mix(in srgb,var(--lineup-warn) 16%,var(--card));color:var(--lineup-warn)}
-.change.same{background:var(--control);color:var(--muted)}
-.suggest-row .pop{width:34px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
-@media(max-width:640px){.suggest-row .when{width:70px}.suggest-row .change{display:none}.tablelist.five .tablerow{grid-template-columns:1.4fr 1fr .9fr}.tablelist.five .tablerow>:nth-child(n+4){display:none}}
+.show.movable,.tablerow.movable{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.show.dragging,.tablerow.dragging{opacity:.35}
+.show.ghost{pointer-events:none;z-index:2;border:2px dashed var(--tone);box-shadow:0 8px 22px #0000002b}
+.show.ghost small+small{color:var(--muted)}
+.show.ghost.bad small+small{color:var(--tone);font-weight:600}
+.drag-chip{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-140%);padding:6px 11px;border-radius:8px;background:var(--card);color:var(--light);border:1px solid var(--line);box-shadow:0 8px 24px #00000033;font-size:.86rem;font-weight:600;white-space:nowrap}
+.drop-here>.panel{outline:2px dashed var(--accent);outline-offset:-2px;background:color-mix(in srgb,var(--accent) 6%,var(--card))}
+.drag-hint{font-size:.84rem;margin:-4px 0 0}
+body.dragging-set,body.dragging-set *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+/* Popularity bands: the stronger the stage colour, the more popular the act. Moments add stripes. */
+.festival .show.tier-0{background:var(--tone);border-color:var(--tone);color:var(--card)}
+.festival .show.tier-0 small{color:var(--card)}
+.festival .show.tier-1{background:color-mix(in srgb,var(--tone) 32%,var(--card));border-color:color-mix(in srgb,var(--tone) 62%,var(--card))}
+.festival .show.tier-2{background:color-mix(in srgb,var(--tone) 13%,var(--card));border-color:color-mix(in srgb,var(--tone) 42%,var(--card))}
+.festival .show.tier-3{background:color-mix(in srgb,var(--tone) 4%,var(--card));border-color:color-mix(in srgb,var(--tone) 24%,var(--card));color:var(--muted)}
+.festival .show.event{background-image:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--light) 13%,transparent) 6px 8px)}
+.avatar.moment{border-radius:50%;background:var(--card);color:var(--tone,var(--accent));box-shadow:inset 0 0 0 1px var(--line)}
+.show .marks{position:absolute;top:6px;right:6px;display:flex;align-items:center;gap:3px;padding:2px 4px;border-radius:6px;background:var(--card);color:var(--light);box-shadow:0 0 0 1px var(--line)}
+.crit{color:var(--critical,#bb4137)}
+.grid-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:.8rem;color:var(--light)}
+.grid-legend>span{display:inline-flex;align-items:center;gap:6px}
+.swatch{--tone:var(--light);display:inline-block;flex:none;width:16px;height:11px;border-radius:3px;border:1px solid color-mix(in srgb,var(--tone) 45%,var(--card))}
+.swatch.tier-0{background:var(--tone)}
+.swatch.tier-1{background:color-mix(in srgb,var(--tone) 32%,var(--card))}
+.swatch.tier-2{background:color-mix(in srgb,var(--tone) 13%,var(--card))}
+.swatch.tier-3{background:color-mix(in srgb,var(--tone) 4%,var(--card))}
+.swatch.event{background-image:repeating-linear-gradient(135deg,transparent 0 3px,color-mix(in srgb,var(--light) 35%,transparent) 3px 4.5px)}
+
+@media(max-width:640px){.tablelist.five .tablerow{grid-template-columns:1.4fr 1fr .9fr}.tablelist.five .tablerow>:nth-child(n+4){display:none}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}

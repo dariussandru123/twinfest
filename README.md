@@ -6,7 +6,7 @@ Festival Twin se deschide în Teren GIS. În același meniu găsești Panou gene
 
 Poți schimba pagina și reveni la editor fără să pierzi sesiunea. Confirmă planul prin „Deschide harta” sau „Salvează” în editor. Simularea și monitorizarea preiau geometria salvată. Programul demonstrativ folosește trei scene. Dacă imporți alt teren, primele trei scene primesc datele exemplu.
 
-Asistentul GIS și sugestia AI pentru program sunt conectate la serviciul local OpenRouter. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Asistentul general, numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
+Asistentul GIS este conectat la serviciul local OpenRouter. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Asistentul general, numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
 
 ## Monitorizare video în demo
 
@@ -40,10 +40,15 @@ OpenRouter primește instrucțiunea, selecția și un catalog cu denumiri, tipur
 
 Pagina Program artiști are trei zile reale (16–18 iulie) și trei scene, cu grilă și listă. Programul se salvează în acest browser. Exportă CSV pentru o copie.
 
-- **Import CSV.** Coloane: `artist` (obligatoriu), `zi`, `scena`, `inceput`, `sfarsit`, `gen`, opțional `durata` în minute. Ziua poate fi 1–3, numele zilei sau data. Orele sunt HH:MM, iar după miezul nopții se scrie 01:30. Separatorul poate fi virgulă sau punct și virgulă. Rândurile fără oră, cu o scenă necunoscută sau care se suprapun rămân în lista „Neprogramați”, cu o observație pentru fiecare rând. Dialogul oferă un model descărcabil.
+Programul demonstrativ folosește artiști reali într-un program inventat și patru momente speciale (ceremonii, artificii, show de drone). La prima conectare, aplicația caută automat pe Deezer artiștii fără date și aduce fotografiile și popularitatea măsurată. Până atunci, sau în pagina offline, fiecare are o atracție 1–5 apropiată de publicul lui de pe Deezer. Un program salvat care conține doar artiștii inventați din prima versiune a demonstrației este înlocuit automat.
+
+- **Import CSV.** Coloane: `artist` (obligatoriu), `zi`, `scena`, `inceput`, `sfarsit`, `gen`, opțional `durata` în minute și `tip` (`artist` sau `moment`). Ziua poate fi 1–3, numele zilei sau data. Orele sunt HH:MM, iar după miezul nopții se scrie 01:30. Separatorul poate fi virgulă sau punct și virgulă. Rândurile fără oră, cu o scenă necunoscută sau care se suprapun rămân în lista „Neprogramați”, cu o observație pentru fiecare rând. Dialogul oferă un model descărcabil.
 - **Adăugare manuală.** Când scrii numele, serverul local caută artistul pe Deezer și afișează potrivirile cu fotografie și număr de fani. După alegere se aduc și ascultătorii Last.fm. Un artist negăsit poate fi adăugat cu atracția setată manual (1–5). Editarea permite schimbarea zilei, scenei și orelor, iar butonul Șterge îl scoate din program.
-- **Popularitate.** Un scor 0–100 pe scară logaritmică: 1.000 de fani sau ascultători înseamnă 0, 10 milioane înseamnă 100. Media dintre fanii Deezer și ascultătorii Last.fm, când ambele există. Scorul alimentează atracția 1–5 și publicul estimat (între 2% și 30% din participanți), folosite la verificarea capacității scenelor.
-- **Sugestie AI.** AI alege ziua, scena și ordinea fiecărui artist, după popularitate, gen și capacitatea scenelor. Aplicația calculează orele (începutul serii, pauza dintre seturi, durata unui set și a headlinerului) și verifică suprapunerile. Propunerea apare lângă programul actual. Poți aplica tot sau doar artiștii bifați. Zilele deja stabilite se pot păstra.
+- **Popularitate.** Un scor 0–100 pe scară logaritmică: 1.000 de fani sau ascultători înseamnă 0, 10 milioane înseamnă 100. Media dintre fanii Deezer și ascultătorii Last.fm, când ambele există. Fără date, scorul vine din atracția setată manual (1–5).
+- **Public estimat.** Se calculează pe zile, din participanții fiecărei zile (Configurare → Participanți). Cel mai popular artist al zilei, headlinerul, atrage 90% dintre participanți. Ceilalți atrag proporțional cu rădăcina pătrată a raportului dintre publicul lor și al headlinerului: cu 10 ori mai puțini fani înseamnă aproximativ o treime din publicul headlinerului. Cât timp două concerte se suprapun, cel mai popular își păstrează publicul, iar celelalte împart ce rămâne. Estimarea unui concert este vârful lui, comparat cu capacitatea scenei.
+- **Momente speciale.** „Adaugă moment” pune pe o scenă o ceremonie, un foc de artificii, un show de drone sau alt moment. Momentele nu se caută pe Deezer: atracția lor (1–5) se setează manual și intră în publicul estimat ca la artiști, dar un moment nu este niciodată headlinerul zilei. Pe grilă au dungi și o steluță în loc de fotografie și se mută prin tragere ca un concert.
+- **Culori pe popularitate.** Pe grilă, cu cât culoarea scenei e mai plină, cu atât artistul e mai popular: 80+, 60–79, 40–59, sub 40. Steaua marchează headlinerul zilei, triunghiul un concert peste capacitate. Legenda e deasupra grilei.
+- **Tragere pe grilă.** În Grilă, trage un concert ca să-i schimbi ora (din 5 în 5 minute) sau scena. Trage un artist din „Neprogramați” pe o scenă ca să-l programezi, sau un concert în „Neprogramați” ca să-l scoți din program. Durata se păstrează. Suprapunerile și orele din afara programului festivalului sunt refuzate. Pe telefon, ține apăsat, apoi trage. Escape anulează.
 - **LIVE pe hartă.** În Teren GIS, eticheta LIVE de deasupra unei scene arată cine cântă la ora demonstrativă (sâmbătă, 22:30). Un clic deschide artistul.
 
 ## Chei API
@@ -51,7 +56,7 @@ Pagina Program artiști are trei zile reale (16–18 iulie) și trei scene, cu g
 Cheile stau doar în fișierul `.env` din folderul proiectului. Git îl ignoră (`.env*` în `.gitignore`), doar serverul local îl citește și cheile nu ajung în browser sau în paginile generate. Serverul recitește fișierul la fiecare cerere, deci nu trebuie repornit.
 
 ```
-OPENROUTER_API_KEY=...   # sugestia AI și asistentul GIS · https://openrouter.ai/settings/keys
+OPENROUTER_API_KEY=...   # asistentul GIS · https://openrouter.ai/settings/keys
 LASTFM_API_KEY=...       # opțional, ascultători și genuri · https://www.last.fm/api/account/create
 ```
 

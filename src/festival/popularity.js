@@ -10,5 +10,8 @@ export function popularity({fans,listeners}={}){
 export const attraction=p=>p==null?null:Math.max(1,Math.min(5,Math.ceil(p/20)||1))
 // Back from a manual 1–5 attraction to a popularity, for artists with no data found.
 export const fromAttraction=a=>Math.max(0,Math.min(100,a*20-10))
-// Indicative audience in front of the stage: 2% of attendance for an unknown act, up to 30% for the biggest names.
-export const audience=(p,total=150000)=>Math.round((Number(total)||150000)*(.02+.28*((p??0)/100)**2)/50)*50
+// Share of the day's participants who want to see the day's headliner.
+export const HEADLINER=.9
+// Pull of an act relative to the day's headliner: the square root of their audience ratio.
+// 25 popularity points are a tenfold audience, so 10× fewer fans draw about a third of the crowd.
+export const pull=(p,top)=>10**((p-top)/50)

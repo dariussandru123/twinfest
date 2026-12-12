@@ -1,6 +1,7 @@
-import {popularity,attraction,audience,fromAttraction} from './popularity'
+import {popularity,attraction,fromAttraction,HEADLINER,pull} from './popularity'
 
-// A set: {id, name, day, s (stage index), start, end, genre, count, score, pop, source, photo?}
+// A set: {id, name, day, s (stage index), start, end, genre, score, pop, source, kind?, photo?}
+// kind 'event' marks a special moment (ceremony, fireworks…): no Deezer lookup, its pull is the manual attraction.
 // start/end are minutes after midnight of the festival day; times after midnight continue past 1440
 // (01:30 → 1530), so a night never wraps. day, s, start and end are null for an artist not yet placed.
 export const STORE='festival-twin:lineup:v1'
@@ -20,21 +21,25 @@ export const clash=(sets,set)=>placed(set)?sets.find(o=>o.id!==set.id&&placed(o)
 // Popularity used for planning: measured when found, otherwise derived from the manual 1–5 attraction.
 export const planningScore=set=>set.pop?.score??(set.score?fromAttraction(set.score):null)
 
-export function fromDemo(shows,names){
-  return [0,1,2].flatMap(day=>shows.map(r=>{
-    const a=r.a>=8?r.a:r.a+[8,0,16][day]
-    return {id:'demo-'+day+'-'+r.id,name:names[a],photo:a%8,day,s:r.s,start:r.start,end:r.end,genre:'',
-      count:r.count,score:r.count>20000?5:4,pop:null,source:'demo'}
-  }))
-}
+export const isEvent=set=>set?.kind==='event'
+// Demo rows: [day, stage, start, end, name, genre, attraction 1–5, kind?]. For artists the attraction is only used
+// until the lookup brings the real popularity from Deezer and Last.fm.
+export const fromDemo=rows=>rows.map(([day,s,start,end,name,genre,score,kind],i)=>
+  ({id:'demo27-'+i,name,day,s,start,end,genre,score,pop:null,source:'demo',...(kind==='event'?{kind}:{})}))
+// Popularity bands for the grid, strongest first.
+export const tiers=[{min:80,label:'80+'},{min:60,label:'60–79'},{min:40,label:'40–59'},{min:0,label:'sub 40'}]
+export const tier=set=>{const p=planningScore(set)??fromAttraction(3);return tiers.findIndex(t=>p>=t.min)}
+// The first demo used invented artists (ids demo-<day>-<n>).
+const oldDemo=set=>/^demo-\d/.test(set?.id)
 const number=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max?v:null
 function clean(item){
   if(!item||typeof item!=='object'||typeof item.name!=='string'||!item.name.trim())return null
   const set={id:typeof item.id==='string'&&item.id?item.id:uid(),name:item.name.trim().slice(0,100),
     day:number(item.day,0,6),s:number(item.s,0,9),start:number(item.start,0,1800),end:number(item.end,0,1800),
-    genre:typeof item.genre==='string'?item.genre.slice(0,60):'',count:number(item.count,0,1e6)??0,score:number(item.score,1,5),
+    genre:typeof item.genre==='string'?item.genre.slice(0,60):'',score:number(item.score,1,5),
     pop:item.pop&&typeof item.pop==='object'?item.pop:null,source:typeof item.source==='string'?item.source:'manual'}
   if(Number.isInteger(item.photo))set.photo=item.photo
+  if(item.kind==='event'){set.kind='event';set.pop=null}
   if(set.start==null||set.end==null||set.end<=set.start)set.start=set.end=null
   return set
 }
@@ -42,11 +47,18 @@ export function loadLineup(fallback){
   try{
     const data=JSON.parse(globalThis.localStorage?.getItem(STORE))
     if(!Array.isArray(data?.sets))return fallback
-    return data.sets.map(clean).filter(Boolean)
+    // A saved lineup with the invented demo artists gets the current demo instead; anything added by hand stays.
+    const own=data.sets.filter(set=>!oldDemo(set)).map(clean).filter(Boolean),demo=Array.isArray(fallback)?fallback:[]
+    if(data.sets.some(oldDemo))return own.length?[...demo,...own]:fallback
+    // Lineups saved before version 2 had no special moments: a saved demo gets the demo moments once, where they fit.
+    if((data.version??1)<2&&own.some(set=>set.id.startsWith('demo27-'))){
+      for(const set of demo)if(isEvent(set)&&!own.some(o=>o.id===set.id)&&!clash(own,set))own.push(set)
+    }
+    return own
   }catch{return fallback}
 }
 export function saveLineup(sets){
-  try{globalThis.localStorage?.setItem(STORE,JSON.stringify({version:1,sets}));return true}catch{return false}
+  try{globalThis.localStorage?.setItem(STORE,JSON.stringify({version:2,sets}));return true}catch{return false}
 }
 
 // CSV with comma or semicolon, quoted fields, optional BOM.
@@ -75,7 +87,8 @@ const aliases={
   start:['inceput','start','ora','ora inceput','ora de inceput','de la','from'],
   end:['sfarsit','final','end','ora sfarsit','ora de sfarsit','pana la','to'],
   duration:['durata','duration','minute'],
-  genre:['gen','genre','stil','style']
+  genre:['gen','genre','stil','style'],
+  kind:['tip','type','kind']
 }
 const column=header=>Object.keys(aliases).find(k=>aliases[k].includes(fold(header)))
 // Day: 1–3, a weekday ("sâmbătă"), a day of month ("17", "17 iulie") or an ISO date.
@@ -124,7 +137,8 @@ export function readLineup(text,{days,stages,open=960,close=1740}){
     if(start!=null&&end!=null&&end<=start){note('ora de sfârșit este înaintea începutului.');start=end=null}
     if(start!=null&&end!=null&&(start<open||end>close)){note('setul iese din programul festivalului ('+clockText(open)+' – '+clockText(close)+').');start=end=null}
     if(start==null||end==null)start=end=null
-    const set={id:uid(),name:name.slice(0,100),day,s,start,end,genre:cell('genre').slice(0,60),count:0,score:null,pop:null,source:'csv'}
+    const set={id:uid(),name:name.slice(0,100),day,s,start,end,genre:cell('genre').slice(0,60),score:null,pop:null,source:'csv'}
+    if(/^(moment|event|eveniment)/.test(fold(cell('kind')))){set.kind='event';set.score=3}
     const other=clash(sets,set)
     if(other){note('se suprapune cu '+other.name+'. L-am lăsat neprogramat.');set.start=set.end=null}
     sets.push(set)
@@ -133,21 +147,22 @@ export function readLineup(text,{days,stages,open=960,close=1740}){
 }
 const quote=v=>{const t=String(v??'');return /[",;\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t}
 export function toCSV(sets,{stages}){
-  const lines=[['artist','zi','scena','inceput','sfarsit','gen','popularitate']]
+  const lines=[['artist','zi','scena','inceput','sfarsit','gen','popularitate','tip']]
   for(const r of [...sets].sort((a,b)=>(a.day??9)-(b.day??9)||(a.s??9)-(b.s??9)||(a.start??0)-(b.start??0)))
-    lines.push([r.name,r.day==null?'':r.day+1,r.s==null?'':stages[r.s],r.start==null?'':clockText(r.start),r.end==null?'':clockText(r.end),r.genre,planningScore(r)??''])
+    lines.push([r.name,r.day==null?'':r.day+1,r.s==null?'':stages[r.s],r.start==null?'':clockText(r.start),r.end==null?'':clockText(r.end),r.genre,planningScore(r)??'',isEvent(r)?'moment':'artist'])
   return '﻿'+lines.map(l=>l.map(quote).join(',')).join('\r\n')+'\r\n'
 }
-// Sample file: two placed sets, one with day only (the AI or the organiser places it), one name only.
+// Sample file: two placed sets, a special moment, one with day only (dragged onto the grid later), one name only.
 export function template(stages){
   const at=i=>stages[i]??stages[0]
-  return '﻿'+[['artist','zi','scena','inceput','sfarsit','gen'],['Subcarpați',1,at(0),'22:00','23:30','folk electronic'],
-    ['INNA',2,at(0),'23:45','01:15','dance'],['Vama',2,at(2),'21:00','22:15','pop rock'],['Golan',3,'','','','electronic'],['Irina Rimes','','','','','']]
+  return '﻿'+[['artist','zi','scena','inceput','sfarsit','gen','tip'],['Subcarpați',1,at(0),'22:00','23:30','folk electronic','artist'],
+    ['INNA',2,at(0),'23:45','01:15','dance','artist'],['Foc de artificii',2,at(0),'23:30','23:45','','moment'],['Vama',2,at(2),'21:00','22:15','pop rock','artist'],
+    ['Golan',3,'','','','electronic','artist'],['Irina Rimes','','','','','','artist']]
     .map(l=>l.map(quote).join(',')).join('\r\n')+'\r\n'
 }
 
 // Stores a looked-up profile on the set and refreshes the planning numbers that depend on it.
-export function withProfile(set,profile,total){
+export function withProfile(set,profile){
   if(!profile)return set
   const p=profile.popularity
   const pop={found:profile.found,approx:!!profile.approx,score:p,name:profile.name,checked:profile.checked||Date.now(),
@@ -157,35 +172,53 @@ export function withProfile(set,profile,total){
     // nokey: no LASTFM_API_KEY on the server · missing: Last.fm does not know the artist · error: bad key or no answer
     lastfmState:profile.lastfm==null?'nokey':profile.lastfm.found?'found':profile.lastfm.error?'error':'missing'}
   const next={...set,pop}
-  if(p!=null){next.score=attraction(p);next.count=audience(p,total)}
+  if(p!=null)next.score=attraction(p)
   if(!next.genre&&pop.lastfm?.tags?.length)next.genre=pop.lastfm.tags[0]
   return next
 }
-// No data and no manual attraction yet: plan with a mid-range attraction (3) rather than zero.
-export const estimate=(set,total)=>{const p=planningScore(set);return p!=null?audience(p,total):set.count||audience(fromAttraction(3),total)}
-export {popularity,attraction,audience}
-
-// AI placements (day, stage, position per artist) → times. Each stage starts at `start`; sets follow in order
-// with `gap` minutes between them. Existing durations are kept; new sets get `length`, the closer `headliner`.
-export function arrange(sets,placements,{start=1080,gap=15,length=60,headliner=90,close=1740}={}){
-  const groups=new Map()
-  for(const p of placements){
-    const k=p.day+':'+p.stage
-    if(!groups.has(k))groups.set(k,[])
-    groups.get(k).push(p)
+const digits=v=>Number.parseInt(String(v??'').replace(/\D/g,''),10)||0
+// Participants per festival day (Configurare → Participanți), or the festival total when a day is not set.
+export const attendance=(event,days=3)=>Array.from({length:days},(_,i)=>digits(event?.['day'+(i+1)])||digits(event?.total)||150000)
+// The crowd model for one day. The day's most popular act draws HEADLINER of the day's participants. Every other
+// act draws in proportion to its pull relative to that act. While sets overlap, the more popular act keeps its
+// crowd and the others share whoever is left; acts with the same pull share equally. Unknown popularity counts
+// as attraction 3. Returns the share of the day's participants in front of each set, segment by segment.
+function dayModel(list){
+  const score=set=>planningScore(set)??fromAttraction(3)
+  const top=Math.max(...list.map(score)),clear=list.length===1||list.some(set=>score(set)<top)
+  const want=new Map(list.map(set=>[set.id,HEADLINER*pull(score(set),top)])),segments=[]
+  const times=[...new Set(list.flatMap(set=>[set.start,set.end]))].sort((a,b)=>a-b)
+  for(let i=0;i+1<times.length;i++){
+    const start=times[i],end=times[i+1],share=new Map()
+    const on=list.filter(set=>set.start<end&&set.end>start).sort((a,b)=>want.get(b.id)-want.get(a.id))
+    let left=1
+    for(let j=0;j<on.length;){
+      let k=j
+      while(k<on.length&&want.get(on[k].id)===want.get(on[j].id))k++
+      const group=on.slice(j,k),need=group.reduce((sum,set)=>sum+want.get(set.id),0),fit=need<=left?1:left/need
+      for(const set of group)share.set(set.id,want.get(set.id)*fit)
+      left=Math.max(0,left-need*fit);j=k
+    }
+    segments.push({start,end,share})
   }
-  const result=new Map(),warnings=[]
-  for(const list of groups.values()){
-    list.sort((a,b)=>a.position-b.position||a.ref-b.ref)
-    let t=start
-    list.forEach((p,i)=>{
-      const set=sets[p.ref],own=placed(set)?set.end-set.start:0
-      const span=own>=20&&own<=240?own:i===list.length-1?headliner:length
-      const next={...set,day:p.day,s:p.stage,start:t,end:t+span}
-      if(next.end>close)warnings.push(set.name+' se termină după închidere ('+clockText(next.end)+').')
-      result.set(p.ref,{set:next,reason:p.reason,note:p.note})
-      t=next.end+gap
-    })
-  }
-  return {rows:sets.map((set,ref)=>({ref,before:set,...(result.get(ref)||{set,reason:''})})),warnings}
+  return {score,top,clear,segments}
 }
+const placedByDay=sets=>{
+  const days=new Map()
+  for(const set of sets)if(placed(set))days.has(set.day)?days.get(set.day).push(set):days.set(set.day,[set])
+  return days
+}
+// People in front of the stage for every placed set, by id: {count, share, headliner}. A set's estimate is its
+// peak, so an act that starts as the headliner ends gets its full crowd from then on. Moments are never the headliner.
+export function crowds(sets,people){
+  const result=new Map()
+  for(const [day,list] of placedByDay(sets)){
+    const total=people[day]??people[0]??0,{score,top,clear,segments}=dayModel(list)
+    for(const set of list){
+      const peak=segments.reduce((max,g)=>Math.max(max,g.share.get(set.id)??0),0)
+      result.set(set.id,{count:Math.round(total*peak/50)*50,share:peak,headliner:clear&&!isEvent(set)&&score(set)===top})
+    }
+  }
+  return result
+}
+export {popularity,attraction}
