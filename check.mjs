@@ -329,6 +329,60 @@ try{
  delete global.location
 }
 
+// General AI assistant: the snapshot from the demo state, then the streaming route with a simulated provider.
+{
+ const A=bundle(`
+  export {assistantContext} from "./src/festival/assistant"
+  export {fromDemo} from "./src/festival/lineup"
+  export {demoLineup,demoIssues} from "./src/festival/ui"
+  export {snapshot} from "./src/festival/monitoring"
+  export {zoneNames,stageNames} from "./src/festival/plan"
+  export {initial} from "./src/geo"
+  export {accounts} from "./src/festival/access"
+ `)
+ const monitor=A.snapshot(300,A.zoneNames(A.initial))
+ const ctx=A.assistantContext({user:A.accounts[0],sections:[['acasa','Panou general']],page:'Panou general',
+  event:{name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costinești',total:'150000',day1:'69000',day2:'82000',day3:'74000',open:'16:00',close:'05:00'},
+  plan:A.initial,stages:A.stageNames(A.initial),shows:A.fromDemo(A.demoLineup),monitor,issues:A.demoIssues(monitor),status:{},
+  members:A.accounts,variants:[],saved:[],scenario:0,config:{step:0,details:{}}})
+ assert.equal(ctx.program.seturi.length,49)
+ assert.ok(ctx.program.verificari.pesteCapacitate.some(t=>t.startsWith('Martin Garrix')))
+ assert.equal(ctx.acum.peScene[0].acum,'Martin Garrix (21:15–23:15)')
+ assert.equal(ctx.utilizator.pages[0].id,'acasa')
+ assert.ok(JSON.stringify(ctx).length<100000)
+ const {assistantRoute}=await import('./assistant.mjs')
+ const server=createServer((req,res)=>assistantRoute(req,res,()=>local))
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ const at='http://127.0.0.1:'+server.address().port
+ const ask=(body,source=at)=>originalFetch(at+'/api/assistant',{method:'POST',headers:{origin:source,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const question={messages:[{role:'user',content:'Ce alerte sunt?'}],context:{eveniment:{nume:'NIBIRU'}}}
+ const stream=lines=>new Response(new ReadableStream({start(c){for(const l of lines)c.enqueue(new TextEncoder().encode(l+'\n\n'));c.close()}}),{headers:{'Content-Type':'text/event-stream'}})
+ try{
+  assert.equal((await (await originalFetch(at+'/api/assistant')).json()).model,local.model)
+  assert.equal((await ask(question,'http://other.test')).status,403)
+  assert.equal((await ask({messages:[{role:'assistant',content:'x'}],context:{}})).status,400)
+  let sent
+  global.fetch=async(url,options)=>{
+   assert.equal(url,'https://openrouter.ai/api/v1/chat/completions')
+   sent=JSON.parse(options.body)
+   return stream([': OPENROUTER PROCESSING','data: {"choices":[{"delta":{"content":"Două "}}]}','data: {"choices":[{"delta":{"content":"alerte."},"finish_reason":"stop"}]}','data: [DONE]'])
+  }
+  const lines=(await (await ask(question)).text()).trim().split('\n').map(l=>JSON.parse(l))
+  assert.deepEqual(lines.map(l=>l.delta??(l.done&&'done')),['Două ','alerte.','done'])
+  assert.equal(sent.stream,true)
+  assert.equal(sent.model,local.model)
+  assert.ok(sent.messages[0].role==='system'&&sent.messages[0].content.includes('"NIBIRU"'))
+  global.fetch=async()=>stream(['data: {"error":{"message":"down"},"choices":[{"finish_reason":"error"}]}'])
+  assert.ok(JSON.parse(await (await ask(question)).text()).error.includes('OpenRouter'))
+  global.fetch=async()=>new Response(null,{status:402})
+  assert.equal((await ask(question)).status,402)
+  console.log('OK: assistant snapshot of the demo, streamed answer, provider error mid-stream and before it')
+ }finally{
+  global.fetch=originalFetch
+  server.close()
+ }
+}
+
 // Lineup: CSV import, days and stages, overlaps, round trip, popularity, crowd estimates, demo lineup.
 {
 const L=bundle('export * from "./src/festival/lineup"')

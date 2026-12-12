@@ -33,6 +33,18 @@ export async function config(){
   const env=await localEnv()
   return {key:env.OPENROUTER_API_KEY,model:env.OPENROUTER_MODEL||'openai/gpt-6.3-astra'}
 }
+// A failed OpenRouter answer as {status,error} with a Romanian message for the page.
+export async function explain(response,model){
+  const error={401:'OpenRouter a refuzat cheia.',402:'Credit OpenRouter insuficient.',403:'Acces refuzat de OpenRouter.',429:'Limita OpenRouter a fost atinsă. Încearcă din nou.'}
+  if(response.status===404){
+    const detail=await response.json().catch(()=>null)
+    const reason=String(detail?.error?.message||'')
+    const hint=/privacy|data policy|data collection/i.test(reason)?'Verifică preferințele de confidențialitate din contul OpenRouter.':
+      /parameter|structured output/i.test(reason)?'Alege un model compatibil cu JSON Schema.':'Verifică modelul și accesul la furnizor în OpenRouter.'
+    return {status:502,error:'OpenRouter nu a găsit o rută disponibilă pentru '+model+' (404). '+hint}
+  }
+  return {status:response.status,error:error[response.status]||'OpenRouter nu a putut procesa cererea ('+response.status+').'}
+}
 // One structured completion: strict JSON Schema first. If the model route lacks structured outputs,
 // retry once with the schema in the prompt. Returns {result} or {status,error} with a Romanian message.
 export async function structured({key,model,name,schema,instructions,payload,signal,maxTokens=3200}){
@@ -50,17 +62,7 @@ export async function structured({key,model,name,schema,instructions,payload,sig
     if(/parameter|structured output/i.test(message)&&!/privacy|data policy|data collection/i.test(message))
       response=await complete(false)
   }
-  if(!response.ok){
-    const error={401:'OpenRouter a refuzat cheia.',402:'Credit OpenRouter insuficient.',403:'Acces refuzat de OpenRouter.',429:'Limita OpenRouter a fost atinsă. Încearcă din nou.'}
-    if(response.status===404){
-      const detail=await response.json().catch(()=>null)
-      const reason=String(detail?.error?.message||'')
-      const hint=/privacy|data policy|data collection/i.test(reason)?'Verifică preferințele de confidențialitate din contul OpenRouter.':
-        /parameter|structured output/i.test(reason)?'Alege un model compatibil cu JSON Schema.':'Verifică modelul și accesul la furnizor în OpenRouter.'
-      return {status:502,error:'OpenRouter nu a găsit o rută disponibilă pentru '+model+' (404). '+hint}
-    }
-    return {status:response.status,error:error[response.status]||'OpenRouter nu a putut procesa cererea ('+response.status+').'}
-  }
+  if(!response.ok)return explain(response,model)
   const data=await response.json()
   return {result:JSON.parse((data.choices?.[0]?.message?.content||'null').trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))}
 }

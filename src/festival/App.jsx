@@ -1,7 +1,8 @@
 import {Stage,Wristband,Atlas as Map,Lineup as LineupSign,Wave,Scenarios as ScenariosSign,Broadcast as Radio,Camera as Video,Alert as Bell,Report,Pass,Message as MessageSquare,Crew as Users} from '../signs'
 import React,{useEffect,useState,useRef} from 'react'
-import {X,MapPin,Plus,Check,Send,CheckCircle2,Settings} from 'lucide-react'
-import {UI,useUI,demoIssues,colors,demoLineup,fmt,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Bar,Select,Alerts} from './ui'
+import {X,MapPin,Plus,Check,CheckCircle2,Settings} from 'lucide-react'
+import {UI,useUI,demoIssues,colors,demoLineup,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Select,Alerts} from './ui'
+import {Chat} from './assistant'
 import {roles,allows,initials,readMembers,readId,saveId,Login,MemberForm} from './access'
 import {Setup,Lineup,Scenarios,Reports,AlertPage,Cameras,Team,Field} from './pages'
 import {Simulation,Live} from './terrain'
@@ -194,7 +195,8 @@ export function App({initialPage}={}){
    logout()
    login(id)
  }
- const ui={user,can,logout,switchProfile,monitor,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved}
+ const sections=pages.filter(([id])=>can(id)).map(([id,text])=>[id,text])
+ const ui={user,can,sections,page:title,logout,switchProfile,monitor,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved}
  const mapActive=inMap&&!modal&&!mobile
  const liveMinute=now+Math.floor(monitor.at/60)
  const live=React.useMemo(()=>{
@@ -236,11 +238,11 @@ function Overlay({type,data}){
  return <div className={'overlay '+(drawer?'drawer':'')} onClick={e=>{if(e.target===e.currentTarget)close()}}>
  <div ref={dialog} className={'dialog '+type} role="dialog" tabIndex="-1" aria-modal="true" aria-label={title} onKeyDown={e=>{if(e.key!=='Tab')return; const nodes=dialog.current.querySelectorAll('button:not(:disabled),[href],input,select,textarea');const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&[first,dialog.current].includes(document.activeElement)){last?.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===last){first?.focus();e.preventDefault()}}}>
  <div className="dialog-top between"><h3 className="row">{type==='chat'&&<MessageSquare color={colors[0]} size={20}/>}{title}</h3><IconButton icon={X} label="Închide" onClick={close}/></div>
- {type==='chat'?<Chat/>:<div className="dialog-body stack">
+ {type==='chat'?<Chat ask={data?.ask}/>:<div className="dialog-body stack">
  {type==='notifications'&&<><p>Ziua 2 · 17 iulie, {clock(monitor.at)}</p><Alerts data={active} compact/><Button onClick={()=>go('alerte')}>Vezi toate alertele</Button></>}
  {type==='help'&&<><Tag c={colors[1]}>Festival Twin</Tag><p>{roles[user.role].description}</p>
   {can('teren')&&<p>În Teren GIS poți importa și edita planul. Asistentul GIS folosește OpenRouter prin serverul local.</p>}
-  <p>Asistentul din panoul general afișează răspunsuri demonstrative. Profilurile sunt simulate, fără parole sau bază de date.</p>
+  <p>Asistentul AI din bara de sus trimite întrebarea și datele curente ale festivalului (program, hartă, monitorizare, alerte, scenarii) către OpenRouter, prin serverul local. Nu modifică nimic în aplicație. Profilurile sunt simulate, fără parole sau bază de date.</p>
   <p>Programul artiștilor se salvează în acest browser. Căutarea artiștilor folosește Deezer și, cu o cheie, Last.fm, prin serverul local. Pe grilă, concertele se mută prin tragere. Simulările și indicatorii sunt exemple.</p>
   {can('teren')&&<Button variant="primary" onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</>}
  {type==='profile'&&<>
@@ -285,23 +287,4 @@ function Detail({id}){
  {can('editAlerts')?<><label>Responsabil</label><Select label="Echipă" options={teams} value={team} onChange={v=>setTeam(+v)}/>
  <Button variant="primary" onClick={()=>update('În lucru')}>Atribuie echipei</Button>
  <Button icon={Check} onClick={()=>update('Rezolvată')}>Marchează ca rezolvată</Button></>:<p>Responsabil · {status[id]?.team||a.team}</p>}</>
-}
-function Chat(){
- const {go,chat,setChat,event,active,monitor,can}=useUI(),[q,setQ]=useState(''),end=useRef()
- useEffect(()=>{end.current?.scrollIntoView({block:'end'})},[chat])
- function ask(value){
- if(!value.trim())return
- const missing=monitor.zones.filter(z=>z.n===null).map(z=>z.name)
- const answer=/camer|video|dron|semnal/i.test(value)?
- [monitor.online+' din '+monitor.sources.length+' surse transmit cadre simulate.'+(missing.length?' Fără acoperire în prezent la '+missing.join(', ')+'.':''),'camere','Vezi sursele']:
- /public|oameni|persoane/i.test(value)?
- [monitor.total==null?'Nu sunt suficiente date.':'La '+clock(monitor.at)+' estimăm aproximativ '+fmt(monitor.total)+' de persoane în '+monitor.covered.length+' din '+monitor.zones.length+' zone. Combinăm cadrele care surprind același sector.','raport','Vezi evoluția']:
- /optim|scenari|schimb|decal|întârz/i.test(value)?['În scenariul cu program decalat, ocuparea estimată a Scenei 01 scade de la 112% la 92%.','scenarii','Compară planurile']:
- [active.map(a=>a.title+' · '+a.site).join('. ')||'Nu sunt alerte active.','alerte','Deschide alertele']
- setChat([...chat,{q:value,answer}]);setQ('')
- }
- return <><div className="conversation stack"><Tag>Răspunsuri demo</Tag><h2>Cu ce te pot ajuta?</h2><p>Am la îndemână programul, alertele și scenariile pentru {event.name}.</p>
- {['Care sunt principalele probleme?','Cât public este acum?','Ce camere au pierdut semnalul?'].map(t=><button key={t} className="choice" onClick={()=>ask(t)}>{t}</button>)}
- {chat.map(({q,answer},i)=><React.Fragment key={i}><div className="bubble">{q}</div><div className="row"><MessageSquare size={16} color={colors[0]}/>Festival Twin</div><p>{answer[0]}</p>{can(answer[1])&&<Button onClick={()=>go(answer[1])}>{answer[2]}</Button>}</React.Fragment>)}<div ref={end}/></div>
- <form className="chat-input row" onSubmit={e=>{e.preventDefault();ask(q)}}><input placeholder="Întreabă despre festival…" aria-label="Mesaj" value={q} onChange={e=>setQ(e.target.value)}/><IconButton label="Trimite" icon={Send} disabled={!q.trim()}/></form></>
 }

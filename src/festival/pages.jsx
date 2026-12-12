@@ -8,8 +8,8 @@ import {placed,planningScore,toCSV,crowds,attendance,minutes,tier,tiers,isEvent}
 import {download} from './program'
 import {useScheduleDrag,pinned} from './schedule'
 export function Field({label,...props}){return <label className="field">{label}<input {...props}/></label>}
-const setupSections=['Eveniment','Participanți','Teren','Program și artiști','Acces și transport','Camere și dronă','Limite și alerte','Echipă']
-const config=[
+export const setupSections=['Eveniment','Participanți','Teren','Program și artiști','Acces și transport','Camere și dronă','Limite și alerte','Echipă']
+export const setupFields=[
  [['Numele festivalului','name'],['Locație','place'],['Perioada','dates'],['Ora deschiderii','open'],['Ora închiderii','close']],
  [['Participanți estimați','total'],['Ziua 1 · participanți','day1'],['Ziua 2 · participanți','day2'],['Ziua 3 · participanți','day3']],
  [],[],[['Locuri de parcare','6200'],['Linii de autobuz','4'],['Interval de sosire','15 min'],['Poartă principală','Poarta Acces 1']],
@@ -29,7 +29,7 @@ export function Setup(){
    notify('Modificări salvate în sesiunea curentă')
  }
  return <div className="settings-page">
- <div className="settings-title"><h1>Configurare</h1><button className="link" onClick={()=>open('chat')}>Verifică planul cu AI</button></div>
+ <div className="settings-title"><h1>Configurare</h1><button className="link" onClick={()=>open('chat',{ask:'Verifică planul festivalului: care sunt cele mai importante trei riscuri și ce recomanzi pentru fiecare?'})}>Verifică planul cu AI</button></div>
  <select className="section-picker" aria-label="Secțiunea de configurat" value={step} onChange={e=>change(Number(e.target.value))}>
    {setupSections.map((t,i)=><option value={i} key={t}>{t}</option>)}
  </select>
@@ -40,7 +40,7 @@ export function Setup(){
    <section className="settings-section">
     <h2>{step===0?'Datele festivalului':title}</h2>
     <form key={step} onSubmit={submit}>
-    {config[step].length>0?<div className={'pair setup-fields '+(step===0?'event-fields':'')}>{config[step].map(([label,key])=>
+    {setupFields[step].length>0?<div className={'pair setup-fields '+(step===0?'event-fields':'')}>{setupFields[step].map(([label,key])=>
        <Field key={label} label={label} name={key} required defaultValue={event[key]??details[key]??key} type={['open','close'].includes(key)?'time':'text'}/>)}</div>:
      <div className="settings-target"><h3>{step===2?plan.name:title}</h3><p>{stats[step]}</p>
       {step===2?<><p>Simularea și monitorizarea folosesc versiunea salvată a hărții.</p>
@@ -125,21 +125,23 @@ export function Lineup(){
  {edit&&sets.length>0&&<div className="row wrap"><Button icon={Eraser} onClick={()=>open('confirm',{require:'editProgram',title:'Golești programul?',text:'Toți cei '+sets.length+' artiști vor fi scoși din program. Exportă CSV înainte dacă vrei o copie.',label:'Golește programul',action:()=>{setSets([]);notify('Program golit')}})}>Golește programul</Button></div>}
  </>
 }
-const tests=[
+export const tests=[
  [CalendarClock,'Decalarea programului','Mută un concert cu 15 minute și păstrează ora headlinerului.',[92,7,1,0]],
  [Users,'Cu 20% mai mult public','Testează un volum mai mare de sosiri la festival.',[134,14,5,32]],
  [CloudRain,'Ploaie de la ora 22:00','O parte din public se mută în spațiile acoperite.',[101,11,4,4]],
  [Bus,'Acces eșalonat','Decalează sosirile grupurilor cu 10 minute.',[105,6,2,7]]]
+// Demo comparison values: [occupancy of Scena 01 %, average wait min, active alerts, minutes over capacity].
+export const scenarioBase=[112,8,3,12],scenarioMetrics=['Ocupare Scena 01','Așteptare medie','Alerte active','Timp peste capacitate'],scenarioUnits=['%',' min','',' min']
 export function Scenarios(){
  const {scenario,setScenario,go,open,notify}=useUI()
  const {variants:extra,setVariants:setExtra,saved,setSaved}=useUI()
- const options=[...tests,...extra],choice=options[scenario]||tests[0],after=choice[3],base=[112,8,3,12]
+ const options=[...tests,...extra],choice=options[scenario]||tests[0],after=choice[3],base=scenarioBase
  const add=t=>{setExtra([...extra,[Command,t,'Exemplu de comparație pentru o modificare de program.',tests[0][3]]]);setScenario(options.length)}
  return <><Head title="Compară scenarii" sub="Ziua 2 · ora 22:30 · valori demonstrative"><Button icon={Plus} onClick={()=>open('scenario',{add})}>Scenariu nou</Button><Button variant="primary" icon={Command} onClick={()=>{setScenario(0);notify('Este selectată propunerea demonstrativă de optimizare')}}>Optimizează cu AI</Button></Head>
  <div className="scenario-grid"><Panel title="Ce se schimbă?"><div className="stack pad-y">{options.map(([Icon,name,description],i)=><button key={name+i} className={'choice '+(choice===options[i]?'selected':'')} onClick={()=>setScenario(i)}><Icon size={20} color={colors[i%4]}/><div><strong>{name}</strong><p>{description}</p></div></button>)}</div></Panel>
  <Panel title={choice[1]} action={<Tag>Estimare</Tag>}><div className="compare-legend row"><span>Plan inițial</span><span>Scenariu</span></div>
- {['Ocupare Scena 01','Așteptare medie','Alerte active','Timp peste capacitate'].map((k,i)=>{
- const unit=['%',' min','',' min'][i],max=[150,18,6,40][i],d=+(after[i]-base[i]).toFixed(2)
+ {scenarioMetrics.map((k,i)=>{
+ const unit=scenarioUnits[i],max=[150,18,6,40][i],d=+(after[i]-base[i]).toFixed(2)
  return <div key={k} className="comparison"><div className="between"><strong>{k}</strong><Tag c={!d?'#586a61':d<0?colors[1]:colors[4]}>{(d>0?'+':'')+d.toLocaleString('ro-RO')+(i===0?' pp':unit)}</Tag></div>
  {[base[i],after[i]].map((v,j)=><div key={j} className="row"><Bar c={j?colors[0]:'#687b74'} val={v/max*100}/><b>{v.toLocaleString('ro-RO')}{unit}</b></div>)}</div>})}
  <div className="row wrap"><Button icon={Map} onClick={()=>go('simulare',-2)}>Vezi simularea</Button><Button variant="primary" disabled={saved.includes(choice)} icon={saved.includes(choice)?Check:Save} onClick={()=>{setSaved([...saved,choice]);notify('Scenariu marcat în această previzualizare')}}>{saved.includes(choice)?'Salvat':'Salvează varianta'}</Button></div>

@@ -6,7 +6,7 @@ Festival Twin se deschide în Teren GIS. În același meniu găsești Panou gene
 
 Poți schimba pagina și reveni la editor fără să pierzi sesiunea. Confirmă planul prin „Deschide harta” sau „Salvează” în editor. Simularea și monitorizarea preiau geometria salvată. Programul demonstrativ folosește trei scene. Dacă imporți alt teren, primele trei scene primesc datele exemplu.
 
-Asistentul GIS este conectat la serviciul local OpenRouter. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Asistentul general, numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
+Asistentul GIS și Asistentul AI folosesc OpenRouter prin serverul local. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
 
 ## Monitorizare video în demo
 
@@ -36,6 +36,14 @@ Pentru AI este necesar serverul local cu internet. Cheile se pun în fișierul l
 
 OpenRouter primește instrucțiunea, selecția și un catalog cu denumiri, tipuri, dimensiuni și poziții relative în metri. Pentru mai mult de 1.500 de elemente trebuie să selectezi un reper și sunt trimise cele mai apropiate 1.000. Solicitările consumă credit OpenRouter. Verifică dacă planul propus corespunde terenului înainte de a-l folosi.
 
+## Asistent AI
+
+Butonul Asistent AI din bara de sus deschide o conversație cu un model din OpenRouter. Modelul se alege din lista de sus a conversației, cu toate modelele de text din OpenRouter și prețul lor per 1M tokeni (intrare / ieșire). Alegerea se păstrează în browser. Implicit este openai/gpt-5.4-mini; îl poți schimba pentru toți prin OPENROUTER_ASSISTANT_MODEL în `.env`. Asistentul GIS folosește în continuare OPENROUTER_MODEL. La fiecare întrebare, pagina trimite serverului local datele curente: evenimentul și participanții pe zile, reperele terenului cu poziții aproximative față de scena principală, programul cu publicul estimat și verificările lui, ce cântă acum față de ce citesc camerele, monitorizarea, alertele cu starea lor, scenariile, echipa și rolul tău. Se trimit și ultimele cinci schimburi din conversație. Răspunsul apare pe măsură ce este scris și se poate opri.
+
+Asistentul nu modifică nimic. Când recomandă o schimbare, trimite la pagina potrivită printr-un link. Primește instrucțiunea să marcheze estimările și datele simulate și să nu inventeze cifre. În Configurare, „Verifică planul cu AI” cere cele mai importante trei riscuri, fiecare cu o recomandare.
+
+Conversația se păstrează până la deconectare sau reîncărcare. Fiecare întrebare consumă credit OpenRouter: se trimit aproximativ 9.000 de tokeni. Sub fiecare răspuns apar modelul, tokenii folosiți și costul raportat de OpenRouter. Repornește serverul după ce actualizezi codul.
+
 ## Program artiști
 
 Pagina Program artiști are trei zile reale (16–18 iulie) și trei scene, cu grilă și listă. Programul se salvează în acest browser. Exportă CSV pentru o copie.
@@ -56,7 +64,8 @@ Programul demonstrativ folosește artiști reali într-un program inventat și p
 Cheile stau doar în fișierul `.env` din folderul proiectului. Git îl ignoră (`.env*` în `.gitignore`), doar serverul local îl citește și cheile nu ajung în browser sau în paginile generate. Serverul recitește fișierul la fiecare cerere, deci nu trebuie repornit.
 
 ```
-OPENROUTER_API_KEY=...   # asistentul GIS · https://openrouter.ai/settings/keys
+OPENROUTER_API_KEY=...   # asistentul GIS și Asistentul AI · https://openrouter.ai/settings/keys
+OPENROUTER_ASSISTANT_MODEL=...   # opțional, modelul implicit al Asistentului AI (altfel openai/gpt-5.4-mini)
 LASTFM_API_KEY=...       # opțional, ascultători și genuri · https://www.last.fm/api/account/create
 ```
 
@@ -86,6 +95,7 @@ Pentru demo, apasă Zonă pentru a vedea localitățile și drumurile, Teren pen
 Cu Node.js instalat, rulează `npm install` în proiectul extras, apoi `npm run dev`. Adresa implicită este http://localhost:5173/. Reîncarcă pagina după modificări. Pentru verificare rapidă rulează `npm run check`. Comanda `npm run build` generează dist/ și documentul autonom Festival-Twin.html.
 
 - src/app.jsx gestionează interfața, selecția și istoricul.
+- src/festival/assistant.jsx construiește contextul Asistentului AI și afișează conversația; assistant.mjs este ruta /api/assistant.
 - src/geo.js gestionează geometria și validarea.
 - src/map.js și src/plan.js gestionează afișarea MapLibre și planul local.
 - public/data/site.geojson conține cele 380 de elemente furnizate. Referința vizuală este [harta NIBIRU](https://nibiru.net/harta).

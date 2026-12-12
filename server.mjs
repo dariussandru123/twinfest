@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { aiRoute } from './openrouter.mjs'
 import { artistRoute } from './artists.mjs'
+import { assistantRoute, loadModels } from './assistant.mjs'
 
 // Only serve the built frontend. Never expose the source tree or local configuration.
 const files = new Map([
@@ -22,6 +23,7 @@ async function respond(req, res) {
     return
   }
   if (req.url === '/api/gis') return aiRoute(req,res)
+  if (req.url === '/api/assistant' || req.url === '/api/assistant/models') return assistantRoute(req,res)
   if (req.url.startsWith('/api/artists/')) return artistRoute(req,res)
   if (!name || !['HEAD', 'GET'].includes(req.method)) {
     res.writeHead(name ? 405 : 404).end()
@@ -72,7 +74,9 @@ export async function serve({open = false, check = false} = {}) {
       const ai = await fetch(url+'api/gis',{signal:AbortSignal.timeout(4000)})
       if(!ai.ok) throw Error('Ruta locala AI nu este disponibila.')
       const {configured,model}=await ai.json()
-      console.log('OpenRouter  '+model+'  | '+(configured?'cheie configurata':'cheie lipsa'))
+      console.log('OpenRouter  '+model+' (Asistent GIS)  | '+(configured?'cheie configurata':'cheie lipsa'))
+      const assistant = await (await fetch(url+'api/assistant',{signal:AbortSignal.timeout(4000)})).json()
+      console.log('Asistent AI  '+assistant.model+' implicit, se poate schimba din pagina')
       const keys = await (await fetch(url+'api/artists/status',{signal:AbortSignal.timeout(4000)})).json()
       console.log('Last.fm  | '+(keys.lastfm?'cheie configurata':'cheie lipsa (optional, popularitatea foloseste doar Deezer)')+'  · chei in .env')
       if (port !== 5173) console.log('Portul 5173 este ocupat. Datele salvate in browser sunt separate pe fiecare port.')
@@ -81,6 +85,8 @@ export async function serve({open = false, check = false} = {}) {
         return
       }
       console.log('Pastreaza aceasta fereastra deschisa. Ctrl+C opreste serverul.')
+      // Download the OpenRouter model list now, so the picker in the page opens with it.
+      loadModels().catch(() => console.log('Lista de modele OpenRouter nu s-a incarcat. Asistentul AI foloseste modelul implicit.'))
       if (open && process.platform === 'win32') {
         spawn('explorer.exe', [url], {windowsHide: true, stdio: 'ignore'})
           .on('error', () => console.log('Deschide manual ' + url))
