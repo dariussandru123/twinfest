@@ -1,11 +1,12 @@
+import {Crew as Users,Wave as Activity,Camera as Video} from '../signs'
 import React,{createContext,useContext} from 'react'
-import {ChevronDown,Users,Activity,Video,CheckCircle2,ChevronRight} from 'lucide-react'
+import {ChevronDown,CheckCircle2,ChevronRight} from 'lucide-react'
 
 export const UI=createContext(null)
 export const useUI=()=>useContext(UI)
 export const fmt=n=>Math.round(n).toLocaleString('ro-RO')
 export const time=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
-export const colors=['#a88aff','#4cdec3','#ffb76a','#6eb5ff','#ff7686']
+export const colors=['var(--audience,#b52d72)','var(--sources,#385cb3)','var(--warning,#a75b09)','var(--coverage,#03736a)','var(--critical,#bb4137)']
 export const artists=['Evan Kross','Luna Rae','Kairo','NORA V','Milo West','Zaya','Omen','SOLA','Dax Lee','Iris Vale','Malik','Eira','Voss','Aria J','Nyro','Blair','Atlas','Mona','Lox','Nala','Theo K','Cleo','Onyx','Yuka']
 export const shows=[
  [3,0,1080,1155,18300],[4,0,1170,1260,26750],[0,0,1275,1395,39200],[5,0,1410,1500,42450],[6,0,1515,1620,33300],
@@ -53,19 +54,23 @@ export function Tabs({values,value,onChange}){
  return <div className="tabs">{values.map((name,i)=><button key={i} onClick={()=>onChange(i)} aria-pressed={i===value}>{name}</button>)}</div>
 }
 export function Bar({val,c=colors[0]}){return <div className="bar"><div style={{width:Math.min(100,val)+'%',background:c}}/></div>}
-export function Mark(){return <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#c6adff" d="M1 11 18 2l17 9-17 9z"/><path fill="#996bff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/><path fill="#7249f4" d="m1 25 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/></svg>}
+export function Mark(){return <svg width="33" height="32" viewBox="0 0 36 32" aria-hidden="true" fill="#ffca60"><path d="M1 4H18L15 10H8L7 13H14L11 19H5L1 28ZM20 4H36L33 10H29L20 28H13L22 10H17Z"/></svg>}
 export function Wordmark(){
  return <svg className="wordmark" role="img" aria-label="NIBIRU" viewBox="0 0 353 49" fill="currentColor">
   <path d="M1 48V1h12l39 30V1h14v47H54L15 18v30zM79 1h14v47H79zM108 1h49q16 0 16 13 0 7-7 10 9 2 9 11 0 13-16 13h-51V19h14v1h32q5 0 5-4 0-5-5-5h-46zm14 28v9h33q6 0 6-4.5t-6-4.5zM187 1h14v47h-14zM215 1h46q19 0 19 16 0 12-13 15l16 16h-18l-16-15h-20v15h-14V22h45q6 0 6-5.5t-6-5.5h-45zM290 1h14v28q0 8 10 8h14q10 0 10-8V1h14v29q0 18-21 18h-20q-21 0-21-18z" fillRule="evenodd"/>
  </svg>
 }
-export function Stages({compact=false}){
+export function Stages({compact=false,poster=false}){
  const {open,shows:all,stages,monitor}=useUI()
  return <div className="stages">{stages.map((s,i)=>{
  const minute=now+Math.floor(monitor.at/60)
  const sh=all.find(f=>f.s===i&&f.start<=minute&&f.end>minute)
  const observation=monitor.covered.find(z=>z.index===i)
  if(!sh)return <div key={s} className="stage">{s} · Pauză</div>
+ if(poster)return <button className="stage-poster" key={i} onClick={()=>open('artist',sh)}>
+  <Photo i={sh.a%8} className="performer"/>
+  <span>{s}</span><strong>{artists[sh.a]||sh.name}</strong><span>{time(sh.start)} – {time(sh.end)}{observation?'  ·  ≈ '+fmt(observation.n):''}</span>
+ </button>
  return <button className="stage" key={i} onClick={()=>open('artist',sh)}>
  <Photo i={sh.a%8} size={44} className="portrait"/>
  <div className="grow"><div className="between"><strong>{artists[sh.a]||sh.name}</strong><span className="mini row"><Users size={14}/>{observation?'≈ '+fmt(observation.n):'—'}</span></div>

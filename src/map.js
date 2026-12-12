@@ -100,7 +100,7 @@ export function update(map,features,selected,mode){
  if(map.getLayer('street-city3d'))map.setLayoutProperty('street-city3d','visibility',mode?'visible':'none')
 }
 export function mount(container,cb){
- const map=new m.Map({container,center:[28.6436,43.9646],zoom:16.2,pitch:46,bearing:14,maxPitch:70,maxZoom:22,attributionControl:false,style:{version:8,light:{anchor:'viewport',color:'#fff8f1',intensity:.38,position:[1.5,215,36]},sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#121b27'}}]},canvasContextAttributes:{antialias:true}})
+ const map=new m.Map({container,center:[28.6436,43.9646],zoom:16.2,pitch:46,bearing:14,maxPitch:70,maxZoom:22,attributionControl:false,style:{version:8,light:{anchor:'viewport',color:'#fff8f1',intensity:.38,position:[1.5,215,36]},sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#1b1b2b'}}]},canvasContextAttributes:{antialias:true}})
  map.addControl(new m.AttributionControl({compact:false}),'bottom-right')
  map.addControl(new m.ScaleControl({maxWidth:100}),'bottom-left')
  const resize=new ResizeObserver(()=>map.resize());resize.observe(container)
@@ -112,7 +112,7 @@ export function mount(container,cb){
  const add=(id,type,paint,filter,source='elements')=>map.addLayer({id,type,source,paint,...(filter?{filter}:{})})
  const poly=['==',['geometry-type'],'Polygon'],line=['==',['geometry-type'],'LineString']
  add('floor','fill',{'fill-color':['get','tint'],'fill-opacity':['get','opacity']},poly)
- const accent=['match',['get','kind'],'parking','#72aff5','bus_stop','#72aff5','camping','#77ce99','venue','#a098fc','stage','#e2c6ff','zone','#53e1c0',['get','tint']]
+ const accent=['match',['get','kind'],'parking','#80bbd4','bus_stop','#80bbd4','camping','#77ce99','venue','#bcabef','stage','#ffc2e4','zone','#53e1c0',['get','tint']]
  add('edges','line',{'line-color':accent,'line-width':['interpolate',['linear'],['zoom'],11,.5,15,1.35,19,2.1],'line-opacity':.9},poly)
  add('rails','line',{'line-color':'#2c3643','line-width':2,'line-dasharray':[2,2]},['==',['get','kind'],'railway'])
  add('shadows','fill',{'fill-color':'#0a1427','fill-opacity':.33,'fill-translate':['interpolate',['linear'],['zoom'],13,['literal',[0,0]],16,['literal',[4,4]],19,['literal',[18,18]]],'fill-translate-anchor':'viewport'},['all',poly,['>',['get','raised'],0]])
@@ -143,6 +143,11 @@ export function layout(map,features,selected){
    const {x,y}=map.project([(a+c)/2,(b+d)/2])
    return x>0&&x<w&&y>0&&y<h?[{overview:true,x,y}]:[]
  }
+ // Compare projected label positions with the actual controls at this breakpoint.
+ const container=map.getContainer(),origin=container.getBoundingClientRect()
+ const controls=Array.from(container.closest('.workspace,.map-frame')?.querySelectorAll('.source-btn,.modes,.framing,.opener,.tools')||[],
+   el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height)
+ const blocked=(x,y,width)=>controls.some(r=>origin.left+x+width/2+5>r.left&&origin.left+x-width/2-5<r.right&&origin.top+y+32>r.top&&origin.top+y-20<r.bottom)
  const list=features.filter(f=>id(f)===selected||priority(f)<=5||priority(f)<=8&&z>=16.65||priority(f)<=10&&z>=17.5||['Ferris Wheel','Hype Play','Love Beach'].includes(title(f)))
  .sort((a,b)=>Number(id(b)===selected)-Number(id(a)===selected)||priority(a)-priority(b))
  for(const f of list){
@@ -151,7 +156,7 @@ export function layout(map,features,selected){
  const full=id(f)===selected||priority(f)<=5||z>18.35||['Ferris Wheel','Hype Play','Love Beach'].includes(title(f))
  const width=full?Math.min(185,49+title(f).length*6.7):30
  const cx=Math.max(width/2+3,Math.min(w-width/2-3,x)),cy=y-32
- const nearby=(x,y,w)=>result.some(b=>Math.abs(x-b.x)<(w+b.width)/2+6&&Math.abs(y-b.y)<46)
+ const nearby=(x,y,w)=>blocked(x,y,w)||result.some(b=>Math.abs(x-b.x)<(w+b.width)/2+6&&Math.abs(y-b.y)<46)
  if(nearby(cx,cy,width)){
    if(priority(f)<=3&&z>=14.4&&!nearby(x,cy,30))result.push({f,x,y:cy,width:30,full:false})
    continue

@@ -1,5 +1,6 @@
+import {Focus as ScanLine,ImportFile as Upload,Camera as Video} from '../signs'
 import React,{useState} from 'react'
-import {CheckCircle2,FileSpreadsheet,ScanLine,Upload,Video,Check} from 'lucide-react'
+import {CheckCircle2,FileSpreadsheet,Check} from 'lucide-react'
 import {Photo,Select,Button,Bar,Tag,Tabs,useUI,colors,artists,time} from './ui'
 export function SourceWizard(){
  const {close,notify,monitor}=useUI()
@@ -14,7 +15,7 @@ export function SourceWizard(){
  <div className="stack sm"><label>Zona monitorizată</label><Select label="Zonă" options={zones.map(z=>z.name)} value={area} onChange={v=>select(+v)}/></div>
  <p>Un cadru la {mode?10:5} secunde. Cadrele mai vechi de 15 secunde se exclud automat.</p>
  <div className="row"><Photo i={frames[area]} size={58}/><div><strong>Cadru demonstrativ</strong><p>Previzualizare fără conexiune video.</p></div></div></>:<>
- <div className="camera-view"><Photo i={frames[area]}/><svg className="calibration" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points={points.map(p=>p.join(',')).join(' ')} fill="#9c7aff66" stroke="#dacbff" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>
+ <div className="camera-view"><Photo i={frames[area]}/><svg className="calibration" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points={points.map(p=>p.join(',')).join(' ')} fill="#2f826966" stroke="#154c3b" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg>
  {points.map(([x,y],i)=><span key={i} className="reference" style={{left:x+'%',top:y+'%'}}>{i+1}</span>)}<span className="live">{name}</span></div>
  {step===1?<p>Patru repere delimitează zona de numărare din imagine. Pozițiile afișate sunt ilustrative.</p>:<div className="summary stack"><strong className="row"><CheckCircle2 color={colors[1]} size={18}/>Cadru disponibil · demo</strong><p>Zonă <b>{zones.map(z=>z.name)[area]}</b></p><p>Interval <b>{mode?10:5} s</b></p></div>}</>}
  <div className="between"><Button onClick={()=>step?choose(step-1):close()}>{step?'Înapoi':'Renunță'}</Button><Button disabled={!name.trim()} variant="primary" icon={[ScanLine,Video,Check][step]} onClick={()=>{if(step<2)choose(step+1);else{close();notify('Test demonstrativ încheiat')}}}>{['Vezi calibrarea','Testează sursa','Încheie testul'][step]}</Button></div>

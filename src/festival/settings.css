@@ -1,0 +1,37 @@
+@scope (.festival) to (.gis) {
+.settings-page{min-width:0}
+.section-picker{display:none;appearance:auto;width:100%;margin-top:22px}
+.settings-links{display:flex;gap:clamp(15px,1.9vw,38px);border-bottom:1px solid #ddd;margin:23px 0 0;justify-content:space-between}
+.settings-links button{color:#686268;letter-spacing:-.02em;padding:13px 0;white-space:nowrap;font-size:15px}
+.settings-links button:hover,.settings-links button[aria-current]{color:black}
+.settings-links button[aria-current]{font-weight:700;box-shadow:inset 0 -4px var(--pink)}
+.settings-sheet{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(272px,1fr);align-items:start;gap:clamp(36px,6vw,125px);margin-top:38px}
+.settings-section{min-width:0;padding:10px 0}
+.settings-section h2{margin-bottom:26px}
+.settings-section .field{font-size:14px;gap:9px}
+.settings-section input{font-size:16px;font-weight:400;background:#fff;min-height:47px;padding:10px 13px}
+.settings-section .setup-fields{gap:23px}
+.event-fields>.field:nth-child(3){grid-column:1/-1}
+.settings-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:23px;margin-top:34px}
+.settings-actions .primary{margin-left:auto}
+.settings-target p{margin:8px 0 20px}
+.event-print{background:linear-gradient(0deg,#10091bf5,transparent 58%),var(--cover) 78% 53%/auto 100%;min-height:clamp(430px,54vh,620px);border-radius:16px;display:flex;align-items:end;color:#fff;padding:clamp(22px,2.1vw,38px)}
+.event-print div{display:grid;gap:5px;max-width:100%;overflow-wrap:anywhere}
+.event-print strong{font-size:clamp(35px,3.8vw,72px);line-height:1.04;letter-spacing:-.05em;margin-bottom:8px}
+.event-print span{font-size:16px;font-weight:600;letter-spacing:-.02em}
+.event-print span:last-child{color:var(--pink)}
+@container(max-width:1120px){
+ .section-picker{display:block;font-size:16px}
+ .settings-links{display:none}
+}
+@container(max-width:830px){
+ .settings-sheet{grid-template-columns:1fr;margin-top:23px}
+ .event-print{display:none}
+}
+@container(max-width:620px){
+ .settings-section .setup-fields{grid-template-columns:1fr;gap:16px}
+ .settings-section h2{margin-bottom:18px}
+ .settings-actions{margin-top:20px;padding-top:16px}
+ .settings-actions .btn{font-size:13px;padding:0 12px}
+}
+}

@@ -156,8 +156,46 @@ const {App:Festival,projectPlan,stageNames}=bundle(`
 `)
 const renderPage=initialPage=>require('react-dom/server').renderToStaticMarkup(
   require('react').createElement(Festival,{initialPage}))
+const login=renderPage()
+assert.match(login,/Alege un profil/)
+assert.equal((login.match(/name="account"/g)||[]).length,4)
+assert.doesNotMatch(renderPage('teren'),/Asistent GIS/)
+const demoAs=id=>{global.sessionStorage={getItem:key=>key==='festival-twin:demo-user'?id:null}}
+demoAs('invalid')
+assert.match(renderPage('configurare'),/Alege un profil/)
+demoAs('daria')
+assert.doesNotMatch(renderPage('acasa'),/href="#(teren|echipa|configurare|simulare|scenarii)"/)
+assert.doesNotMatch(renderPage('program'),/Adaugă artist|Importă programul/)
+assert.doesNotMatch(renderPage('camere'),/Adaugă sursă/)
+assert.match(renderPage('teren'),/Evoluția publicului/)
+demoAs('luca')
+assert.match(renderPage('scenarii'),/Compară scenarii/)
+assert.doesNotMatch(renderPage('simulare'),/Deschide Teren GIS/)
+assert.doesNotMatch(renderPage('alerte'),/Preferințe/)
+demoAs('andrei')
+assert.match(renderPage('teren'),/Asistent GIS/)
+assert.match(renderPage('program'),/Adaugă artist/)
+assert.doesNotMatch(renderPage('echipa'),/Adaugă membru/)
+demoAs('mara')
+assert.match(renderPage('echipa'),/Adaugă membru/)
+console.log('OK: demo login, invalid session, four role profiles, route and action permissions')
 const landing=renderPage()
-assert.ok(landing.includes('Asistent GIS')&&landing.includes('Panou general'))
+assert.match(landing,/data-theme="light"/)
+assert.match(landing,/role="switch" aria-checked="false"/)
+assert.doesNotMatch(landing.match(/<aside[^>]*id="festival-nav".*?<\/aside>/s)[0],/Asistent AI|Ajutor/)
+assert.match(landing,/class="event-tools".*?aria-label="Asistent AI".*?aria-label="Ajutor"/s)
+try{
+  global.localStorage={getItem:key=>key==='festival-twin:theme'?'dark':null}
+  const night=renderPage()
+  assert.match(night,/data-theme="dark"/)
+  assert.match(night,/role="switch" aria-checked="true"/)
+  assert.match(renderPage('teren'),/data-theme="dark"/)
+}finally{delete global.localStorage}
+assert.match(landing,/href="#acasa" aria-current="page"/)
+assert.ok(landing.includes('Evoluția publicului')&&!landing.includes('Asistent GIS'))
+assert.ok(renderPage('teren').includes('Asistent GIS'))
+assert.ok(renderPage('configurare').includes('Secțiunea de configurat'))
+assert.doesNotMatch(renderPage('configurare'),/>0[1-8](?:<| · )/)
 const pages=Array.from(landing.matchAll(/href="#([a-z]+)"/g),match=>match[1])
 assert.equal(new Set(pages).size,11)
 for(const name of pages){
@@ -188,6 +226,7 @@ try{
     assert.doesNotMatch(renderPage(name),/NaN|undefined|Infinity/)
   }
 }finally{delete global.localStorage}
+delete global.sessionStorage
 console.log('OK: integrated GIS + 10 event pages, shared plan, updated stage, custom imports')
 
 // Check the background switch without network calls or a live CARTO account.

@@ -1,0 +1,115 @@
+@scope (.festival) to (.gis) {
+ .festival-nav:not([hidden]){overflow:hidden}
+ .festival-nav nav{overflow-y:auto;scrollbar-width:thin;min-height:0}
+ .theme-switch{display:flex;align-items:center;gap:9px;white-space:nowrap;flex:none;font-size:14px;font-weight:500;letter-spacing:-.02em;color:var(--light);padding:11px 9px;border-radius:8px;margin:6px 0 10px}
+ .theme-switch svg{width:18px}
+ .rail-profile{flex:none}
+ @media(max-height:795px){
+  .rail-brand{min-height:56px}
+  .festival-nav nav{padding-bottom:8px}
+  .festival-nav nav section,.festival-nav nav section:first-child{margin-top:11px}
+  .festival-nav nav h2{margin-bottom:5px}
+  .festival-nav nav a{min-height:33px;padding-block:6px;margin-block:1px}
+  .rail-profile{padding-block:11px}
+  .theme-switch{margin:4px 0 8px}
+ }
+ .theme-switch:hover,.ask-twin:hover{background:#eeebed}
+ .theme-switch i{margin-left:auto;background:#817c80;border-radius:20px;padding:3px;width:34px;flex:none}
+ .theme-switch i:before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .16s}
+ .theme-switch[aria-checked=true] i{background:var(--pink)}
+ .theme-switch[aria-checked=true] i:before{transform:translateX(14px);background:#20161c}
+ .event-tools,.ask-twin{display:flex;align-items:center;gap:6px;flex:none;color:var(--light)}
+ .event-tools{border-left:1px solid var(--line);padding-left:16px}
+ .ask-twin{height:34px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:8px;gap:9px;letter-spacing:-.02em;font-weight:600;margin-right:5px}
+ .ask-twin svg{color:var(--accent);width:18px}
+ .event-tools .notice-button{height:34px;width:34px}
+ .theme-switch:focus-visible,.event-tools button:focus-visible{outline-offset:1px}
+ @container(max-width:740px){
+  .event-tools{padding-left:8px;gap:2px}
+  .ask-twin{padding:0 7px;margin:0;border:0}
+  .ask-twin svg{width:21px}
+  .ask-twin span{display:none}
+ }
+ @container(max-width:430px){
+  .event-line .session-time{display:none}
+  .event-tools{margin-left:auto;border:0;padding:0}
+ }
+}
+@media screen {
+ :root:has(.festival[data-theme=dark]){background:#101012;color-scheme:dark}
+ .festival[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#101012;--card:#19191d;--control:#222227;--line:#343439;
+  --light:#f5f4f6;--muted:#b3afb8;--accent:var(--pink);
+  --green:#77dcae;--red:#ff887e;--hover:#2a292f;--soft-pink:#392532;
+  --audience:#ffa0d1;--sources:#91b6ff;--warning:#ffbc74;--coverage:#66dfc8;--critical:#ff887e
+ }
+ @scope (.festival[data-theme=dark]) to (.gis) {
+  :scope{background:var(--bg);color:var(--light)}
+  .overview .panel{background:transparent}
+  .festival-nav:not([hidden]){background:#17171a}
+  .rail-brand button,.rail-brand .wordmark,.rail-profile,.festival-nav a,.event-name,.notice-button,
+  main h1,.headline h2,.settings-section h2,.panel-title h3,.panel>h3,.feed-totals strong,.summary p b,
+  .field,.dialog label,.link,.iconbtn,.select select,.choice,.tablerow>span,.settings-links button[aria-current],.settings-links button:hover{color:var(--light)}
+  .festival-nav h2,.festival-nav a svg,.rail-brand .side-trigger,.event-line,.headcount span,.feed-totals button,
+  .metric-label,.metric-value small,.legend span,.compare-legend span,.gridline span,.xaxis span,.mini,
+  .select>svg,.settings-links button,h4{color:var(--muted)}
+  .festival-nav a:hover,.side-trigger:hover,.rail-profile:hover,.notice-button:hover,.theme-switch:hover,.ask-twin:hover,
+  .btn:not(.primary):hover,.iconbtn:hover,.tabs button:hover,button.choice:hover,.zones button:hover,.cam:hover,button.metric:hover{background:var(--hover);color:var(--light);border-color:#46434c}
+  .festival-nav a[aria-current],.festival-nav a[aria-current] svg{background:var(--pink);color:#171217}
+  .festival-nav a b,.rail-profile span,.initials{background:#38333a;color:#ffcae5}
+  .festival-nav a[aria-current] b{color:#fff;background:#1f1b1f}
+  .rail-profile,.settings-links,.gridline,.dialog,.drawer .dialog,.choice,.summary,.btn:not(.primary),.tabs,.panel{border-color:var(--line)}
+  .notice-button i{box-shadow:0 0 0 2px var(--bg)}
+  .settings-section input,input,select,.select select,.dialog-body input,.dialog .select select,.chat-input input,select option{
+   color:var(--light);background:var(--control);border-color:#46434c
+  }
+  input::placeholder,textarea::placeholder{color:#aca7b0}
+  input:hover,select:hover{border-color:#77747c}
+  :is(input,select,button,a):focus-visible,.settings-section input:focus{outline-color:var(--pink)}
+  .stage:hover strong,.alert:hover strong,button.tablerow:hover,.link:hover,.video-legend .select select,.video-legend .select>svg{color:var(--pink)}
+  .video-legend .select select{background:transparent}
+  .cursor-line strong,.overview .cursor-line strong{background:#ede9ec;color:#19181b}
+  .cursor-line span{border-color:var(--bg);box-shadow:0 0 0 4px #ffa0d129}
+  .bar,.scale button{background:#39383e}
+  .tabs,.dialog,.choice,.summary,.map-label,.map-key,.zoom{background:var(--card)}
+  .tabs button[aria-pressed=true],.choice.selected,.zones button.focus,.scale .chosen,.filedrop,.btn.ai,.map-label.focus,.map-label:hover{
+   background:var(--soft-pink);border-color:#83546e;color:var(--pink)
+  }
+  .filedrop:hover{background:#4b3040}
+  .zoom .iconbtn{color:var(--light)}
+  .transport input{accent-color:var(--pink)}
+  .tracks{background-image:linear-gradient(to right,var(--line) 1px,transparent 1px)}
+  .show{background:color-mix(in srgb,var(--tone) 14%,var(--card));border-color:color-mix(in srgb,var(--tone) 44%,var(--card))}
+  .ring{border-color:var(--muted)}
+  .bubble{background:#442b3b}
+  .reference{background:var(--control);color:var(--pink)}
+  .toast{background:#2e2c32;border-color:#49464e}
+ }
+ .festival[data-theme=dark]>.shell>.gis{color-scheme:dark;--ink:var(--light);--paper:var(--card);--line:#39393e;--sub:var(--muted);--accent:var(--pink);background:var(--bg);color:var(--ink)}
+ @scope (.festival[data-theme=dark] .gis) {
+  :scope header,aside,.dialog,.float,.tooltip,.source-btn,.source-panel,.suggestions{background:var(--paper);border-color:var(--line);color:var(--ink)}
+  button[aria-label],.gis-crumb,.setup small,.suggest-head,h4,.summary span,.layer small,.layer button[aria-label],.basemaps button,
+  .modes button,.framing button,.itemtitle small,dt,.details label,p,.subtle,.find input::placeholder,.composer textarea::placeholder{color:var(--sub)}
+  .source-btn strong,.gis-crumb h1,.gis-crumb input,.sidehead h2,.sidehead h2 svg,.source-btn svg:first-child,.deck-title svg:first-child,.back-setup svg,.cat,.side-trigger{color:var(--ink)}
+  .source-panel input,.composer,.find,kbd,.composer kbd,.switch,.details input,.details select,.palette button{
+   background:var(--control);border-color:var(--line);color:var(--ink)
+  }
+  .composer:focus-within{background:var(--control);border-color:var(--accent)}
+  .secondary,.adjust button,.cancel{background:var(--control);border-color:#48474f;color:var(--ink)!important}
+  button:hover,.secondary:hover,.cancel:hover,.layer:hover,.results button:hover,.tools button.float:hover,.opener:hover,.framing button:hover,.switch [aria-pressed=true]{color:var(--ink);background:#35343b}
+  .palette button:hover,.palette .chosen,.source-panel .drop,.file-hover{background:var(--soft-pink);border-color:var(--accent)}
+  .badge{color:var(--tint)}
+  .danger,.notice.error,.no-area{color:var(--red)}
+  .danger:hover{background:#a63146;color:white}
+  .toggle .on,.current svg{background:#bb3677}
+  .event,.zoom button+button{border-color:var(--line)}
+  .scroll{scrollbar-color:#55545c transparent}
+  .primary,.primary[aria-label],.composer .primary,.modes button.active,.framing button[aria-pressed=true],.pin.stage,.pin.stage:hover{color:#161316;background:var(--pink)}
+  .primary:hover,.primary[aria-label]:hover,.modes button.active:hover,.framing button[aria-pressed=true]:hover{background:#ff84c4;color:black}
+  .composer button:disabled{background:#3c3a41;color:#bbaeb6}
+  .deck-title i.online{background:var(--green)}
+  .comparison span+span:before{border-color:var(--green)}
+  :focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+ }
+}

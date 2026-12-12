@@ -1,6 +1,7 @@
+import {Crew as Users,Camera as Video,Focus as ScanLine,Alert as Bell,Broadcast as Radio,Atlas as Map} from '../signs'
 import React,{useId,useMemo,useState} from 'react'
-import {Users,Video,ScanLine,Bell,CalendarDays,MapPin,Moon,Radio,Plus,Info,Map,ChevronRight} from 'lucide-react'
-import {useUI,fmt,colors,Button,Select,Tag,Head,Panel,Tabs,Bar,Photo,Wordmark,Stages,Alerts} from './ui'
+import {Plus,Info,ChevronRight} from 'lucide-react'
+import {useUI,fmt,colors,Button,Select,Tag,Head,Panel,Tabs,Bar,Photo,Stages,Alerts} from './ui'
 import {clock,historyFor,MAX_AGE,STEP} from './monitoring'
 
 const windows=[5,15,60]
@@ -28,7 +29,7 @@ export function CrowdMetrics(){
    </svg>:<div className="indicator" aria-hidden="true">{(i===1?sources:i===2?zones:i===3?active:[]).map((obj,j)=><i key={j} style={{background:i===3?obj.color:(i===1?obj.online:obj.n!=null)?c:colors[4]}}/>)}</div>}
   </button>)}</div>
 }
-export function CrowdChart({initial=1}){
+export function CrowdChart({initial=1,home=false}){
  const {monitor,open}=useUI(),[range,select]=useState(initial),[hover,inspect]=useState(null),uid=useId()
  const [area,pickArea]=useState(0),zoneIndex=monitor.covered[area-1]?.index??null
  const samples=useMemo(()=>historyFor(monitor,windows[range],zoneIndex),[monitor,range,zoneIndex])
@@ -39,6 +40,10 @@ export function CrowdChart({initial=1}){
  const line=samples.map(({total},i)=>(i?'L':'M')+x(i)+' '+y(total)).join(' ')
  const index=hover??60,sample=samples[index],tone=colors[0]
  return <Panel className="crowd-panel" title="Evoluția publicului" action={<Select label="Interval de monitorizare" value={range} options={windows.map(m=>'Ultimele '+m+' min')} onChange={v=>select(+v)}/>}>
+ {home&&samples.length>0&&<div className="headcount">
+   <strong>{fmt(points.at(-1))}</strong><span>persoane estimate</span>
+   <small>{points.at(-1)>points[0]?'+':''}{fmt(points.at(-1)-points[0])} în {windows[range]} min</small>
+ </div>}
  {!samples.length?<p className="empty">Fără zone cu imagini recente.</p>:<div className="chart-wrap">
   <div className="legend between wrap">
    <span className="video-legend"><i style={{background:tone}}/>Estimare video · {STEP} s
@@ -64,28 +69,29 @@ export function CrowdChart({initial=1}){
  </Panel>
 }
 export function Dashboard(){
- const {go,active,event,monitor}=useUI()
- return <>
- <section className="hero">
-  <div className="row hero-meta"><span className="live"><i/>DEMO</span><span>Ziua 2 din 3 · {clock(monitor.at)}</span></div>
-  {event.name==='NIBIRU'?<Wordmark/>:<h2>{event.name}</h2>}
-  <div className="row hero-info"><span><CalendarDays/>{event.dates}</span><span><MapPin/>{event.place}</span></div>
-  <div className="weather"><Moon size={16}/>24°C</div>
-  <button className="hero-action" onClick={()=>go('live')}><Radio size={17}/>Monitorizare live</button>
- </section>
- <CrowdMetrics/>
- <div className="two dash-main">
- <CrowdChart/>
- <Panel title="Acum pe scenă" action={<button className="link" onClick={()=>go('program')}>Vezi programul</button>}><Stages/></Panel>
+ const {go,active,monitor}=useUI()
+ const {online,sources,covered,zones}=monitor
+ return <div className="overview">
+ <div className="overview-title"><h1>Panou general</h1><button className="btn primary" onClick={()=>go('live')}><Radio size={17}/>Monitorizare live</button></div>
+ <div className="overview-grid">
+  <div className="audience">
+   <CrowdChart home/>
+   <div className="feed-totals">
+    <button onClick={()=>go('camere')}><strong>{online}<small> / {sources.length}</small></strong>Surse online</button>
+    <button onClick={()=>go('raport')}><strong>{covered.length}<small> / {zones.length}</small></strong>Zone acoperite</button>
+    <button onClick={()=>go('alerte')}><strong>{active.length}</strong>Alerte active</button>
+   </div>
+  </div>
+  <Panel className="on-stage" title="Acum pe scenă" action={<button className="link" onClick={()=>go('program')}>Program</button>}><Stages poster/></Panel>
  </div>
- <div className="two">
- <Panel title={<span className="row">Alerte active <span className="count">{active.length}</span></span>} action={<button className="link" onClick={()=>go('alerte')}>Vezi toate</button>}><Alerts compact data={active}/></Panel>
+ <div className="overview-grid lower">
+ <Panel title="Alerte active" action={<button className="link" onClick={()=>go('alerte')}>Vezi toate</button>}><Alerts compact data={active}/></Panel>
  <Panel title="Ocuparea scenelor" action={<button className="link" onClick={()=>go('live')}>Vezi pe hartă</button>}>
  <div className="stack pad-y">{monitor.covered.filter(z=>z.index<3).map(({index,name,v})=>{
  const c=v>=100?colors[4]:v>=80?colors[2]:colors[1]
  return <div key={index}><div className="between"><strong>{name}</strong><b style={{color:c}}>{v}%</b></div><Bar c={c} val={v}/></div>})}
  {!monitor.covered.some(z=>z.index<3)&&<p>Fără scene monitorizate.</p>}</div>
- </Panel></div></>
+ </Panel></div></div>
 }
 export function Method(){
  const {go,monitor}=useUI()
@@ -100,13 +106,13 @@ export function Method(){
  </>
 }
 export function Cameras(){
- const [tab,pick]=useState(0),{open,monitor,go}=useUI()
+ const [tab,pick]=useState(0),{open,monitor,go,can}=useUI()
  const {online,sources,zones}=monitor
  const filtered=zones.filter(z=>[true,z.n!==null,z.sources.some(s=>s.drone),z.n===null][tab])
  return <>
   <Head title="Surse video" sub={online+' din '+sources.length+' surse online · Cadre simulate la 5 s pe stâlpi și la 10 s din drone'}>
    <Button icon={Info} onClick={()=>open('method')}>Cum estimăm</Button>
-   <Button icon={Plus} variant="primary" onClick={()=>open('form',{title:'Adaugă sursă video',wizard:'camera'})}>Adaugă sursă</Button>
+   {can('editCameras')&&<Button icon={Plus} variant="primary" onClick={()=>open('form',{title:'Adaugă sursă video',wizard:'camera'})}>Adaugă sursă</Button>}
   </Head>
   <div className="between wrap"><Tabs values={['Toate zonele','Online','Cu dronă','Fără semnal']} value={tab} onChange={pick}/>
    <p className="row"><Radio size={16}/>Demo · {clock(monitor.at)}</p>
@@ -122,7 +128,7 @@ export function Cameras(){
     <p>{z.n===null?'Ultimul cadru exclus din estimare':count(z.n)+' persoane în zonă · '+z.v+'%'}</p>
    </button>
   })}</div>
-  {!filtered.length&&<Panel><p>{zones.length?'Nicio zonă pentru acest filtru.':'Nu există zone monitorizabile în plan.'}</p>{!zones.length&&<Button onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</Panel>}
+  {!filtered.length&&<Panel><p>{zones.length?'Nicio zonă pentru acest filtru.':'Nu există zone monitorizabile în plan.'}</p>{!zones.length&&can('teren')&&<Button onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</Panel>}
  </>
 }
 export function CameraDetail({zone,drone=false}){

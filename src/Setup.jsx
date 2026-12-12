@@ -1,5 +1,6 @@
+import {ImportFile as UploadCloud,Surface as Layers,Command as Terminal,Structure as Box,Atlas as MapIcon} from './signs'
 import React,{useEffect,useRef,useState} from 'react'
-import {UploadCloud,FileCheck2,ArrowUp,ArrowRight,Sparkles,MapPin,Check,X,Undo2,Redo2,RotateCcw,Download,ChevronRight,Map as MapIcon,AlertCircle} from 'lucide-react'
+import {ArrowUp,ArrowRight,MapPin,ChevronDown,ChevronUp,LocateFixed,Plus,Minus,Pencil,Check,X,Undo2,Redo2,RotateCcw,Download,ChevronRight,AlertCircle} from 'lucide-react'
 import {formats,readPlan} from './imports'
 import {initial,restore,key,kind,id,title,bounds,isArea} from './geo'
 import {context,propose} from './gis'
@@ -72,11 +73,11 @@ function Preview({plan,proposal,original,selected,select,source}){
       <button className={'pin '+kind(f)+(selected===id(f)?' selected':'')+(full?'':' compact')} style={{left:x,top:y,'--tint':color(kind(f))}} key={id(f)} title={title(f)} onClick={()=>pick(id(f))}>
         <Icon k={kind(f)} size={15}/>{full&&<span>{title(f)}</span>}
       </button>)}</div>
-    <div className="float setup-preview"><MapIcon size={16}/>{proposal?(original?'Înainte':'Propunere AI'):'Previzualizare'}</div>
-    <div className="float modes">{[true,false].map(t=><button key={String(t)} disabled={!ready} className={flat===t?'active':''} onClick={()=>tilt(t)}>{t?'2D':'3D'}</button>)}</div>
+    {proposal&&<div className="float setup-preview">{original?'Înainte':'Propunere AI'}</div>}
+    <div className="float modes">{[true,false].map(t=><button key={String(t)} disabled={!ready} className={flat===t?'active':''} onClick={()=>tilt(t)}>{t?<MapIcon size={15}/>:<Box size={15}/>}{t?'2D':'3D'}</button>)}</div>
     <div className="tools">
-      <button className="float" disabled={!ready} title="Centrează" aria-label="Centrează" onClick={()=>home()}><MapPin/></button>
-      <div className="float zoom"><button aria-label="Apropie" onClick={()=>map.current.zoomIn()}>+</button><button aria-label="Depărtează" onClick={()=>map.current.zoomOut()}>−</button></div>
+      <button className="float" disabled={!ready} title="Centrează" aria-label="Centrează" onClick={()=>home()}><LocateFixed/></button>
+      <div className="float zoom"><button aria-label="Apropie" onClick={()=>map.current.zoomIn()}><Plus/></button><button aria-label="Depărtează" onClick={()=>map.current.zoomOut()}><Minus/></button></div>
     </div>
     {proposal&&!original&&!map.current?.local&&<div className="float comparison"><span>Inițial</span><span>Propus</span></div>}
     {missing&&<div className="map-warning">Fundal indisponibil · Plan local</div>}
@@ -89,7 +90,8 @@ export default function Setup({open,starting,brand,activePage=true}){
   const [proposal,setProposal]=useState(null),[original,showOriginal]=useState(false)
   const [error,setError]=useState(''),[status,statusSet]=useState(''),[drag,dragSet]=useState(false)
   const [connection,connect]=useState(''),[busy,loading]=useState(false),[model,setModel]=useState('')
-  const past=useRef([]),future=useRef([]),file=useRef(),field=useRef(),controller=useRef(),bottom=useRef(),saved=useRef(plan)
+  const past=useRef([]),future=useRef([]),file=useRef(),field=useRef(),controller=useRef(),saved=useRef(plan)
+  const [filesOpen,showFiles]=useState(false),[hints,showHints]=useState(false)
   const locked=pending||busy||!!proposal
   const active=plan.features.find(f=>id(f)===selected)
   const stages=plan.features.filter(f=>kind(f)==='stage')
@@ -119,8 +121,19 @@ export default function Setup({open,starting,brand,activePage=true}){
     window.addEventListener('beforeunload',guard)
     return ()=>window.removeEventListener('beforeunload',guard)
   },[plan,proposal])
-  useEffect(()=>{if(activePage&&(proposal||error))bottom.current?.scrollIntoView({block:'nearest',behavior:'smooth'})},[proposal,error,activePage])
+  useEffect(()=>{
+    if(!activePage)return
+    function shortcuts(e){
+      if(e.key==='Escape'){showFiles(false);showHints(false);field.current?.blur()}
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+        e.preventDefault();field.current?.focus()
+      }
+    }
+    window.addEventListener('keydown',shortcuts)
+    return ()=>window.removeEventListener('keydown',shortcuts)
+  },[activePage])
   function change(next,label,note,keepArea=false){
+    showFiles(false);showHints(false)
     past.current=[...past.current.slice(-24),{plan,source,selected}]
     future.current=[];setPlan(next);setSource(label);select(keepArea?selected:null);setError('');statusSet(note);setPrompt('')
   }
@@ -133,7 +146,7 @@ export default function Setup({open,starting,brand,activePage=true}){
   }
   async function upload(f){
     if(!f||locked)return
-    loading(true);setError('');statusSet('')
+    showFiles(false);loading(true);setError('');statusSet('')
     try{
       const result=await readPlan(f)
       change(result.plan,f.name,result.estimated?'Dimensiuni estimate pentru '+result.estimated+' puncte importate.':'Fișier importat.')
@@ -141,7 +154,7 @@ export default function Setup({open,starting,brand,activePage=true}){
   }
   async function send(){
     if(!prompt.trim()||locked)return
-    setError('');statusSet('');setPending(true)
+    showHints(false);showFiles(false);setError('');statusSet('');setPending(true)
     const ac=new AbortController()
     controller.current=ac
     try{
@@ -160,54 +173,67 @@ export default function Setup({open,starting,brand,activePage=true}){
     catch{setError('Salvarea locală a eșuat. Verifică spațiul disponibil în browser.');return}
     open(current)
   }
-  return <div className="shell setup">
-    <header>{brand}<div className="event"><span>Teren GIS</span></div>
-      <div className="actions"><div className="undo">
-        <button aria-label="Anulează modificarea" title="Anulează modificarea" disabled={locked||!past.current.length} onClick={()=>travel(true)}><Undo2/></button>
-        <button aria-label="Refă" title="Refă" disabled={locked||!future.current.length} onClick={()=>travel(false)}><Redo2/></button>
-      </div><button className="primary" onClick={enter} disabled={locked||!plan.name.trim()}>Deschide harta <ArrowRight/></button></div>
+  const gates=plan.features.filter(f=>kind(f)==='exit').length
+  const warning=error||(!proposal&&connection!=='ready'&&connection)
+  const displaySource=source==='NIBIRU'?'site.geojson':source
+  return <div className="shell setup" onDragOver={e=>{if(!locked&&e.dataTransfer.types.includes('Files')){e.preventDefault();dragSet(true)}}}
+    onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))dragSet(false)}}
+    onDrop={e=>{e.preventDefault();dragSet(false);upload(e.dataTransfer.files[0])}}>
+    <header>{brand}<div className="gis-crumb"><h1>Teren GIS</h1><ChevronRight size={15}/>
+      <label title="Redenumește evenimentul"><input aria-label="Numele evenimentului" value={plan.name} disabled={locked} maxLength={100} onChange={e=>setPlan({...plan,name:e.target.value})} onFocus={e=>e.target.select()} onKeyDown={e=>{if(e.key==='Enter')e.target.blur()}}/><Pencil size={13}/></label>
+    </div>
+    <div className="actions"><div className="undo">
+      <button aria-label="Anulează modificarea" title="Anulează modificarea" disabled={locked||!past.current.length} onClick={()=>travel(true)}><Undo2/></button>
+      <button aria-label="Refă" title="Refă" disabled={locked||!future.current.length} onClick={()=>travel(false)}><Redo2/></button>
+    </div>
+    <input ref={file} type="file" accept={formats} hidden onChange={e=>{upload(e.target.files[0]);e.target.value=''}}/>
+    <button className="import-btn secondary" aria-label="Importă hartă" title="Importă hartă" disabled={locked} onClick={()=>file.current.click()}><UploadCloud/><span>Importă</span></button>
+    <button className="primary" onClick={enter} disabled={locked||!plan.name.trim()}>{saved.current!==plan?'Salvează și deschide':'Deschide harta'}<ArrowRight/></button></div>
     </header>
     <main>
-      <div className="setup-form scroll">
-        <h1>Configurează terenul</h1>
-        <label className="name-field">Numele evenimentului<input value={plan.name} disabled={locked} maxLength={100} onChange={e=>setPlan({...plan,name:e.target.value})}/></label>
-        <div className="section-title">Harta terenului<a href={demoCSV} download="model-festival.csv"><Download size={13}/>Model CSV</a></div>
-        <input ref={file} type="file" accept={formats} hidden onChange={e=>{upload(e.target.files[0]);e.target.value=''}}/>
-        <button className={'drop '+(drag?'drag':'')} disabled={locked} onClick={()=>file.current.click()}
-          onDragOver={e=>{e.preventDefault();dragSet(true)}} onDragLeave={()=>dragSet(false)}
-          onDrop={e=>{e.preventDefault();dragSet(false);upload(e.dataTransfer.files[0])}}>
-          <UploadCloud/><span><strong>{busy?'Se încarcă…':'Încarcă o hartă'}</strong> sau trage fișierul aici<small>GeoJSON · KML · CSV · GPX &nbsp; / &nbsp; max. 5 MB</small></span>
-        </button>
-        <div className="loaded"><FileCheck2/><div><strong>{source==='NIBIRU'?'NIBIRU · Hartă demo':source}</strong>
-          <small>{plan.features.length} elemente · {stages.length} scene · {plan.features.filter(f=>kind(f)==='exit').length} porți</small></div>
-          {plan!==initial&&<button title="Încarcă harta demo NIBIRU" aria-label="Încarcă harta demo NIBIRU" disabled={locked} onClick={()=>change(initial,'NIBIRU','Harta demo a fost încărcată.')}><RotateCcw/></button>}
-        </div>
-        <section className="assistant">
-          <div className="ai-title"><Sparkles/>Asistent GIS <small title={'OpenRouter · '+model}><i className={connection==='ready'?'online':''}/>{modelName(model)||'OpenRouter'}</small></div>
-          {restricted?<p className="scope-note"><MapPin size={14}/> Doar în zona selectată{proposal?' · '+title(active):''}</p>:
-            !plan.sitePolygons?.length&&<p className="notify">Fișierul nu are un contur de teren. Limitele nu pot fi verificate automat.</p>}
-          {!proposal?<>{!restricted&&<p>Descrie modificarea sau selectează o zonă pentru a limita editările la conturul ei.</p>}
-            {active&&<button className="selected-item" disabled={pending} onClick={()=>select(null)}><MapPin size={14}/>{title(active)}<X size={14}/></button>}
-            <div className="composer"><textarea ref={field} disabled={pending||busy} rows={3} maxLength={1200} aria-label="Instrucțiune GIS" placeholder="Ce modificăm pe hartă?" value={prompt}
-              onChange={e=>setPrompt(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}}/>
-              <div><small>{pending?'Analizez harta…':'Enter pentru trimitere'}</small>
-                {pending?<button title="Oprește" aria-label="Oprește" onClick={()=>controller.current?.abort()}><X/></button>:
-                <button className="primary" onClick={send} disabled={!prompt.trim()||busy} title="Trimite" aria-label="Trimite"><ArrowUp/></button>}</div>
-            </div>
-            {connection&&connection!=='ready'&&!error&&<p className="notify">{connection}</p>}
-            {!pending&&samples.map(s=><button key={s} className="example" onClick={()=>{setPrompt(s);field.current.focus()}}><ChevronRight size={14}/>{s}</button>)}
-            <small className="privacy">La trimitere, OpenRouter primește instrucțiunea și un rezumat al elementelor cu poziții relative.{plan.features.length>1500?' Se includ cele mai apropiate 1.000 de elemente de selecție.':''}</small>
-          </>:<div className="proposal">
-            <p>{proposal.message}</p>
-            <ul>{proposal.changes.map((c,i)=><li key={i}>{c}</li>)}</ul>
-            <div className="switch"><button aria-pressed={original} onClick={()=>showOriginal(true)}>Înainte</button><button aria-pressed={!original} onClick={()=>showOriginal(false)}>După</button></div>
-            <div className="pair"><button className="secondary" onClick={()=>setProposal(null)}>Renunță</button><button className="primary" onClick={()=>{change(proposal.next,source,'Modificări aplicate. Poți reveni cu Anulare.',restricted);setProposal(null)}}><Check/>Aplică</button></div>
-          </div>}
-        </section>
-        <div ref={bottom} role="status">{(error||status)&&<div className={error?'notice error':'notice'}>{error?<AlertCircle/>:<Check/>}{error||status}</div>}</div>
-        {saved.current!==plan&&<small className="privacy">„Deschide harta” salvează această versiune în browser și înlocuiește planul anterior.</small>}
-      </div>
+     <div className="map-frame" onPointerDown={e=>{if(!e.target.closest('.source-menu'))showFiles(false);showHints(false)}}>
       <Preview {...{plan,proposal,original,selected,source}} select={uid=>{if(!locked)select(uid)}}/>
+      {!proposal&&<div className="source-menu">
+        <button className="source-btn" onClick={()=>showFiles(!filesOpen)} aria-expanded={filesOpen} title="Detalii și import hartă">
+          <Layers/><span><strong>{displaySource}</strong><small>{plan.features.length} elemente · {stages.length} scene · {gates} porți</small></span><ChevronDown size={16}/>
+        </button>
+        {filesOpen&&<div className="source-panel">
+          <label>Numele evenimentului<input value={plan.name} disabled={locked} maxLength={100} onChange={e=>setPlan({...plan,name:e.target.value})}/></label>
+          <button className="drop" disabled={locked} onClick={()=>file.current.click()}><UploadCloud/><strong>Încarcă o hartă</strong><small>GeoJSON, KML, CSV sau GPX · 5 MB</small></button>
+          <a href={demoCSV} download="model-festival.csv"><Download size={15}/>Descarcă modelul CSV</a>
+          {plan!==initial&&<button disabled={locked} onClick={()=>change(initial,'NIBIRU','Harta demo a fost încărcată.')}><RotateCcw size={15}/>Restabilește NIBIRU</button>}
+        </div>}
+      </div>}
+      {drag&&<div className="file-hover"><UploadCloud/>Plasează harta aici</div>}
+     </div>
+     <section className="command-deck" aria-label="Asistent GIS">
+      <div role="status">{(warning||status)&&<div className={'notice'+(warning?' error':'')}>{warning?<AlertCircle size={16}/>:<Check size={16}/>}<span>{warning||status}</span>
+        {(error||status)&&<button aria-label="Închide mesajul" onClick={()=>{setError('');statusSet('')}}><X size={15}/></button>}</div>}</div>
+      {proposal?<div className="proposal">
+        <div className="proposal-summary"><div className="deck-title"><Terminal size={17}/>{proposal.changes.length} {proposal.changes.length===1?'modificare':'modificări'}</div>
+        <p>{proposal.message}</p>{restricted&&<small>În zona selectată · {title(active)}</small>}</div>
+        <ul>{proposal.changes.map((c,i)=><li key={i}>{c}</li>)}</ul>
+        <div className="decisions"><div className="switch"><button aria-pressed={original} onClick={()=>showOriginal(true)}>Înainte</button><button aria-pressed={!original} onClick={()=>showOriginal(false)}>După</button></div>
+        <div className="pair"><button className="secondary" onClick={()=>setProposal(null)}>Renunță</button><button className="primary" onClick={()=>{change(proposal.next,source,'Modificări aplicate. Poți reveni cu Anulare.',restricted);setProposal(null)}}><Check/>Aplică</button></div></div>
+      </div>:<>
+        {hints&&!pending&&<div className="suggestions">
+          <div className="suggest-head">Exemple de comenzi<button aria-label="Închide exemplele" onClick={()=>showHints(false)}><X size={15}/></button></div>
+          {samples.map(s=><button key={s} onClick={()=>{setPrompt(s);field.current.focus();showHints(false)}}><ArrowRight size={15}/>{s}</button>)}
+          <small>OpenRouter primește instrucțiunea și un rezumat al elementelor cu poziții relative.{plan.features.length>1500?' Se includ cele mai apropiate 1.000 de elemente.':''}</small>
+        </div>}
+        {active&&<div className="selected-line"><MapPin size={14}/><span>{restricted?'Doar în zona selectată · ':''}{title(active)}</span><button aria-label="Elimină selecția" disabled={pending} onClick={()=>select(null)}><X size={14}/></button></div>}
+        {!restricted&&!plan.sitePolygons?.length&&<p className="no-area">Fără contur de teren. Limitele nu pot fi verificate automat.</p>}
+        <div className="command-row">
+          <button className="deck-title" aria-label="Exemple de comenzi" aria-expanded={hints} title="Exemple de comenzi" onClick={()=>{showFiles(false);showHints(!hints)}}><Terminal/><span>Asistent GIS<small title={'OpenRouter · '+model}><i className={connection==='ready'?'online':''}/>{modelName(model)||'OpenRouter'}</small></span><ChevronUp size={14}/></button>
+          <div className="composer">
+            <textarea ref={field} disabled={pending||busy} rows={1} maxLength={1200} aria-label="Instrucțiune GIS" placeholder="Ce vrei să schimbi pe hartă?" value={prompt}
+              onFocus={()=>{showFiles(false);if(!prompt)showHints(true)}} onChange={e=>{setPrompt(e.target.value);showHints(!e.target.value)}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}}/>
+            {pending?<button className="stop" aria-label="Oprește" onClick={()=>controller.current?.abort()}>Analizez… <X/></button>:<>
+            {!prompt&&<kbd>Ctrl K</kbd>}<button className="primary" onClick={send} disabled={!prompt.trim()||busy} title="Trimite" aria-label="Trimite"><ArrowUp/></button></>}
+          </div>
+        </div>
+      </>}
+     </section>
     </main>
   </div>
 }

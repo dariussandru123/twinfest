@@ -5,7 +5,7 @@ const kind = get('kind')
 const oneOf = (...values) => ['in',kind,['literal',values]]
 const polygon = ['==',['geometry-type'],'Polygon']
 const localName = ['coalesce',get('name:ro'),get('name'),get('name:en'),'']
-const land='#263548', sea='#103e60'
+const land='#262635', sea='#1b3450'
 
 export function coastLayers(map,style,source) {
   const add=(id,type,layer,paint,other={})=>{
@@ -22,37 +22,37 @@ export function coastLayers(map,style,source) {
   add('sky','background',null,{'background-color':sea})
   fill('land','earth',land)
   const terrain=['match',kind,
-    ['forest','wood','nature_reserve','national_park'],'#1a4c46',
-    ['grass','grassland','scrub','meadow','park','garden','orchard','pitch','recreation_ground'],'#285249',
+    ['forest','wood','nature_reserve','national_park'],'#243943',
+    ['grass','grassland','scrub','meadow','park','garden','orchard','pitch','recreation_ground'],'#2f4149',
     ['beach','sand'],'#c5a77c',
-    ['farmyard','farmland'],'#2b4245',
-    ['residential','urban_area','neighbourhood'],'#344259',
-    ['commercial','industrial','aerodrome','railway'],'#3d4056',
-    ['school','college','hospital','university','hotel'],'#424b68',
-    ['pedestrian','footway','pier'],'#42556b',
+    ['farmyard','farmland'],'#2b2c3c',
+    ['residential','urban_area','neighbourhood'],'#323243',
+    ['commercial','industrial','aerodrome','railway'],'#414351',
+    ['school','college','hospital','university','hotel'],'#484958',
+    ['pedestrian','footway','pier'],'#575969',
     'rgba(0,0,0,0)']
   fill('cover','landcover',terrain)
   fill('landuse','landuse',terrain)
   fill('water','water',sea)
   // Soft bands along shorelines, drawn from the water boundary.
-  stroke('shallows','water','#21bdd2',zoom(7,2,12,13,16,32),polygon,
+  stroke('shallows','water','#499c9e',zoom(7,2,12,13,16,32),polygon,
     {'line-opacity':.36,'line-blur':zoom(7,2,12,12,16,29)})
-  stroke('shore','water','#63d7da',zoom(8,.35,13,1.3,17,2.4),polygon,{'line-opacity':.8})
+  stroke('shore','water','#7cbeb9',zoom(8,.35,13,1.3,17,2.4),polygon,{'line-opacity':.8})
   stroke('streams','water','#3f9fbd',zoom(10,.6,15,2,18,6),['==',['geometry-type'],'LineString'])
   const major=oneOf('highway','major_road')
   const minor=oneOf('minor_road','pier','aeroway')
   const majorWidth=zoom(6,.65,10,1.7,13,3.8,16,9,19,32)
   const minorWidth=zoom(10,.35,13,1.5,16,5.5,19,20)
   stroke('paths','roads','#9bb9b5',zoom(12,.6,16,1.6,19,4),oneOf('path'),{'line-dasharray':[2,2],'line-opacity':.75},12)
-  stroke('local-border','roads','#17263b',zoom(10,.8,13,2.8,16,7.5,19,23),minor)
-  stroke('local','roads','#70859f',minorWidth,minor)
-  stroke('artery-border','roads','#222838',zoom(6,1.5,10,3.2,13,6,16,12,19,36),major)
-  stroke('artery','roads','#efb879',majorWidth,major)
-  stroke('rail-base','roads','#142137',zoom(9,1,14,3.5,18,9),oneOf('rail'))
-  stroke('rail','roads','#bdc6e2',zoom(9,.65,14,1.7,18,4),oneOf('rail'),{'line-dasharray':[3,3]})
-  fill('blocks','buildings','#596d86',polygon,zoom(12,0,14,.72,16,.95))
+  stroke('local-border','roads','#181726',zoom(10,.8,13,2.8,16,7.5,19,23),minor)
+  stroke('local','roads','#838396',minorWidth,minor)
+  stroke('artery-border','roads','#1d1b29',zoom(6,1.5,10,3.2,13,6,16,12,19,36),major)
+  stroke('artery','roads','#d7ae77',majorWidth,major)
+  stroke('rail-base','roads','#161522',zoom(9,1,14,3.5,18,9),oneOf('rail'))
+  stroke('rail','roads','#a5aea5',zoom(9,.65,14,1.7,18,4),oneOf('rail'),{'line-dasharray':[3,3]})
+  fill('blocks','buildings','#64677b',polygon,zoom(12,0,14,.72,16,.95))
   add('city3d','fill-extrusion','buildings',{
-    'fill-extrusion-color':'#758ba4',
+    'fill-extrusion-color':'#828297',
     'fill-extrusion-height':['max',0,['to-number',get('height'),0]],
     'fill-extrusion-base':['max',0,['to-number',get('min_height'),0]],
     'fill-extrusion-opacity':zoom(14,0,16,.84)

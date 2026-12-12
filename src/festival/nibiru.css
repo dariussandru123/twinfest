@@ -1,0 +1,122 @@
+/* Shared identity for event tools and cartography. */
+:root{--pink:#ffa0d1;--headline:#090909;--body-text:#303030;--display:"Helvetica Now Display","Helvetica Neue",Helvetica,Arial,sans-serif;background:#fff}
+@scope (.festival) to (.gis) {
+:scope{--gap:20px;--pad:21px;--bg:white;--line:#e7e5e6;--light:#171517;--accent:#8f285d;--muted:#696669;--space:clamp(24px,3.2vw,58px);--rail:clamp(222px,17.4vw,278px);font-family:var(--display);letter-spacing:-.012em}
+.shell{--side:0px}
+.shell.with-rail{--side:var(--rail)}
+.shell .main{margin-left:var(--side);min-width:0;width:auto;container-type:inline-size}
+.festival-nav:not([hidden]){position:fixed;inset:0 auto 0 0;width:var(--rail);background:#faf9f9;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:6;padding-inline:14px;overflow:auto;scrollbar-width:thin}
+.rail-brand,.rail-brand button,.festival-nav a,.rail-profile,.event-line,.event-name,.settings-title,.overview-title,.headcount{display:flex;align-items:center}
+.rail-brand,.overview-title,.settings-title{justify-content:space-between}
+.rail-brand{min-height:74px;padding:0 2px 0 10px}
+.rail-brand button{gap:6px;color:black;white-space:nowrap;letter-spacing:-.6px}
+.rail-brand .wordmark{color:#090909;width:99px;min-width:0;filter:none}
+.rail-brand .side-trigger{color:#615e61}
+.festival-nav nav{padding:0 0 20px;flex:auto}
+.festival-nav nav section{margin-top:clamp(18px,3vh,36px)}
+.festival-nav nav section:first-child{margin-top:12px}
+.festival-nav h2{color:#747074;font-size:12px;letter-spacing:.015em;font-weight:500;margin:0 0 8px 13px}
+.festival-nav a{min-height:clamp(36px,4.7vh,46px);gap:13px;border-radius:8px;font-size:15px;letter-spacing:-.022em;font-weight:500;padding:7px 12px;color:#332f33;margin:2px 0}
+.festival-nav a svg{color:#514c51}
+.festival-nav a:hover,.side-trigger:hover,.rail-profile:hover,.notice-button:hover{background:#eeebed}
+.festival-nav a[aria-current]{background:var(--pink);color:#110d10;font-weight:700}
+.festival-nav a[aria-current] svg{color:#161316}
+.festival-nav a b{margin-left:auto;background:#201e20;color:white;border-radius:50%;font-size:12px;min-width:21px;line-height:21px;text-align:center}
+.event-name:hover{text-decoration:underline}
+.rail-profile{gap:11px;padding:17px 9px;border-top:1px solid #dfdddf;text-align:left;color:#111}
+.rail-profile span{background:#211c21;color:var(--pink);font-weight:bold;font-size:13px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%}
+.rail-profile strong{font-size:14px;line-height:1.35}
+.rail-profile small{display:block;font-weight:400}
+.nav-scrim{position:fixed;inset:0;background:#15101680;z-index:5}
+.event-line{min-height:68px;padding:0 var(--space);gap:18px;border-bottom:1px solid var(--line);font-size:14px;color:#605e60}
+.event-name{gap:10px;font-weight:700;color:#181518;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.event-name span{width:32px;height:32px;background:var(--cover) 78% 55%/auto 115%;border-radius:8px;flex:none}
+.session-time{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.notice-button{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:#191719;flex:none}
+.notice-button i{position:absolute;width:8px;height:8px;background:#ff69b5;border-radius:50%;right:3px;top:3px;box-shadow:0 0 0 2px white}
+main{width:100%;max-width:1650px;padding:clamp(24px,4vh,52px) var(--space) 50px}
+main h1,.headline h2{font-size:clamp(32px,3.25vw,56px);font-weight:700;letter-spacing:-.056em;line-height:1.06;padding:0;border:0;color:#101010}
+.panel,.dialog:not(.drawer .dialog){border-radius:14px}
+.panel-title h3,.panel>h3,.settings-section h2{font-size:21px;letter-spacing:-.035em;color:#151315;font-weight:700}
+.field,.dialog label{font-weight:600;color:#282628}
+input,select{border-radius:9px}
+:is(button,a,select,input):focus-visible{outline:2px solid #ac276c;outline-offset:2px}
+.btn,.tabs,.tabs button,.tag,.select select{border-radius:30px}
+.btn{font-weight:700;letter-spacing:-.02em;padding-inline:18px}
+.btn.primary,.transport .iconbtn:first-child,.chat-input .iconbtn{background:var(--pink);color:#100d10;border:1px solid #282024;border-radius:32px;box-shadow:none;font-weight:700;letter-spacing:-.025em}
+.btn.primary{height:42px}
+.btn.primary:hover,.transport .iconbtn:first-child:hover,.chat-input .iconbtn:hover{background:#ff84c4;color:black;border-color:#161616}
+.link{color:#353235;font-weight:600;letter-spacing:-.018em}
+.link:hover{color:#892451}
+.overview-grid{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(325px,1fr);gap:clamp(25px,3.2vw,65px);margin-top:32px}
+.overview-grid.lower{border-top:1px solid var(--line);padding-top:27px}
+.overview .panel{border:0;border-radius:0;padding:0}
+.overview .crowd-panel,.on-stage{display:flex;flex-direction:column}
+.headcount{gap:12px;flex-wrap:wrap;align-items:baseline;margin:12px 0}
+.headcount strong{font-size:clamp(46px,4.2vw,78px);font-weight:600;letter-spacing:-.06em;line-height:1.04}
+.headcount span{font-size:15px;color:#666}
+.headcount small{margin-left:auto;color:var(--accent);font-weight:600;white-space:nowrap}
+.overview .chart{min-height:clamp(150px,19vh,255px)}
+.overview .cursor-line strong{background:#1d191c;border-radius:5px}
+.feed-totals{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:16px;padding-top:18px;gap:8px}
+.feed-totals button{text-align:left;color:#5a565a;font-size:14px}
+.feed-totals strong{color:#171517;display:block;font-size:26px;line-height:1;letter-spacing:-1px;margin-bottom:8px}
+.feed-totals button:hover strong{color:var(--accent)}
+.feed-totals small{font-size:17px;font-weight:400}
+.on-stage .stages{gap:11px;margin-top:16px;grid-template-rows:repeat(3,minmax(102px,1fr))}
+.stage-poster{display:flex;position:relative;isolation:isolate;flex-direction:column;justify-content:center;text-align:left;overflow:hidden;background:#241433;color:white;border-radius:13px;padding:16px 21px;gap:4px;font-size:13px;line-height:1.35}
+.stage-poster:nth-child(2){background:#421d20}
+.stage-poster:nth-child(3){background:#102944}
+.stage-poster .performer{position:absolute;z-index:-1;right:0;top:48%;transform:translateY(-50%);width:53%;aspect-ratio:1;mask-image:linear-gradient(to right,transparent,#000 55%);transition:width .25s}
+.stage-poster:hover .performer{width:56%}
+.stage-poster strong{font-size:clamp(24px,2.1vw,39px);max-width:75%;letter-spacing:-.045em;line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}
+.stage-poster span:not(.performer){font-weight:500;text-shadow:0 1px 5px #0007}
+.stage-poster span:nth-child(2){font-weight:700;color:#ffd2eb}
+@media(max-width:960px){:scope{--rail:min(298px,87vw)}}
+@container(max-width:830px){
+ .overview-grid{grid-template-columns:1fr}
+ .on-stage .stages{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}
+ .stage-poster{padding:14px;min-height:135px}
+ .stage-poster strong{font-size:23px}
+ .event-line>span{display:none}
+}
+@container(max-width:620px){
+ .event-line{padding:0 13px;min-height:57px;gap:8px;font-size:13px}
+ main{padding:22px 16px 36px}
+ main h1,.headline h2{font-size:30px}
+ .overview-title,.settings-title{flex-wrap:wrap;gap:14px}
+ .overview-title .btn{font-size:13px;height:36px;padding:0 12px}
+ .overview-title .btn svg{display:none}
+ .overview-grid{margin-top:24px}
+ .on-stage .stages{grid-template-columns:1fr;grid-template-rows:repeat(3,116px)}
+ .stage-poster{min-height:0;padding:18px}
+ .feed-totals button{font-size:13px}
+ .panel-title h3{font-size:18px}
+ .overview .panel-title{flex-wrap:wrap}
+ .headcount{gap:8px}
+ .headcount strong{font-size:40px}
+}
+}
+.festival .side-trigger{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:8px}
+.festival>.shell>.gis{inset:0 0 0 var(--side);background:white}
+.festival>.shell>.gis:has(.expanded){left:0;z-index:9}
+.festival .gis>.shell:not(.expanded){height:100%}
+@media print{.festival-nav,.event-line{display:none!important}.festival>.shell{--side:0px}}
+@scope (.gis) {
+ :scope{--accent:#93205c;--line:#e4e4e4;--ink:#191919;--sub:#626262;font-family:var(--display);color:#303030;background:#fff}
+ header{height:60px;padding:0 3vw;border-top:1px solid var(--line);border-bottom-color:var(--line)}
+ .event{padding-left:0;border-left:none}
+ .primary,.secondary,.cancel,.subtle,.back-setup,.danger,.modes,.modes button,.framing,.framing button{border-radius:99px;font-weight:700}
+ .primary,.modes button.active,.framing button[aria-pressed=true],.composer .primary,.switch button.active{background:var(--pink);border:1px solid #222;color:black}
+ .primary:hover,.primary[aria-label]:hover,.modes button.active:hover,.framing button[aria-pressed=true]:hover{background:#ff84c4;color:black}
+ .source-btn,.source-panel,.suggestions,.composer,.find,.tools .float{border-radius:17px}
+ .source-btn strong,.gis-crumb h1,.sidehead h2{color:black}
+ .sidehead h2 svg,.source-btn svg:first-child,.deck-title svg:first-child,.back-setup svg{color:#202020}
+ .pin.stage{background:var(--pink);border-color:#ffc1e1;color:#15121a}
+ .pin.stage svg{color:#15121a}
+ .pin:not(.stage){background:#15141cf7;border-color:#575460}
+ .pin{border-radius:20px}
+ .pin.selected,.pin:hover{outline:2px solid white}
+ .composer kbd{font-size:12px}
+ .setup-map,.workspace{background:#242335}
+}

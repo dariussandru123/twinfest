@@ -1,5 +1,6 @@
+import {Surface as Layers,Structure as Box,Atlas as Fold,Controls as SlidersHorizontal,ImportFile as Upload,Help as HelpCircle,Focus as Scan,Command} from './signs'
 import React,{useEffect,useRef,useState,useMemo} from 'react'
-import {Search,MapPin,Layers,Eye,EyeOff,Plus,Minus,Maximize,Minimize,Box,Map as Fold,SlidersHorizontal,Undo2,Redo2,Upload,Download,RotateCcw,Check,X,Move,Trash2,Copy,PanelLeftClose,PanelLeftOpen,LocateFixed,ChevronRight,Type,RotateCw,HelpCircle,ArrowLeft,MousePointer2,Save,Scan} from 'lucide-react'
+import {Search,MapPin,Eye,EyeOff,Plus,Minus,Maximize,Minimize,Undo2,Redo2,Download,RotateCcw,Check,X,Move,Trash2,Copy,PanelLeftClose,PanelLeftOpen,LocateFixed,ChevronRight,Type,RotateCw,ArrowLeft,MousePointer2,Save} from 'lucide-react'
 import {names,kind,id,title,create,initial,restore,key,transform,reshape,center} from './geo'
 import {groups,group,color,Icon} from './layers'
 import {mount,update,camera,layout,backgrounds,setBase,regionalCamera,toggleNames} from './map'
@@ -7,7 +8,7 @@ import './app.css'
 import Setup from './Setup'
 import {formats,readPlan} from './imports'
 import {perimeter} from './perimeter'
-import {Sparkles} from 'lucide-react'
+
 import {localPlan} from './plan'
 const fmt=n=>n.toLocaleString('ro-RO',{maximumFractionDigits:2})
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
@@ -170,7 +171,7 @@ function Workspace({starting,configure,menu,activePage,onSave}){
  {edit?<><div className="undo"><Btn label="Anulează modificarea" disabled={!history.current.length} onClick={()=>step(true)}><Undo2/></Btn><Btn label="Refă" disabled={!future.current.length} onClick={()=>step(false)}><Redo2/></Btn></div>
  <button className="cancel" onClick={()=>dirty?setPopup('discard'):end(false)}>Renunță</button>
  <button className="primary" onClick={()=>end(true)}><Save/>Salvează</button></>:<>
- <Btn label="Configurare AI" className="back-setup" onClick={()=>configure(plan)}><Sparkles/><span>Configurare AI</span></Btn>
+ <Btn label="Configurare AI" className="back-setup" onClick={()=>configure(plan)}><Command/><span>Configurare AI</span></Btn>
  <Btn label="Ajutor" className="help" onClick={()=>setPopup('help')}><HelpCircle/></Btn>
  <Btn label="Exportă GeoJSON" className="secondary export" onClick={download}><Download/><span>Exportă</span></Btn>
  <button className="primary" onClick={start} disabled={!ready}><SlidersHorizontal/>Editează harta</button></>}
@@ -226,7 +227,7 @@ function Workspace({starting,configure,menu,activePage,onSave}){
  {!aside&&<Btn label="Deschide panoul" className="float opener" onClick={()=>setAside(true)}><PanelLeftOpen/></Btn>}
  <div className="float modes"><button className={!mode?'active':''} onClick={()=>angle(false)}><Fold/>2D</button><button className={mode?'active':''} onClick={()=>angle(true)}><Box/>3D</button></div>
  <div className="tools">
- <Btn label="Orientează spre nord" className="float north" onClick={()=>map.current.resetNorth()}><svg ref={compass} viewBox="0 0 32 32"><path fill="#b69aff" d="M16 1 24 19 16 15 8 19Z"/><path fill="#8390a9" d="M16 31 8 19 16 15 24 19Z"/></svg></Btn>
+ <Btn label="Orientează spre nord" className="float north" onClick={()=>map.current.resetNorth()}><svg ref={compass} viewBox="0 0 32 32"><path fill="#ff6fba" d="M16 1 24 19 16 15 8 19Z"/><path fill="#454352" d="M16 31 8 19 16 15 24 19Z"/></svg></Btn>
  <div className="float zoom"><Btn label="Apropie" onClick={()=>map.current.zoomIn()}><Plus/></Btn><Btn label="Depărtează" onClick={()=>map.current.zoomOut()}><Minus/></Btn></div>
  <Btn className="float" label="Centrează festivalul" onClick={()=>resetView()}><LocateFixed/></Btn>
  <Btn className="float" label="Arată tot terenul" onClick={()=>resetView(true)}><Scan/></Btn>

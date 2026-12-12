@@ -4,5 +4,8 @@ import {App} from './festival/App'
 import './festival/style.css'
 import './festival/views.css'
 import './festival/shell.css'
-
+import './festival/settings.css'
+import './festival/access.css'
+import './festival/nibiru.css'
+import './festival/theme.css'
 createRoot(document.getElementById('root')).render(<App/>)
