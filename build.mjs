@@ -1,16 +1,22 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
+import { serve } from './server.mjs';
 const dev = process.argv.includes('--dev');
 fs.mkdirSync('dist',{recursive:true});
 for (const name of ['maplibre-gl.js','maplibre-gl.css','LICENSE.txt'])
   fs.copyFileSync('node_modules/maplibre-gl/dist/'+name,'dist/'+name);
 fs.copyFileSync('index.html','dist/index.html');
-const options={entryPoints:['src/main.jsx'],bundle:true,loader:{'.geojson':'json'},outfile:'dist/app.js',minify:true,legalComments:'eof',define:{'process.env.NODE_ENV':'"production"'}};
-if (dev || process.argv.includes('--serve')){
+const options={entryPoints:['src/main.jsx'],bundle:true,loader:{'.geojson':'json','.webp':'dataurl'},outfile:'dist/app.js',minify:true,legalComments:'eof',define:{'process.env.NODE_ENV':'"production"'}};
+if (dev){
  const ctx=await esbuild.context(options);
- if(dev)await ctx.watch();
- const server=await ctx.serve({servedir:'dist',host:'127.0.0.1',port:5173});
- console.log('Festival Twin http://127.0.0.1:'+server.port);
+ try {
+   await ctx.rebuild();
+   await ctx.watch();
+   await serve({open:process.argv.includes('--open')});
+ } catch (error) {
+   await ctx.dispose();
+   throw error;
+ }
 } else {
  await esbuild.build(options);
  const read=name=>fs.readFileSync('dist/'+name,'utf8')

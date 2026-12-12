@@ -1,0 +1,77 @@
+:root {
+  --cover:url('./coperta.webp');
+  --sheet:url('./artisti.webp');
+  background:#0c0d12;
+  color-scheme:dark;
+}
+body {margin:0}
+.festival {min-height:100dvh}
+.festival > .shell > .gis {
+  position:fixed;
+  inset:0 0 0 var(--side);
+  isolation:isolate;
+  z-index:1;
+  background:#11141c;
+}
+.gis[aria-hidden=true] {visibility:hidden;pointer-events:none;opacity:0}
+.gis .map-menu {display:flex;align-items:center;margin-left:-6px}
+.gis .map-menu button {border-radius:8px;width:34px;height:34px}
+.gis .map-menu .mobile-toggle {display:none}
+.gis header {background:#101116;border-bottom-color:#252631}
+.gis .event {max-width:35%;flex-shrink:1}
+.gis .event span {min-width:0}
+.gis .setup .event {min-width:96px}
+.gis header .actions {flex-shrink:0}
+.gis .shell.expanded {position:fixed;inset:0;z-index:5}
+.festival > .shell:has(> .gis[aria-hidden=false] .expanded) > .sidebar {display:none}
+.festival > .shell > .gis:has(.expanded) {left:0}
+.gis .setup-form,.gis .workspace,.gis aside{min-height:0}
+.gis .setup-form {flex-basis:clamp(355px,30vw,440px)}
+.festival .sidebar .brand {white-space:nowrap;padding-inline:17px;font-size:1.24rem;gap:8px}
+.festival .sidebar .event-picker .grow{overflow:hidden}
+.festival .sidebar nav{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#333443 transparent}
+.festival .sidebar .nav-end,.festival .sidebar .event-picker{flex-shrink:0}
+.festival .map-label.below{transform:translate(-50%,10px)}
+.festival .map-label span{max-width:110px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.festival .alert .grow strong{white-space:normal;overflow-wrap:anywhere;line-height:1.32}
+.festival .nowline span{transform:translate(-50%,-24%)}
+.festival .slots{height:60px}
+.festival .schedule{min-width:962px;--lane:141px}
+.festival .scenename{padding:0 12px 0 16px;overflow-wrap:anywhere}
+.festival .show{padding-inline:8px}
+.gis .setup .drop>svg:first-child{width:37px;height:37px;flex-shrink:0}
+.gis .setup-form .ai-title small{min-width:0;overflow-wrap:anywhere}
+.festival .sidebar a {flex-shrink:0}
+@media(max-height:795px){
+  .festival .sidebar .brand {min-height:53px}
+  .festival .sidebar .event-picker{padding:7px 10px;margin-block:0}
+  .festival .sidebar .navgroup{margin-top:11px}
+  .festival .sidebar .navgroup h4{margin-bottom:4px}
+  .festival .sidebar a,.festival .sidebar .nav-end>button:not(.account){height:31px;margin:1px 0}
+  .festival .sidebar .nav-end{padding-top:2px}
+  .festival .sidebar .account{padding-block:7px;margin-top:3px}
+  .festival .sidebar nav{padding-bottom:4px}
+}
+@media(min-width:901px) and (max-width:1200px){
+  .gis header {gap:12px;padding-inline:16px}
+  .gis .event {padding-left:12px;max-width:22%}
+  .gis .event small,.gis .back-setup span,.gis .export span {display:none}
+  .gis .actions{gap:7px}
+}
+@media(max-width:900px){
+  .gis .map-menu .mobile-toggle{display:flex}
+  .gis .map-menu .desktop-toggle{display:none}
+  .gis .map-menu{margin-left:0}
+}
+@media(max-width:560px){
+  .festival .map-label span{max-width:79px}
+  .festival .map-label.below{transform:translate(-50%,6px)}
+  .gis header{gap:5px}
+  .gis .event,.gis .setup .event{display:none}
+  .gis header .primary,.gis header .cancel {padding-inline:9px}
+}
+@media(max-width:355px){
+  .gis .editing header .primary svg,.gis .setup header .primary svg{display:none}
+  .gis .actions,.gis header {gap:2px}
+}
+@media print{.gis[aria-hidden=true]{display:none}}

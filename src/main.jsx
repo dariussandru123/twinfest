@@ -1,5 +1,8 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import App from './app'
+import {App} from './festival/App'
+import './festival/style.css'
+import './festival/views.css'
+import './festival/shell.css'
 
 createRoot(document.getElementById('root')).render(<App/>)

@@ -1,0 +1,88 @@
+import React,{createContext,useContext} from 'react'
+import {ChevronDown,Users,Activity,Video,CheckCircle2,ChevronRight} from 'lucide-react'
+
+export const UI=createContext(null)
+export const useUI=()=>useContext(UI)
+export const fmt=n=>Math.round(n).toLocaleString('ro-RO')
+export const time=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+export const colors=['#a88aff','#4cdec3','#ffb76a','#6eb5ff','#ff7686']
+export const artists=['Evan Kross','Luna Rae','Kairo','NORA V','Milo West','Zaya','Omen','SOLA','Dax Lee','Iris Vale','Malik','Eira','Voss','Aria J','Nyro','Blair','Atlas','Mona','Lox','Nala','Theo K','Cleo','Onyx','Yuka']
+export const shows=[
+ [3,0,1080,1155,18300],[4,0,1170,1260,26750],[0,0,1275,1395,39200],[5,0,1410,1500,42450],[6,0,1515,1620,33300],
+ [7,1,1095,1185,4850],[6,1,1200,1290,7480],[1,1,1305,1380,11200],[3,1,1395,1500,9900],[4,1,1515,1620,7650],
+ [5,2,1080,1170,3900],[7,2,1185,1305,8360],[2,2,1320,1410,8640],[0,2,1425,1530,13300],[1,2,1545,1620,6890]
+].map(([a,s,start,end,count],id)=>({id,a,s,start,end,count}))
+export const now=1350
+export const dayNames=['Vineri, 16 iulie','Sâmbătă, 17 iulie','Duminică, 18 iulie']
+export function demoIssues(monitor){
+ const result=[]
+ for(const z of monitor.zones){
+   const site=z.name,zone=z.index
+   if(z.n===null){
+     result.push({id:2,title:'Semnal video întrerupt',desc:'Ultimul cadru de la '+z.sources[0].id+' a sosit la 22:12. Zona a fost exclusă din estimare.',site,when:'22:12',level:'Tehnică',color:colors[3],icon:Video,team:'Echipă tehnică',zone})
+   }else if(z.n>z.cap){
+     result.push({id:0,title:'Public peste capacitate',desc:'Aproximativ '+fmt(z.n)+' de persoane în zona publicului, la o capacitate configurată de '+fmt(z.cap)+'. Ocupare estimată de '+z.v+'%.',site,when:'22:22',level:'Critică',color:colors[4],icon:Users,team:'Coordonare teren',zone})
+   }else if(zone===3&&z.v>=80){
+     result.push({id:1,title:'Aglomerație la servire',desc:'Camerele indică aproximativ '+fmt(z.n)+' de persoane în zona de așteptare. Ocuparea estimată de '+z.v+'% a depășit pragul de 80%.',site,when:'22:24',level:'Ridicată',color:colors[2],icon:Activity,team:'Coordonare teren',zone})
+   }
+ }
+ return result
+}
+export function Photo({i,className='',size,style}){
+ return <span aria-hidden="true" className={'photo '+className} style={{width:size,height:size,'--x':i%4*100/3+'%','--y':Math.floor(i/4)*100/3+'%',...style}}/>
+}
+export function Button({children,icon:Icon,variant='',className='',...rest}){
+ return <button className={'btn '+variant+' '+className} {...rest}>{Icon&&<Icon size={17}/>}{children}</button>
+}
+export function IconButton({label,icon:Icon,...rest}){
+ return <button className="iconbtn" aria-label={label} title={label} {...rest}><Icon size={19}/></button>
+}
+export function Select({label,options,icon:I,value,onChange,...rest}){
+ return <label className="select">{I&&<I size={16}/>}<select value={value} onChange={e=>onChange(e.target.value)} aria-label={label} {...rest}>{options.map((v,i)=><option key={i} value={i}>{v}</option>)}</select><ChevronDown size={15}/></label>
+}
+export function Tag({children,c=colors[0],dot=false}){
+ return <span className="tag" style={{'--tone':c}}>{dot&&<i/>}{children}</span>
+}
+export function Head({title,sub,children}){
+ return <div className="headline"><div><h2>{title}</h2>{sub&&<p>{sub}</p>}</div>{children&&<div className="row wrap">{children}</div>}</div>
+}
+export function Panel({title,sub,action,children,className='',style}){
+ return <section className={'panel '+className} style={style}>{(title||action)&&<div className="panel-title"><div><h3>{title}</h3>{sub&&<p>{sub}</p>}</div>{action}</div>}{children}</section>
+}
+export function Tabs({values,value,onChange}){
+ return <div className="tabs">{values.map((name,i)=><button key={i} onClick={()=>onChange(i)} aria-pressed={i===value}>{name}</button>)}</div>
+}
+export function Bar({val,c=colors[0]}){return <div className="bar"><div style={{width:Math.min(100,val)+'%',background:c}}/></div>}
+export function Mark(){return <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#c6adff" d="M1 11 18 2l17 9-17 9z"/><path fill="#996bff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/><path fill="#7249f4" d="m1 25 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/></svg>}
+export function Wordmark(){
+ return <svg className="wordmark" role="img" aria-label="NIBIRU" viewBox="0 0 353 49" fill="currentColor">
+  <path d="M1 48V1h12l39 30V1h14v47H54L15 18v30zM79 1h14v47H79zM108 1h49q16 0 16 13 0 7-7 10 9 2 9 11 0 13-16 13h-51V19h14v1h32q5 0 5-4 0-5-5-5h-46zm14 28v9h33q6 0 6-4.5t-6-4.5zM187 1h14v47h-14zM215 1h46q19 0 19 16 0 12-13 15l16 16h-18l-16-15h-20v15h-14V22h45q6 0 6-5.5t-6-5.5h-45zM290 1h14v28q0 8 10 8h14q10 0 10-8V1h14v29q0 18-21 18h-20q-21 0-21-18z" fillRule="evenodd"/>
+ </svg>
+}
+export function Stages({compact=false}){
+ const {open,shows:all,stages,monitor}=useUI()
+ return <div className="stages">{stages.map((s,i)=>{
+ const minute=now+Math.floor(monitor.at/60)
+ const sh=all.find(f=>f.s===i&&f.start<=minute&&f.end>minute)
+ const observation=monitor.covered.find(z=>z.index===i)
+ if(!sh)return <div key={s} className="stage">{s} · Pauză</div>
+ return <button className="stage" key={i} onClick={()=>open('artist',sh)}>
+ <Photo i={sh.a%8} size={44} className="portrait"/>
+ <div className="grow"><div className="between"><strong>{artists[sh.a]||sh.name}</strong><span className="mini row"><Users size={14}/>{observation?'≈ '+fmt(observation.n):'—'}</span></div>
+ <div className="between muted"><span>{s}</span><span>{time(sh.start)} – {time(sh.end)}</span></div>
+ {!compact&&<Bar c={colors[i]} val={(minute-sh.start)/(sh.end-sh.start)*100}/>}</div>
+ </button>
+ })}</div>
+}
+export function Alerts({data,compact=false}){
+ const {open,status}=useUI()
+ return <div className="alerts">{data.map(item=>{
+ const {id,title,site,when,icon:Icon,color,level}=item
+ return <button className="alert" key={id} onClick={()=>open('alert',id)}>
+ <span className="symbol" style={{'--tone':color}}><Icon size={19}/></span>
+ <div className="grow"><strong>{title}</strong><p>{site} · {when}</p></div>
+ {!compact&&<span className="assignee">{status[id]?.team||item.team}</span>}
+ <Tag c={status[id]?.state==='Rezolvată'?colors[1]:color}>{status[id]?.state||level}</Tag><ChevronRight size={17}/>
+ </button>
+ })}{!data.length&&<div className="empty row"><CheckCircle2 size={20}/>Nu există alerte în această categorie.</div>}</div>
+}

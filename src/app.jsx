@@ -1,23 +1,38 @@
 import React,{useEffect,useRef,useState,useMemo} from 'react'
 import {Search,MapPin,Layers,Eye,EyeOff,Plus,Minus,Maximize,Minimize,Box,Map as Fold,SlidersHorizontal,Undo2,Redo2,Upload,Download,RotateCcw,Check,X,Move,Trash2,Copy,PanelLeftClose,PanelLeftOpen,LocateFixed,ChevronRight,Type,RotateCw,HelpCircle,ArrowLeft,MousePointer2,Save,Scan} from 'lucide-react'
-import {names,kind,id,title,create,initial,restore,key,validate,transform,reshape,center} from './geo'
+import {names,kind,id,title,create,initial,restore,key,transform,reshape,center} from './geo'
 import {groups,group,color,Icon} from './layers'
-import {mount,update,camera,layout,backgrounds,setBase} from './map'
+import {mount,update,camera,layout,backgrounds,setBase,regionalCamera,toggleNames} from './map'
 import './app.css'
+import Setup from './Setup'
+import {formats,readPlan} from './imports'
+import {perimeter} from './perimeter'
+import {Sparkles} from 'lucide-react'
 import {localPlan} from './plan'
 const fmt=n=>n.toLocaleString('ro-RO',{maximumFractionDigits:2})
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const queue=['stage','exit','bar','food','medical','toilet','venue','service','obstacle','zone','camping','parking','bus_stop','walkable','walkable_slow']
 function Btn({label,children,...rest}){return <button title={label} aria-label={label} {...rest}>{children}</button>}
 function Badge({k}){return <span className="badge" style={{'--tint':color(k)}}><Icon k={k}/></span>}
-export default function App(){
- const [plan,setPlan]=useState(restore),history=useRef([]),future=useRef([]),baseline=useRef(plan)
+const brand=<div className="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path fill="#ad91ff" d="M1 11 18 2l17 9-17 9z"/><path fill="#8760ff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/><path fill="#6747dc" d="m1 25 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/></svg><span>Festival <b>Twin</b></span></div>
+export default function MapEditor({starting,menu=brand,active=true,onSave}){
+ const [page,setPage]=useState({setup:true,plan:starting})
+ function enter(plan){
+   onSave?.(plan)
+   setPage({plan,setup:false})
+ }
+ return page.setup?<Setup brand={menu} starting={page.plan} open={enter} activePage={active}/>:<Workspace menu={menu} activePage={active} onSave={onSave} starting={page.plan} configure={plan=>setPage({plan,setup:true})}/>
+}
+function Workspace({starting,configure,menu,activePage,onSave}){
+ const [plan,setPlan]=useState(starting||restore),history=useRef([]),future=useRef([]),baseline=useRef(plan)
  const [edit,setEdit]=useState(false),[selected,setSelected]=useState(null),[tool,setTool]=useState(''),[mode,setMode]=useState(true)
- const [base,setBackground]=useState('Satelit'),[bad,setBad]=useState(false),[ready,setReady]=useState(false),[fail,setFail]=useState(false)
+ const [base,setBackground]=useState('Străzi'),[bad,setBad]=useState(false),[ready,setReady]=useState(false),[fail,setFail]=useState(false)
+ const [area,setArea]=useState('Festival')
  const [aside,setAside]=useState(window.innerWidth>740),[hidden,setHidden]=useState([]),[labels,setLabels]=useState(true),[pins,setPins]=useState([])
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(null),[popup,setPopup]=useState(''),[msg,setMsg]=useState(''),[expanded,setExpanded]=useState(false)
  const view=useRef(),map=useRef(),cb=useRef(),tip=useRef(),compass=useRef(),timer=useRef(),input=useRef(),file=useRef()
  const features=plan.features,active=features.find(f=>id(f)===selected),dirty=baseline.current!==plan
+ useEffect(()=>{if(activePage)document.title=plan.name+' · Festival Twin'},[plan.name,activePage])
  const shown=useMemo(()=>features.filter(f=>!hidden.includes(group(kind(f))[0])),[features,hidden])
  const flash=s=>{clearTimeout(timer.current);setMsg(s);timer.current=setTimeout(()=>setMsg(''),3400)}
  const select=f=>{setSelected(f?id(f):null);setTool('');setQuery('');setFilter(null);setPopup('');if(f)setAside(true)}
@@ -29,7 +44,16 @@ export default function App(){
  function commit(next){
  history.current=[...history.current.slice(-49),plan];future.current=[];setPlan(next)
  }
- function replace(f){commit({...plan,features:features.map(v=>id(v)===id(f)?f:v)})}
+ function inside(f){
+   if(perimeter(plan).contains(f))return true
+   flash('Elementul depășește terenul importat. Modificarea a fost blocată.')
+   return false
+ }
+ function replace(f){
+   if(f.geometry!==active.geometry&&!inside(f))return false
+   commit({...plan,features:features.map(v=>id(v)===id(f)?f:v)})
+   return true
+ }
  function patch(p){replace({...active,properties:{...active.properties,...p}})}
  function step(back){
  const from=back?history:future,to=back?future:history
@@ -43,6 +67,7 @@ export default function App(){
  if(save&&!features.length){flash("Adaugă cel puțin un element înainte de salvare.");return}
  if(save)try{localStorage.setItem(key,JSON.stringify(plan));baseline.current=plan;flash('Plan salvat în acest browser')}catch{flash('Salvarea locală a eșuat. Exportă planul GeoJSON.');return}
  else {setPlan(baseline.current);if(dirty)camera(map.current,baseline.current.features,mode)}
+ if(save)onSave?.(plan)
  setEdit(false);select(null);setHidden([]);setAside(window.innerWidth>740)
  }
  function place(pos){
@@ -50,9 +75,10 @@ export default function App(){
  if(tool==='move'||tool==='copy'){
  const [x,y]=center(active)
  f=transform(active,([a,b])=>[a+pos[0]-x,b+pos[1]-y])
- if(tool==='move'){replace(f);select(f);return}
+ if(tool==='move'){if(replace(f))select(f);return}
  f.properties={...active.properties,id:crypto.randomUUID(),name:title(active)+' · copie'}
  }else f=create(tool,pos,features.filter(t=>kind(t)===tool).length+1)
+ if(!inside(f))return
  commit({...plan,features:[...features,f]});setHidden(h=>h.filter(g=>g!==group(kind(f))[0]));select(f)
  }
  function choose(uid,pos){
@@ -67,10 +93,9 @@ export default function App(){
  const source=e.target.files[0];e.target.value=''
  if(!source)return
  try{
- if(source.size>5000000)throw Error('Fișierul depășește 5 MB.')
- const data=validate(JSON.parse(await source.text()))
- if(!data.name||data.name==='site'||data.name==='Plan importat')data.name=source.name.replace(/\.[^.]+$/,'')
+ const {plan:data,estimated}=await readPlan(source)
  load(data)
+ if(estimated)flash("Puncte cu dimensiuni estimate: "+estimated)
  }catch(err){flash(err instanceof SyntaxError?'Fișier JSON invalid':err.message)}
  }
  function download(){
@@ -78,10 +103,27 @@ export default function App(){
  const a=document.createElement('a');a.href=url;a.download=plan.name+'-plan.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
  }
  function angle(three){setMode(three);map.current.easeTo({pitch:three?52:0,bearing:three?14:0,duration:540})}
- function refresh(m){if(compass.current)compass.current.style.transform='rotate('+(-m.getBearing())+'deg)';setPins(labels?layout(m,shown,selected):[])}
+ function refresh(m){
+   if(compass.current)compass.current.style.transform='rotate('+(-m.getBearing())+'deg)'
+   const z=m.getZoom()
+   setArea(z<13.7?'Zonă':z<15.3?'Teren':'Festival')
+   setPins(labels?layout(m,shown,selected):[])
+ }
+ function frame(name){
+   select(null)
+   if(name==='Zonă'){
+     if(base==='Plan'&&!fail)setBackground('Străzi')
+     setMode(false)
+     regionalCamera(map.current,features)
+   }else if(name==='Festival'){
+     setMode(true)
+     camera(map.current,features,true)
+   }else resetView(true)
+   if(innerWidth<741)setAside(false)
+ }
  cb.current={
  ready:m=>{camera(m,features,mode,false,true);setReady(true)},pitch:setMode,
- choose,move:refresh,tile:ok=>setBad(!ok),
+ choose,move:refresh,tile:(ok,reason)=>setBad(previous=>ok?false:reason||previous||'Fundal indisponibil'),
  hover:(uid,p)=>{
  const f=features.find(f=>id(f)===uid),t=tip.current
  if(!t)return
@@ -99,11 +141,13 @@ export default function App(){
  }
  return ()=>map.current?.remove()
  },[])
- useEffect(()=>{if(ready){update(map.current,shown,active,mode);refresh(map.current)}},[ready,shown,selected,mode,labels])
+ useEffect(()=>{if(ready){update(map.current,shown,active,mode);refresh(map.current)}},[ready,shown,selected,mode])
+ useEffect(()=>{if(ready){toggleNames(map.current,labels);refresh(map.current)}},[ready,labels])
  useEffect(()=>{if(ready){setBad(false);setBase(map.current,base)}},[base,ready])
  useEffect(()=>{tip.current.hidden=true;view.current.style.setProperty('--pointer',tool?'crosshair':'grab')},[tool,selected])
  useEffect(()=>{
  const keys=e=>{
+ if(!activePage)return
  if(e.key==='Escape'){if(popup)setPopup('');else if(tool)setTool('');else select(null);return}
  if(e.target.matches('input,textarea,select'))return
  if(e.key==='/'){e.preventDefault();select(null);setAside(true);requestAnimationFrame(()=>input.current?.focus())}
@@ -120,15 +164,16 @@ export default function App(){
  const nib=plan.name==='NIBIRU'
  return <div className={'shell '+(expanded?'expanded ':'')+(aside?'open ':'')+(edit?'editing':'')}>
  <header>
- <div className="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path fill="#ad91ff" d="M1 11 18 2l17 9-17 9z"/><path fill="#8760ff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/><path fill="#6747dc" d="m1 25 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/></svg><span>Festival <b>Twin</b></span></div>
+ {menu}
  <div className="event"><span>{plan.name}</span>{nib&&<small><MapPin size={13}/> Costinești, RO</small>}</div>
  <div className="actions">
  {edit?<><div className="undo"><Btn label="Anulează modificarea" disabled={!history.current.length} onClick={()=>step(true)}><Undo2/></Btn><Btn label="Refă" disabled={!future.current.length} onClick={()=>step(false)}><Redo2/></Btn></div>
  <button className="cancel" onClick={()=>dirty?setPopup('discard'):end(false)}>Renunță</button>
  <button className="primary" onClick={()=>end(true)}><Save/>Salvează</button></>:<>
+ <Btn label="Configurare AI" className="back-setup" onClick={()=>configure(plan)}><Sparkles/><span>Configurare AI</span></Btn>
  <Btn label="Ajutor" className="help" onClick={()=>setPopup('help')}><HelpCircle/></Btn>
  <Btn label="Exportă GeoJSON" className="secondary export" onClick={download}><Download/><span>Exportă</span></Btn>
- <button className="primary" onClick={start} disabled={!ready}><SlidersHorizontal/>Configurează site-ul</button></>}
+ <button className="primary" onClick={start} disabled={!ready}><SlidersHorizontal/>Editează harta</button></>}
  </div></header>
  <main>
  {aside&&<aside>
@@ -136,7 +181,7 @@ export default function App(){
  {active?<div className="details scroll">
  <div className="itemtitle"><Badge k={kind(active)}/><div><h3>{title(active)}</h3><small>{names[kind(active)]}</small></div></div>
  {edit&&<label>Denumire<input value={active.properties.name||''} placeholder={names[kind(active)]} onChange={e=>patch({name:e.target.value})}/></label>}
- {edit&&active.geometry.type==='Polygon'&&<label>Tip de element<select value={kind(active)} onChange={e=>{patch({kind:e.target.value});setHidden([])}}>{Object.keys(names).filter(k=>k!=='exit').map(k=><option value={k} key={k}>{names[k]}</option>)}</select></label>}
+ {edit&&active.geometry.type==='Polygon'&&<label>Tip de element<select value={kind(active)} onChange={e=>{patch({kind:e.target.value});setHidden([])}}>{Object.keys(names).filter(k=>k!=='exit'&&k!=='path').map(k=><option value={k} key={k}>{names[k]}</option>)}</select></label>}
  {edit&&active.geometry.type==='Polygon'&&<label>Înălțime (m)<input type="number" step=".5" min="0" max="300" value={active.properties.height_m??0} onChange={e=>patch({height_m:Math.min(300,Math.max(0,Number(e.target.value)))})}/></label>}
  <dl>{[['Suprafață','area_m2','m²'],['Înălțime','height_m','m'],['Lățime','width_m','m']].map(([label,key,unit])=>active.properties[key]!=null&&<div key={key}><dt>{label}</dt><dd>{fmt(active.properties[key])} {unit}</dd></div>)}
  <div><dt>Latitudine</dt><dd>{center(active)[1].toFixed(6)}°</dd></div><div><dt>Longitudine</dt><dd>{center(active)[0].toFixed(6)}°</dd></div></dl>
@@ -149,7 +194,7 @@ export default function App(){
  <div className="find"><Search size={16}/><input ref={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută un element..." aria-label="Caută un element"/>{search?<Btn label="Șterge filtrul" onClick={()=>select(null)}><X/></Btn>:<kbd>/</kbd>}</div>
  {search?<div className="scroll results"><h4>{filter||'Rezultate'} · {results.length}</h4>{results.map(f=><button key={id(f)} onClick={()=>focus(f)}><Badge k={kind(f)}/><span>{title(f)}</span><ChevronRight/></button>)}{!results.length&&<p>Nu am găsit niciun element.</p>}</div>:
  edit?<div className="scroll editor"><h4>Adaugă pe hartă</h4><div className="palette">{queue.map(k=><button key={k} className={tool===k?'chosen':''} onClick={()=>arm(k)}><Badge k={k}/>{names[k]}</button>)}</div>
- <h4>Fișier teren</h4><button className="secondary wide" onClick={()=>file.current.click()}><Upload/>Importă GeoJSON</button><button className="secondary wide" onClick={download}><Download/>Exportă GeoJSON</button>
+ <h4>Fișier teren</h4><button className="secondary wide" onClick={()=>file.current.click()}><Upload/>Importă hartă</button><button className="secondary wide" onClick={download}><Download/>Exportă GeoJSON</button>
  <button className="wide subtle" onClick={()=>setPopup('reset')}><RotateCcw/>Restabilește NIBIRU</button></div>:
  <div className="scroll layers">
  <div className="summary"><h4>Elemente</h4><span>{shown.length} / {features.length}</span><Btn label={hidden.length?'Arată tot':'Ascunde tot'} onClick={()=>setHidden(hidden.length?[]:groups.map(g=>g[0]))}>{hidden.length?<EyeOff/>:<Eye/>}</Btn></div>
@@ -162,11 +207,21 @@ export default function App(){
  <button className="toggle" onClick={()=>setLabels(!labels)}><Type/>Etichete pe hartă<i className={labels?'on':''}/></button>
  </div>}
  </>}
- <div className="basemaps"><h4>Fundal hartă</h4><div>{Object.keys(backgrounds).map((b,i)=><button key={b} disabled={fail&&b!=='Plan'} className={base===b?'current':''} onClick={()=>setBackground(b)}><span className={'sample sample'+i}>{base===b&&<Check size={14}/>}</span>{b}</button>)}</div></div>
+ <div className="basemaps"><h4>Fundal hartă</h4><div>{Object.keys(backgrounds).map((b,i)=><button key={b} disabled={fail&&b!=='Plan'} className={base===b?'current':''} onClick={()=>{
+   setBackground(b)
+ }}><span className={'sample sample'+i}>{base===b&&<Check size={14}/>}</span>{b}</button>)}</div></div>
  </aside>}
  <section className="workspace">
  <div ref={view} className="map"/>{base==='Plan'&&<div className="grid"/>}
- <div className="markers" style={{visibility:tool?"hidden":"visible"}}>{pins.map(({f,x,y,full})=><button className={'pin '+(id(f)===selected?'selected ':'')+(full?'':'compact')} style={{left:x,top:y,'--tint':color(kind(f))}} key={id(f)} title={title(f)} onClick={()=>choose(id(f),center(f))}><Icon k={kind(f)} size={15}/>{full&&<span>{title(f)}</span>}</button>)}</div>
+ <div className="markers" style={{visibility:tool?"hidden":"visible"}}>{pins.map(({f,x,y,full,overview})=>overview?
+  <button className="event-pin" key="overview" style={{left:x,top:y}} title="Apropie festivalul" onClick={()=>frame('Festival')}><MapPin size={16}/><span>{plan.name}</span><ChevronRight size={14}/></button>:
+  <button className={'pin '+kind(f)+' '+(id(f)===selected?'selected ':'')+(full?'':'compact')} style={{left:x,top:y,'--tint':color(kind(f))}} key={id(f)} title={title(f)} onClick={()=>choose(id(f),center(f))}><Icon k={kind(f)} size={15}/>{full&&<span>{title(f)}</span>}</button>)}</div>
+ {ready&&!edit&&<div className="float framing" role="group" aria-label="Încadrare hartă">
+ {['Zonă','Teren','Festival'].map((name,i)=>{
+   const Symbol=[Fold,Scan,LocateFixed][i]
+   return <button key={name} title={['Vezi împrejurimile','Vezi tot terenul','Vezi scenele în 3D'][i]} aria-pressed={name===area} onClick={()=>frame(name)}><Symbol size={15}/>{name}</button>
+ })}
+ </div>}
  <span ref={tip} hidden className="tooltip"/>
  {!aside&&<Btn label="Deschide panoul" className="float opener" onClick={()=>setAside(true)}><PanelLeftOpen/></Btn>}
  <div className="float modes"><button className={!mode?'active':''} onClick={()=>angle(false)}><Fold/>2D</button><button className={mode?'active':''} onClick={()=>angle(true)}><Box/>3D</button></div>
@@ -177,18 +232,26 @@ export default function App(){
  <Btn className="float" label="Arată tot terenul" onClick={()=>resetView(true)}><Scan/></Btn>
  <Btn className="float" label={expanded?'Ieși din ecran complet':'Ecran complet'} onClick={()=>{setExpanded(!expanded);setAside(expanded&&window.innerWidth>740)}}>{expanded?<Minimize/>:<Maximize/>}</Btn></div>
  {tool?<div className="float instruction"><MousePointer2/>{action}<Btn label="Anulează plasarea" onClick={()=>setTool('')}><X/></Btn></div>:edit&&<div className="float instruction"><MousePointer2/>Selectează un element sau adaugă unul din panou.</div>}
- {bad&&base!=='Plan'&&<button className="float offline" onClick={()=>setBackground('Plan')}>Fundal indisponibil · Treci la plan</button>}
+ {bad&&base!=='Plan'&&<button className="float offline" onClick={()=>setBackground('Plan')}>{bad} · Treci la plan</button>}
  {fail&&<div className="fallback">Plan local · Fundalurile online necesită WebGL 2</div>}
  </section>
  </main>
- <input hidden ref={file} type="file" accept=".geojson,.json" onChange={upload}/>
+ <input hidden ref={file} type="file" accept={formats} onChange={upload}/>
  {msg&&<div role="status" className="toast float">{msg}</div>}
  {popup&&<div className="backdrop" onClick={()=>setPopup('')}><div className="dialog" role="dialog" onClick={e=>e.stopPropagation()}>
  <Btn label="Închide" className="close" onClick={()=>setPopup('')}><X/></Btn>
  {popup==='help'?<><h3>Controlul hărții</h3><p>Trage pentru deplasare și folosește rotița pentru zoom. În 3D, trage cu butonul drept pentru rotire și înclinare.</p><p>Apasă pe o categorie ca să vezi lista sau pe pictograma ochi pentru a o ascunde. Folosește / pentru căutare.</p><p>În configurare, alege un tip și apasă pe hartă. Pentru mutare, selectează elementul, apasă Mută și indică poziția. Ctrl + Z anulează ultima modificare.</p><p>Planul se salvează în acest browser. Exportă GeoJSON pentru transfer. Înălțimile sunt orientative. Imaginile din satelit pot fi mai vechi decât amenajarea.</p></>:<>
  <h3>{popup==='delete'?'Ștergi elementul?':popup==='reset'?'Restabilești planul inițial?':'Renunți la modificări?'}</h3>
  <p>{popup==='delete'?title(active)+' va fi scos de pe hartă. Poți anula înainte de salvare.':popup==='reset'?'Planul curent va fi înlocuit cu cele 380 de elemente originale.':'Vei reveni la ultima versiune salvată.'}</p>
- <div className="pair"><button className="secondary" onClick={()=>setPopup('')}>Anulează</button><button className="danger" onClick={()=>{if(popup==='delete'){commit({...plan,features:features.filter(f=>id(f)!==selected)});select(null)}else if(popup==='reset')load(initial);else end(false);setPopup('')}}>{popup==='delete'?'Șterge':popup==='reset'?'Restabilește':'Renunță'}</button></div></>}
+ <div className="pair"><button className="secondary" onClick={()=>setPopup('')}>Anulează</button><button className="danger" onClick={()=>{
+   setPopup('')
+   if(popup==='delete'){
+     if(!inside(active))return
+     commit({...plan,features:features.filter(f=>id(f)!==selected)})
+     select(null)
+   }else if(popup==='reset')load(initial)
+   else end(false)
+ }}>{popup==='delete'?'Șterge':popup==='reset'?'Restabilește':'Renunță'}</button></div></>}
  </div></div>}
  </div>
 }

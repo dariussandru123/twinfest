@@ -3,7 +3,8 @@ export const id=f=>f.properties.id
 export const kind=f=>f.properties.kind
 export const names={stage:'Scenă',venue:'Arenă',bar:'Bar',exit:'Poartă',medical:'Punct medical',toilet:'Toaletă',obstacle:'Construcție',camping:'Camping',service:'Servicii',parking:'Parcare',bus_stop:'Stație de autobuz',walkable:'Zonă pietonală',walkable_slow:'Spațiu verde',railway:'Cale ferată',zone:'Zonă',food:'Restaurant'}
 export const title=f=>f.properties.name||[names[kind(f)]||'Element',f.properties.surface,id(f)].filter(Boolean).join(' · ')
-export const ground=['walkable_slow','walkable','railway','camping','parking','bus_stop','zone']
+names.path='Traseu'
+export const ground=['walkable_slow','walkable','railway','camping','parking','bus_stop','zone','path']
 export const rank=f=>{const i=ground.indexOf(kind(f));return i===-1?kind(f)==='venue'?9:10:i}
 export const points=f=>f.geometry.type==='Polygon'?f.geometry.coordinates[0]:f.geometry.coordinates
 export function bounds(data){
@@ -20,7 +21,7 @@ export function transform(f,fn){
 }
 export function reshape(f,scale,degrees){
  const [x,y]=center(f),t=degrees*Math.PI/180,c=Math.cos(t)*scale,s=Math.sin(t)*scale
- const out=transform(f,([a,b])=>[x+(a-x)*c+(b-y)*111320/mx(y)*s,y+(b-y)*c-(a-x)*mx(y)/111320*s])
+ const out=transform(f,([a,b,...rest])=>[x+(a-x)*c+(b-y)*111320/mx(y)*s,y+(b-y)*c-(a-x)*mx(y)/111320*s,...rest])
  const p={...f.properties}
  if(p.area_m2)p.area_m2=+(p.area_m2*scale*scale).toFixed(2)
  if(p.width_m)p.width_m=+(p.width_m*scale).toFixed(2)
@@ -31,7 +32,15 @@ export function create(k,[x,y],n){
  const ring=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([a,b])=>[x+a*w/2/mx(y),y+b*d/222640])
  return {type:'Feature',properties:{kind:k,id:crypto.randomUUID(),name:names[k]+' '+n,height_m:h,...(d?{area_m2:w*d}:{width_m:w})},geometry:d?{type:'Polygon',coordinates:[ring]}:{type:'LineString',coordinates:ring.slice(0,2)}}
 }
-export const initial={...original,name:'NIBIRU'}
+export const isArea=f=>f?.geometry.type==='Polygon'&&!f.properties.estimated_footprint&&
+ ['zone','walkable','walkable_slow','camping','parking','bus_stop'].includes(kind(f))
+// Keep the imported footprint independent of later edits, including after a browser reload.
+export function sitePolygons(features){
+ const areas=features.filter(isArea)
+ const boundary=areas.filter(f=>f.properties.site_boundary===true)
+ return (boundary.length?boundary:areas).map(f=>f.geometry.coordinates)
+}
+export const initial={...original,name:'NIBIRU',sitePolygons:sitePolygons(original.features)}
 export function validate(data){
  if(data?.type!=='FeatureCollection'||!Array.isArray(data.features)||!data.features.length||data.features.length>10000)throw Error('Alege un GeoJSON FeatureCollection cu 1–10.000 de elemente.')
  const used=new Set()
@@ -48,7 +57,8 @@ export function validate(data){
  for(const k of ['height_m','width_m','area_m2'])if(!Number.isFinite(p[k])||p[k]<0)delete p[k]
  return {...f,properties:p}
  })
- return {...data,name:typeof data.name==='string'&&data.name.trim()?data.name:'Plan importat',features}
+ return {...data,name:typeof data.name==='string'&&data.name.trim()?data.name:'Plan importat',features,
+   sitePolygons:data.sitePolygons??sitePolygons(features)}
 }
 export const key='festival-twin:plan:v1'
 export function restore(){try{return validate(JSON.parse(localStorage.getItem(key)))}catch{return initial}}
