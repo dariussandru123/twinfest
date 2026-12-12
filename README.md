@@ -15,13 +15,14 @@ Asistentul GIS, Asistentul AI și generarea de imagini folosesc OpenRouter prin 
 
 ## Hazard demonstrativ
 
-Butonul temporar **Pornește hazardul** din bara de sus pornește o serie de incidente simulate pentru **Timp real**. Primul apare după 8–18 secunde, următoarele la intervale aleatorii de 40–90 de secunde. Seria se încheie cu ploaie și o avertizare de furtună, în aproximativ 15 minute. Incidentele modifică doar citirile senzorilor: numărătorile camerelor, stația meteo și termoviziunea dronei. Regulile de alertă le detectează din aceste citiri.
+Butonul temporar **Pornește hazardul** din bara de sus pornește o serie de incidente simulate pentru **Timp real**. Prima alertă apare în aproximativ 15 secunde, următoarele la intervale aleatorii de 25–45 de secunde. Seria se încheie cu ploaie și o avertizare de furtună și durează aproximativ 15 minute. Incidentele modifică doar citirile senzorilor: numărătorile camerelor, stația meteo și termoviziunea dronei. Regulile de alertă le detectează din aceste citiri.
 
 - **Public peste capacitate**, **Aglomerație la servire** și **Semnal video întrerupt**: alertele inițiale, acum declanșate de incidente.
 - **Golire bruscă a zonei**: publicul unei scene scade cu peste 30% în trei minute, cu toate camerele online.
 - **Posibil conflict în public**: un sector se golește cu peste 40% în mai puțin de 90 de secunde, iar totalul zonei rămâne stabil.
 - **Ploaie puternică**: peste 4 mm/h. Publicul se mută de la scene spre bar și ieșiri, iar barul poate depăși capacitatea.
 - **Punct fierbinte · termoviziune**: peste 60 °C (Ridicată) sau peste 85 °C (Critică), la grătare, la generator sau lângă ieșire.
+- **Posibilă persoană rănită · termoviziune**: drona vede o semnătură umană (≈35 °C) într-o zonă de vegetație departe de public, aproape de o alee, nemișcată de cel puțin 10 secunde. Este mereu prima alertă din serie. În **Camere** apare secțiunea **Detecție termică**, cu vederea termică a terenului și un zoom ×5 pe tufișuri. Același zoom apare în detaliile alertei.
 - **Avertizare meteo · cod portocaliu**: rafale puternice și evacuare. Alerta arată ce procent din public a plecat. Ieșirea se aglomerează în timpul evacuării.
 
 Fiecare alertă nouă apare ca notificare și în lista de sub clopoțel, iar zona ei pulsează pe harta live. Alerta se rezolvă singură după 30 de secunde de valori normale. Apasă din nou butonul pentru a opri incidentele rămase.

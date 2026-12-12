@@ -210,3 +210,7 @@ button.choice:hover,.zones button:hover{background:#fff0f8}
 }
 @media(max-width:370px){.observed .indicator{display:none}.observed .metric-label{white-space:normal}.cam-time{font-size:.68rem}}
 }
+.pin-label{z-index:3;pointer-events:none}
+.festival .map-label.pin-label span{color:var(--critical,#bb4137);font-weight:700;max-width:none}
+/* A tall drawer scrolls; its buttons and images keep their own height. */
+.dialog-body.stack>*{flex-shrink:0}

@@ -190,13 +190,29 @@ console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage
     export * from "./src/festival/hazards"
     export {demoIssues,trackIssues} from "./src/festival/alert-rules"
     export {snapshot} from "./src/festival/monitoring"
+    export {vegetationSpots} from "./src/festival/thermal-spots"
+    export {initial} from "./src/geo"
   `)
   const areas=['A','B','C','D','E','F'],calm=H.snapshot(600,areas)
+  // Person in the bushes: vegetation spots away from the crowds, close to a walkway.
+  const spots=H.vegetationSpots(H.initial)
+  assert.ok(spots.length>=3,'vegetation spots on the NIBIRU plan: '+spots.length)
+  assert.ok(spots.every(s=>s.distance>=60&&s.path<=80&&Number.isInteger(s.zone)&&s.near))
+  const person=H.makeHazard('person',1000,()=>0,{spots})
+  const personAt=at=>H.demoIssues(H.snapshot(at,areas,[person])).find(i=>i.key==='person-'+spots[0].id)
+  assert.equal(personAt(1005),undefined,'a warm signature must stay still before it raises an alert')
+  const found=personAt(1025)
+  assert.equal(found.level,'Critică')
+  assert.equal(found.thermal.spot.id,spots[0].id)
+  assert.match(found.desc,/investigheze/)
+  assert.equal(personAt(person.end+5),undefined,'the alert clears once the person is found')
+  assert.equal(H.hazardRun(7,0,{spots})[0].kind,'person','the person in the bushes opens the run')
+  assert.ok(!H.hazardRun(7,0).some(h=>h.kind==='person'),'no vegetation, no person hazard')
   assert.deepEqual(H.demoIssues(calm),[],'no alerts before the hazard starts')
   const keysAt=(hazards,at)=>H.demoIssues(H.snapshot(at,areas,hazards)).map(i=>i.key)
   const mid=r=>()=>r
-  const cases=[['surge','cap-1',150],['queue','queue-3',100],['signal','signal-0',60],['emptying','drop-0',100],
-    ['fight','fight-1',30],['rain','rain',200],['hotspot','hot-3',140],['storm','storm',60]]
+  const cases=[['surge','cap-1',60],['queue','queue-3',50],['signal','signal-0',40],['emptying','drop-0',20],
+    ['fight','fight-1',15],['rain','rain',60],['hotspot','hot-3',50],['storm','storm',30]]
   for(const [kind,key,after] of cases){
     // r=0 picks the first zone/spot/sector option; fights need a sector with two neighbours.
     const hazard={...H.makeHazard(kind,1000,mid(kind==='fight'?.4:0)),...(kind==='signal'?{camera:3}:{})}
@@ -216,6 +232,16 @@ console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage
   assert.deepEqual(run.map(h=>h.kind).sort(),['emptying','fight','hotspot','queue','rain','signal','storm','surge'])
   assert.deepEqual(run.slice(-2).map(h=>h.kind),['rain','storm'])
   assert.ok(run.every((h,i)=>h.start>500&&(!i||h.start>run[i-1].start)))
+  // Demo pacing: the first alert shows within 20 s of pressing the button, and no gap between new alerts exceeds 75 s.
+  for(let seed=1;seed<=25;seed++){
+    const hazards=H.hazardRun(seed*7919,1000,{spots}),store={},onsets=[]
+    for(let at=1000;at<=hazards.at(-1).start+60;at+=5){
+      for(const i of H.trackIssues(store,H.demoIssues(H.snapshot(at,areas,hazards)),at).open)if(!onsets.includes(i.onset))onsets.push(i.onset)
+    }
+    assert.ok(onsets.length&&onsets[0]-1000<=20,'seed '+seed+': first alert after '+(onsets[0]-1000)+' s')
+    const gaps=onsets.slice(1).map((t,i)=>t-onsets[i])
+    assert.ok(Math.max(...gaps)<=75,'seed '+seed+': '+Math.max(...gaps)+' s without a new alert')
+  }
   // Tracking: one id per occurrence, auto-resolved after the grace period.
   const store={},issue={key:'cap-1',title:'x',desc:'d.',level:'Critică'}
   const first=H.trackIssues(store,[issue],100)
@@ -888,7 +914,7 @@ try{
   export {accounts,allows} from "./src/festival/access"
   export {runActions,stateOf,allowedTools} from "./src/festival/actions"
  `)
- const monitor=A.snapshot(300,A.zoneNames(A.initial),[A.makeHazard('surge',120,()=>1)])
+ const monitor=A.snapshot(300,A.zoneNames(A.initial),[A.makeHazard('surge',250,()=>1)])
  const ctx=A.assistantContext({user:A.accounts[0],sections:[['acasa','Panou general']],page:'Panou general',
   event:{name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costinești',total:'150000',day1:'69000',day2:'82000',day3:'74000',open:'16:00',close:'05:00'},
   plan:A.initial,stages:A.stageNames(A.initial),shows:A.fromDemo(A.demoLineup),monitor,issues:A.demoIssues(monitor),status:{},

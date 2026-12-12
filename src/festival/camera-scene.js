@@ -114,6 +114,7 @@ function overviewCoordinates([[west,south],[east,north]]){
   return metres([(west+east)/2,(south+north)/2])
 }
 export const overviewPoint=(plan,feature)=>overviewCoordinates(bounds(plan.features))(center(feature))
+export const overviewAt=(plan,point)=>overviewCoordinates(bounds(plan.features))(point)
 
 // Fit the whole bounding box, including roofs, to a 16:9 virtual lens. Look
 // across the shorter dimension and aim slightly nearer to centre the trapezoid.

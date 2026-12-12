@@ -1,5 +1,5 @@
 import {Crew as Users,Wave as Activity,Camera as Video} from '../signs'
-import {CloudRain,CloudLightning,Flame,ShieldAlert,TrendingDown} from 'lucide-react'
+import {CloudRain,CloudLightning,Flame,ShieldAlert,TrendingDown,PersonStanding} from 'lucide-react'
 import {colors,fmt} from './ui'
 import {snapshot,clock} from './monitoring'
 
@@ -8,7 +8,7 @@ import {snapshot,clock} from './monitoring'
 const tone={'Critică':colors[4],'Ridicată':colors[2],'Tehnică':colors[3]}
 const pct=n=>(n>0?'+':'')+n+'%'
 const number=n=>String(n).replace('.',',')
-const DROP_WINDOW=180,FIGHT_WINDOW=90
+const DROP_WINDOW=180,FIGHT_WINDOW=90,STILL=10
 
 export function demoIssues(monitor){
   const {at,slots,hazards=[],conditions:c={},zones}=monitor
@@ -38,6 +38,16 @@ export function demoIssues(monitor){
     add('hot-'+h.zone,{title:'Punct fierbinte · termoviziune',level:h.temp>=85?'Critică':'Ridicată',icon:Flame,team:'Echipă tehnică',site:name(h.zone)||'Teren',zone:h.zone,
       desc:'Drona 01 vede în termoviziune ≈'+h.temp+' °C pe ≈'+h.area+' m², la '+h.place+'. '+
         (rise>0?'Temperatura a crescut cu '+rise+' °C în ultimul minut.':'Temperatura scade: focul pare sub control.')})
+  }
+  // A human-sized warm signature in vegetation that has not moved: someone may be lying there hurt.
+  for(const b of c.bodies||[]){
+    const still=at-b.since,s=b.spot
+    if(still<STILL)continue
+    add('person-'+s.id,{title:'Posibilă persoană rănită · termoviziune',level:'Critică',icon:PersonStanding,team:'Coordonare teren',
+      site:'Vegetație lângă '+s.near,zone:s.zone,thermal:{spot:s,angle:b.angle,temp:b.temp,since:b.since},
+      desc:'Drona 01 vede în termoviziune o semnătură umană (≈'+number(b.temp)+' °C, ≈'+number(b.area)+' m²) în vegetația de lângă '+s.near+
+        (s.path!=null?', la ≈'+s.path+' m de cea mai apropiată alee':'')+'. Nu s-a mișcat de '+still+' s și este departe de public. '+
+        'Poate fi o persoană căzută sau rănită. Trimiteți o echipă să investigheze.'})
   }
   for(const z of zones){
     const site=z.name,zone=z.index

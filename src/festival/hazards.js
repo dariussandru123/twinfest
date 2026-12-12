@@ -5,16 +5,18 @@
 
 export const hazardNames={
   surge:'Public peste capacitate',queue:'Coadă la bar',signal:'Cameră fără semnal',emptying:'Golire bruscă',
-  fight:'Conflict în public',rain:'Ploaie puternică',hotspot:'Punct fierbinte',storm:'Avertizare de furtună'
+  fight:'Conflict în public',rain:'Ploaie puternică',hotspot:'Punct fierbinte',storm:'Avertizare de furtună',
+  person:'Persoană în vegetație'
 }
 // Ramp in, hold, ramp out (seconds) of each effect.
-const shape={surge:[60,120,90],queue:[45,120,60],emptying:[40,120,90],fight:[15,75,60],
-  rainfall:[90,300,150],rainCrowd:[150,270,180],heat:[150,60,90],gust:[60,380,120],evacuation:[200,200,180]}
-const RAIN_LAG=30,EVACUATION_LAG=45,WARNING=445,SIGNAL=150
+// Ramps are short so each alert follows within seconds of its hazard during a demo.
+const shape={surge:[25,75,60],queue:[20,75,60],emptying:[8,60,60],fight:[6,45,45],
+  rainfall:[30,300,150],rainCrowd:[90,270,180],heat:[60,90,90],gust:[60,380,120],evacuation:[200,200,180]}
+const RAIN_LAG=15,EVACUATION_LAG=45,WARNING=445,SIGNAL=90,PERSON=180
 const span=([a,h,b],lag=0)=>lag+a+h+b
 const durations={surge:span(shape.surge),queue:span(shape.queue),signal:SIGNAL,emptying:span(shape.emptying),
-  fight:span(shape.fight),rain:span(shape.rainCrowd,RAIN_LAG),hotspot:span(shape.heat),storm:span(shape.evacuation,EVACUATION_LAG)}
-const spots=[{zone:3,place:'grătarele din zona de servire'},{zone:0,place:'generatorul din spatele scenei principale'},
+  fight:span(shape.fight),rain:span(shape.rainCrowd,RAIN_LAG),hotspot:span(shape.heat),storm:span(shape.evacuation,EVACUATION_LAG),person:PERSON}
+const fires=[{zone:3,place:'grătarele din zona de servire'},{zone:0,place:'generatorul din spatele scenei principale'},
   {zone:4,place:'containerele de gunoi de lângă ieșire'}]
 const SECTORS=[16,6,4,1,2,1]
 
@@ -32,7 +34,8 @@ export function envelope(dt,[a,h,b]){
 }
 const pick=(list,r)=>list[Math.floor(r()*list.length)]
 let serial=0
-export function makeHazard(kind,start,r=Math.random){
+// `spots` are vegetation places from ./thermal-spots, needed only by the person hazard.
+export function makeHazard(kind,start,r=Math.random,{spots=[]}={}){
   const base={id:kind+'-'+start+'-'+(serial++),kind,start,end:start+durations[kind]}
   switch(kind){
     case 'surge':return {...base,zone:1,peak:1.13+.07*r()}
@@ -41,33 +44,44 @@ export function makeHazard(kind,start,r=Math.random){
     case 'emptying':return {...base,zone:pick([0,2],r),peak:.42+.08*r()}
     case 'fight':{const zone=pick([0,1,2],r);return {...base,zone,sector:1+Math.floor(r()*(SECTORS[zone]-2))}}
     case 'rain':return {...base,peak:8+6*r()}
-    case 'hotspot':return {...base,...pick(spots,r),peak:95+15*r()}
+    case 'hotspot':return {...base,...pick(fires,r),peak:95+15*r()}
     case 'storm':return {...base,gust:75+5*Math.round(4*r())}
+    // Someone lying still in the bushes: a warm body where nobody should be.
+    case 'person':return spots.length?{...base,spot:pick(spots,r),angle:Math.round(r()*360),temp:34.6+.8*r()}:null
   }
   throw new Error('Hazard necunoscut: '+kind)
 }
 // One run: every hazard once, at random gaps, with rain and then the storm as the finale.
-export function hazardRun(seed,at){
-  const r=random(seed),order=['surge','queue','signal','emptying','fight','hotspot']
+// It opens with the person in the bushes when the plan has vegetation, otherwise with a hazard caught
+// within seconds, so the first alert follows the button press.
+export function hazardRun(seed,at,{spots=[]}={}){
+  const r=random(seed),order=['surge','queue','signal','emptying','fight','hotspot',...(spots.length?['person']:[])]
   for(let i=order.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-  let t=at+8+Math.round(r()*10)
-  const run=[]
-  for(const kind of [...order,'rain','storm']){
-    // Two hazards in the same zone at once would hide each other (an offline camera hides a fight).
-    let hazard
-    for(let tries=1;tries<=40;tries++){
-      hazard=makeHazard(kind,t,r)
-      if(!run.some(h=>zoneOf(h)!=null&&zoneOf(h)===zoneOf(hazard)&&h.end>hazard.start))break
-      if(tries%5===0)t+=30
+  const first=order.includes('person')?order.indexOf('person'):order.findIndex(kind=>kind==='emptying'||kind==='fight')
+  order.unshift(...order.splice(first,1))
+  let t=at+2+Math.round(r()*3)
+  const run=[],busy=h=>run.some(other=>zoneOf(other)!=null&&zoneOf(other)===zoneOf(h)&&other.end>h.start)
+  // Two hazards in the same zone at once would hide each other (an offline camera hides a fight),
+  // so take the next hazard that fits a free zone, and wait only when none does.
+  while(order.length){
+    let hazard=null
+    for(const [i,kind] of order.entries()){
+      for(let tries=0;tries<8&&!hazard;tries++){const h=makeHazard(kind,t,r,{spots});if(!busy(h))hazard=h}
+      if(hazard){order.splice(i,1);break}
     }
+    if(!hazard){t+=10;continue}
     run.push(hazard)
-    t+=kind==='rain'?150+Math.round(r()*60):40+Math.round(r()*50)
+    t+=25+Math.round(r()*20)
+  }
+  for(const kind of ['rain','storm']){
+    run.push(makeHazard(kind,t,r))
+    t+=55+Math.round(r()*15)
   }
   return run
 }
-// The zone whose cameras a hazard changes (the thermal hotspot changes none).
+// The zone whose cameras a hazard changes (thermal-only hazards change none).
 export function zoneOf(hazard){
-  if(hazard.kind==='hotspot')return null
+  if(hazard.kind==='hotspot'||hazard.kind==='person')return null
   if(hazard.zone!=null)return hazard.zone
   if(hazard.camera==null)return null
   let n=hazard.camera
@@ -112,7 +126,7 @@ export function lostSince(hazards,camera,t){
 export function conditions(hazards,t){
   const now=live(hazards,t)
   let rain=0,wind=12+3*Math.sin(t/97)+2*Math.sin(t/23),warning=null
-  const hotspots=[]
+  const hotspots=[],bodies=[]
   for(const h of now){
     const dt=t-h.start
     if(h.kind==='rain')rain+=h.peak*envelope(dt,shape.rainfall)
@@ -124,6 +138,8 @@ export function conditions(hazards,t){
       const e=envelope(dt,shape.heat)
       hotspots.push({id:h.id,zone:h.zone,place:h.place,temp:Math.round(32+(h.peak-32)*e),area:Math.round(1+8*e)})
     }
+    // The thermal tracker reports a human-sized warm signature and when it first saw it.
+    if(h.kind==='person')bodies.push({id:h.id,spot:h.spot,angle:h.angle,since:h.start,area:.7,temp:Math.round((h.temp+.3*Math.sin(dt/17))*10)/10})
   }
-  return {rain:Math.round(rain*10)/10,wind:Math.round(wind),warning,hotspots}
+  return {rain:Math.round(rain*10)/10,wind:Math.round(wind),warning,hotspots,bodies}
 }

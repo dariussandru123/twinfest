@@ -22,6 +22,8 @@ import {Dashboard,CameraDetail,Method} from './monitor'
 import {STEP,snapshot,clock,capacities} from './monitoring'
 import {demoIssues,trackIssues} from './alert-rules'
 import {hazardRun} from './hazards'
+import {vegetationSpots} from './thermal-spots'
+import {ThermalZoom} from './thermal-zoom'
 import {createStudio} from './frame-stream'
 import {cameraCache} from './camera-cache'
 import {photoSnapshot} from './photo-analysis'
@@ -57,7 +59,8 @@ function EventTools(){
  return <div className="event-tools">
   {/* Temporary demo control: starts a run of simulated hazards for live monitoring. */}
   {hazard&&<button className={'hazard-button'+(hazard.on?' on':'')} onClick={hazard.toggle} title={hazard.on?'Oprește incidentele simulate':'Pornește incidentele simulate pentru monitorizarea live'}>
-   <Siren size={17} aria-hidden="true"/><span>{hazard.on?'Oprește hazardul · '+hazard.running+' activ'+(hazard.running===1?'':'e')+', '+hazard.pending+' urmează':'Pornește hazardul'}</span>
+   <Siren size={17} aria-hidden="true"/><span>{hazard.on?'Oprește hazardul':'Pornește hazardul'}</span>
+   {hazard.on&&<b className="hazard-count" aria-label={hazard.running+' activ'+(hazard.running===1?'':'e')+', '+hazard.pending+' urmează'}>{hazard.running+hazard.pending}</b>}
   </button>}
   <button className="ask-twin" onClick={()=>open('chat')} aria-label="Asistent AI" title="Asistent AI">
    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -225,12 +228,12 @@ export function App({initialPage}={}){
    return ()=>clearInterval(interval)
  },[start,inMap,userId])
  // Demo hazards (temporary button in the top bar): they change the sensor readings, the alert rules catch them.
- const [hazards,setHazards]=useState([])
+ const [hazards,setHazards]=useState([]),[pin,setPin]=useState(null)
  const monitor=React.useMemo(()=>snapshot(elapsed,slots,hazards),[elapsed,slots,hazards])
  const hazard={running:hazards.filter(h=>h.start<=elapsed&&h.end>elapsed).length,pending:hazards.filter(h=>h.start>elapsed).length}
  hazard.on=hazard.running+hazard.pending>0
  // Stopping removes the running and pending hazards; their alerts resolve once the readings settle.
- hazard.toggle=()=>setHazards(list=>list.some(h=>h.end>elapsed)?list.filter(h=>h.end<=elapsed):[...list,...hazardRun(Date.now(),elapsed)])
+ hazard.toggle=()=>setHazards(list=>list.some(h=>h.end>elapsed)?list.filter(h=>h.end<=elapsed):[...list,...hazardRun(Date.now(),elapsed,{spots:vegetationSpots(plan)})])
  const studio=React.useMemo(()=>createStudio({plan,slots,start,cache:cameraCache}),[plan,slots,start,userId])
  // Only completed analyses change the layer. The player cursor and the
  // paused simulation clock in the GIS editor must never extend its lifetime.
@@ -285,8 +288,10 @@ export function App({initialPage}={}){
    if(id==='scenarii')history.replaceState(null,'','#simulare')
    setPage(current(id));close();setMobile(false);window.scrollTo(0,0)
  }
- function go(id,z=-1,preview=false){
+ // `pin` marks an exact place on the live map (a person found by the thermal camera); any other navigation clears it.
+ function go(id,z=-1,preview=false,pin=null){
    if(!can(id))return
+   setPin(pin)
    if(id==='simulare'&&page!==id&&!preview){
      setSimDay(0)
      setSimMinute(null)
@@ -317,7 +322,7 @@ export function App({initialPage}={}){
    login(id)
  }
  const sections=pages.filter(([id])=>can(id)).map(([id,text])=>[id,text])
- const ui={user,can,sections,page:title,applyPlan,logout,switchProfile,monitor,hazard,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
+ const ui={user,can,sections,page:title,applyPlan,logout,switchProfile,monitor,hazard,pin,setPin,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
    mode,compare,compareOpen,setCompareOpen,simDay,setSimDay,simMinute,setSimMinute,simulate,trains,setTrains,forecasts,setForecasts,slots,captures,photoData}
  const mapActive=inMap&&!modal&&!mobile
  const liveMinute=now+Math.floor(monitor.at/60)
@@ -404,8 +409,8 @@ function Detail({id}){
  function update(state){setStatus({...status,[id]:{state,team:teams[team]}});close();notify('Alertă actualizată în demo')}
  return <><div className="between"><Tag c={a.color}>{status[id]?.state||a.level}</Tag><p>17 iul. · {a.when}</p></div>
  <h2>{a.title}</h2><strong className="row"><MapPin size={16}/>{a.site}</strong><p>{a.desc}</p>
- <ZonePicture zone={a.zone}/>
- <Button icon={Map} onClick={()=>go('live',a.zone)}>Localizează pe hartă</Button>
+ {a.thermal?<ThermalZoom {...a.thermal}/>:<ZonePicture zone={a.zone}/>}
+ <Button icon={Map} onClick={()=>a.thermal?go('live',-1,false,{point:a.thermal.spot.point,label:'Posibilă persoană rănită',place:a.site}):go('live',a.zone)}>Localizează pe hartă</Button>
  {can('editAlerts')?<><label>Responsabil</label><Select label="Echipă" options={teams} value={team} onChange={v=>setTeam(+v)}/>
  <Button variant="primary" onClick={()=>update('În lucru')}>Atribuie echipei</Button>
  <Button icon={Check} onClick={()=>update('Rezolvată')}>Marchează ca rezolvată</Button></>:<p>Responsabil · {status[id]?.team||a.team}</p>}</>

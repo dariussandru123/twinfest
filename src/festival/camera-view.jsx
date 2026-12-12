@@ -10,6 +10,8 @@ import {drawOverview} from './drone-preview'
 import {dronePhotoPath,matchesDronePhoto,usesDronePhoto} from './drone-reference'
 import {densityColors,densityLabels} from '../photo-layer'
 import {DayCamera} from './day-camera'
+import {ThermalDetections} from './thermal-zoom'
+import {overviewAt} from './camera-scene'
 
 const labelMode=m=>m==='thermal'?'Termoviziune':'Color'
 const minutes=frameInterval/60
@@ -60,8 +62,9 @@ function AerialPreview({mode,scene}){
  const canvas=useRef(null)
  const {slots,hazards,drone:{t}}=monitor
  useEffect(()=>{
-  const {zones}=snapshot(t,slots,hazards)
-  drawOverview(canvas.current,plan,scene,zones,mode,t)
+  const {zones,conditions}=snapshot(t,slots,hazards)
+  const heat=conditions.bodies.map(b=>({position:overviewAt(plan,b.spot.point)}))
+  drawOverview(canvas.current,plan,scene,zones,mode,t,heat)
  },[plan,scene,slots,hazards,t,mode])
  return <canvas className="generated-frame" width="1280" height="720" ref={canvas}
    role="img" aria-label={overviewName+' · '+labelMode(mode)+' · simulare GIS'}/>
@@ -125,6 +128,7 @@ export function Cameras(){
    <p className="row"><Broadcast size={16}/>Demo · {clock(monitor.at)}</p>
   </div>
   <ActiveSimulations/>
+  {tab!==3&&<ThermalDetections/>}
   {tab!==3&&<DronePanel {...{mode,choose,view}}/>}
   {filtered.length>0&&<div className="cam-grid">{filtered.map(z=><Latest z={z} key={z.index} card/>)}</div>}
   {tab!==2&&!filtered.length&&<Panel><p>{zones.length?'Nicio zonă pentru acest filtru.':'Nu există camere fixe pe acest plan.'}</p>{!zones.length&&can('teren')&&<Button onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</Panel>}

@@ -1,5 +1,5 @@
 import {Stage as Music2,Gate as LogIn,Drinks as GlassWater,Drone} from '../signs'
-import React,{useState,useMemo} from 'react'
+import React,{useState,useMemo,useEffect} from 'react'
 import {Plus,Minus,Maximize,Footprints} from 'lucide-react'
 import {clock,snapshot} from './monitoring'
 import {ZonePicture} from './camera-view'
@@ -25,9 +25,12 @@ function PhotoPoints({points,project}){
  })}</g>
 }
 function Terrain({values,polygons,mode,photos,project}){
- const {zone,setZone,plan,active}=useUI(),[zoom,change]=useState(1)
- const alarms=new Set(active.filter(a=>Number.isInteger(a.zone)).map(a=>a.zone))
- const selected=values.find(f=>f.index===zone),cx=selected?.x??366,cy=selected?.y??264
+ const {zone,setZone,plan,active,pin,setPin}=useUI(),[zoom,change]=useState(pin?2.2:1)
+ const alarms=new Set(active.filter(a=>Number.isInteger(a.zone)&&!a.thermal).map(a=>a.zone))
+ // A pinned place (the person in the bushes) is shown zoomed in until a zone is chosen or the view is reset.
+ const spot=pin&&project(pin.point)
+ useEffect(()=>{if(pin)change(2.2)},[pin])
+ const selected=values.find(f=>f.index===zone),cx=selected?.x??spot?.[0]??366,cy=selected?.y??spot?.[1]??264
  const [w,h]=[740/zoom,530/zoom],left=Math.min(740-w,Math.max(0,cx-w/2)),top=Math.min(530-h,Math.max(0,cy-h/2))
  return <div className="terrain">
  <div className="svg-map"><svg viewBox={[left,top,w,h].join(' ')} className="land" preserveAspectRatio="none" aria-label={'Plan '+plan.name}>
@@ -39,19 +42,21 @@ function Terrain({values,polygons,mode,photos,project}){
  {mode===0&&values.map(({x,y,v},i)=>v!==null&&<circle cx={x} cy={y} r={Math.max(28,(i<3?1.12:.72)*v)} key={i} fill={'url(#heat'+i+')'}/>)}
  {mode===1?photos&&<PhotoPoints points={photos.points} project={project}/>:values.map(({x,y,v,index:i})=><g key={i} transform={'translate('+x+' '+y+')'}><circle r={zone===i?18:10} fill={shade(v)} opacity=".22"/><circle r={zone===i?7:4} fill={shade(v)} stroke="#fff" strokeWidth="1.6"/></g>)}
  {values.filter(v=>alarms.has(v.index)).map(({x,y,index:i})=><circle key={'alarm'+i} className="alarm-ring" cx={x} cy={y} r="22"/>)}
+ {spot&&<g aria-label={pin.label}><circle className="alarm-ring" cx={spot[0]} cy={spot[1]} r="14"/><circle cx={spot[0]} cy={spot[1]} r="5" fill="#ff4b3e" stroke="#fff" strokeWidth="1.6"/></g>}
  </svg>
  {values.map(({name,x,y,v,I,index:i},pos)=>{
  const below=values.some((other,j)=>j!==pos&&(other.y<y||(other.y===y&&j<pos))&&Math.abs(other.x-x)*zoom<165&&(y-other.y)*zoom<70)
- return <button key={i} title={name} onClick={()=>setZone(zone===i?-1:i)} className={'map-label'+(below?' below':'')+(i===zone?' focus':'')} style={{left:(x-left)/w*100+'%',top:(y-top)/h*100+'%','--tone':mode===1?'currentColor':shade(v)}}><I size={13}/><span>{name}</span>{mode===0&&<b>{v==null?'Fără semnal':v+'%'}</b>}</button>
+ return <button key={i} title={name} onClick={()=>{setPin(null);setZone(zone===i?-1:i)}} className={'map-label'+(below?' below':'')+(i===zone?' focus':'')} style={{left:(x-left)/w*100+'%',top:(y-top)/h*100+'%','--tone':mode===1?'currentColor':shade(v)}}><I size={13}/><span>{name}</span>{mode===0&&<b>{v==null?'Fără semnal':v+'%'}</b>}</button>
  })}
+ {spot&&<span className="map-label focus pin-label" style={{left:(spot[0]-left)/w*100+'%',top:(spot[1]-top)/h*100+'%','--tone':colors[4]}}><span>{pin.label}</span></span>}
  </div>
- <div className="zoom"><IconButton label="Apropie" icon={Plus} onClick={()=>change(Math.min(2.5,zoom+.3))}/><IconButton label="Depărtează" icon={Minus} onClick={()=>change(Math.max(1,zoom-.3))}/><IconButton label="Încadrează" icon={Maximize} onClick={()=>{change(1);setZone(-1)}}/></div>
+ <div className="zoom"><IconButton label="Apropie" icon={Plus} onClick={()=>change(Math.min(2.5,zoom+.3))}/><IconButton label="Depărtează" icon={Minus} onClick={()=>change(Math.max(1,zoom-.3))}/><IconButton label="Încadrează" icon={Maximize} onClick={()=>{change(1);setZone(-1);setPin(null)}}/></div>
  <div className="map-key">{mode===1?densityLabels.map((label,i)=><span key={label}><i style={{background:densityColors[i]}}/>{label}</span>):
    mode===0&&values.length?['< 60%','60–79%','80–99%','≥ 100%'].map((l,i)=><span key={l}><i style={{background:colors[[1,0,2,4][i]]}}/>{l}</span>):plan.name}</div>
  </div>
 }
 export function Live(){
- const {go,open,active,zone,event,plan,monitor,captures,photoData}=useUI()
+ const {go,open,active,zone,event,plan,monitor,captures,photoData,pin}=useUI()
  const [offset,pick]=useState(0),[chosen,choose]=useState(null)
  const {polygons,markers,project}=useMemo(()=>projectPlan(plan),[plan])
  const seconds=[0,300,900][offset]
@@ -65,7 +70,7 @@ export function Live(){
  const weather=warning?'Avertizare furtună · vânt '+wind+' km/h':rain>=1?'Ploaie '+String(rain).replace('.',',')+' mm/h':wind>=40?'Vânt '+wind+' km/h':null
  const label=mode===1
    ? photos?'Densitate simulată · '+fmt(photos.points.length)+(photos.points.length===1?' punct':' puncte')+' · ultimul cadru la '+clock(photos.at):'Nicio imagine validată pentru acest interval.'
-   : selected?selected.name+' · '+(selected.n===null?'Fără semnal':'≈ '+fmt(selected.n)+' persoane'):'Selectează o zonă de pe hartă'
+   : selected?selected.name+' · '+(selected.n===null?'Fără semnal':'≈ '+fmt(selected.n)+' persoane'):pin?pin.label+' · '+pin.place:'Selectează o zonă de pe hartă'
  return <>
   <Head title={<span className="row"><i className="online"/>Dispecerat {event.name}</span>} sub={'Estimare simulată · '+obs.covered.length+' din '+obs.zones.length+' zone acoperite'}>
    {weather&&<Tag c={colors[monitor.conditions.warning?4:2]}>{weather}</Tag>}
