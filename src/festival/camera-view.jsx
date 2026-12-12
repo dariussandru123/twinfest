@@ -10,6 +10,8 @@ import {drawOverview} from './drone-preview'
 import {dronePhotoPath,matchesDronePhoto,usesDronePhoto} from './drone-reference'
 import {densityColors,densityLabels} from '../photo-layer'
 import {DayCamera} from './day-camera'
+import {ThermalDetections} from './thermal-zoom'
+import {overviewAt} from './camera-scene'
 
 const labelMode=m=>m==='thermal'?'Termoviziune':'Color'
 const minutes=frameInterval/60
@@ -58,11 +60,12 @@ export function ZonePicture({zone}){
 function AerialPreview({mode,scene}){
  const {plan,monitor}=useUI()
  const canvas=useRef(null)
- const {slots,drone:{t}}=monitor
+ const {slots,hazards,drone:{t}}=monitor
  useEffect(()=>{
-  const {zones}=snapshot(t,slots)
-  drawOverview(canvas.current,plan,scene,zones,mode,t)
- },[plan,scene,slots,t,mode])
+  const {zones,conditions}=snapshot(t,slots,hazards)
+  const heat=conditions.bodies.map(b=>({position:overviewAt(plan,b.spot.point)}))
+  drawOverview(canvas.current,plan,scene,zones,mode,t,heat)
+ },[plan,scene,slots,hazards,t,mode])
  return <canvas className="generated-frame" width="1280" height="720" ref={canvas}
    role="img" aria-label={overviewName+' · '+labelMode(mode)+' · simulare GIS'}/>
 }
@@ -125,6 +128,7 @@ export function Cameras(){
    <p className="row"><Broadcast size={16}/>Demo · {clock(monitor.at)}</p>
   </div>
   <ActiveSimulations/>
+  {tab!==3&&<ThermalDetections/>}
   {tab!==3&&<DronePanel {...{mode,choose,view}}/>}
   {filtered.length>0&&<div className="cam-grid">{filtered.map(z=><Latest z={z} key={z.index} card/>)}</div>}
   {tab!==2&&!filtered.length&&<Panel><p>{zones.length?'Nicio zonă pentru acest filtru.':'Nu există camere fixe pe acest plan.'}</p>{!zones.length&&can('teren')&&<Button onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</Panel>}
@@ -288,7 +292,7 @@ export function CameraDetail({zone,id,mode:initialMode}){
  // Keep the viewer's simulated headcounts on the displayed frame's clock,
  // even during pause, replay or after restoring an older sequence.
  const at=frame?.at??(device?.drone?device.t:null)
- const replay=useMemo(()=>at==null?null:snapshot(at,monitor.slots),[at,monitor.slots])
+ const replay=useMemo(()=>at==null?null:snapshot(at,monitor.slots,monitor.hazards),[at,monitor.slots,monitor.hazards])
  const source=replay?.sources.find(s=>s.id===current)??device
  const sample=replay||monitor
  const z=sample.zones.find(z=>z.index===source?.zone)

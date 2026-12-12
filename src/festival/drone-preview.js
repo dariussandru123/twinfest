@@ -3,14 +3,14 @@ import {drawDronePreview} from './drone-render'
 import {anchors} from './plan'
 
 // Preview the sensor guide locally. Labels are added only in the UI.
-export function drawOverview(canvas,plan,scene,zones,mode,at){
+export function drawOverview(canvas,plan,scene,zones,mode,at,heat=[]){
  const ctx=canvas.getContext('2d')
  if(!ctx)return
  const {width:w,height:h}=canvas
  const project=cameraProjection(scene.camera,w,h)
  const targets=anchors(plan)
  const areas=zones.map(z=>({people:z.n,position:overviewPoint(plan,targets[z.index])}))
- drawDronePreview(canvas,{scene,areas,mode,at})
+ drawDronePreview(canvas,{scene,areas,mode,at,heat})
  // Label the three stage anchors on the local view only.
  const labels=targets.slice(0,3).flatMap((f,i)=>{
   const name=zones.find(z=>z.index===i)?.name

@@ -36,7 +36,7 @@ function bounds(line){
  return {x:(l+r)/2,y:(t+b)/2,r:Math.hypot(r-l,b-t)/2}
 }
 
-function paintSite(canvas,{scene,mode,areas=[],at}){
+function paintSite(canvas,{scene,mode,areas=[],at,heat=[]}){
  const ctx=canvas.getContext('2d'),project=cameraProjection(scene.camera,W,H)
  const ir=mode==='thermal',hour=((81000+at)%86400)/3600,day=hour>=6&&hour<20
  const color=(night,heat,sun)=>ir?heat:day?sun:night
@@ -114,6 +114,8 @@ function paintSite(canvas,{scene,mode,areas=[],at}){
   glow(s.x,s.y,Math.max(8,s.r*1.6),s.hue+'de')
  }
  ctx.globalCompositeOperation='source-over'
+ // Warm signatures the thermal tracker reports (a person in the bushes) show as bright points.
+ if(ir)for(const {position,size=1} of heat){const [x,y]=project(position);glow(x,y,Math.max(3,size*scale*2.2),'#ffffffee')}
  for(const s of other){
   if(s.path){
    edge(s.d,s.kind==='exit'?color('#ffdf97','#bcbcbc','#ad7844'):color('#695846','#585858','#a9a392'),

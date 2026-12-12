@@ -149,3 +149,15 @@
   .studio-settings .btn{min-height:40px}
  }
 }
+
+/* Thermal zoom on a warm signature found by the drone (demo hazard). */
+.thermal-zoom{margin:0;display:grid;gap:10px}
+.thermal-frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.thermal-frame{position:relative;border-radius:10px;overflow:hidden;background:#111;line-height:0}
+.thermal-frame canvas{width:100%;height:auto;display:block}
+.thermal-frame span{position:absolute;line-height:1.3;font-size:12px;font-weight:600;color:#fff;background:#000000a8;padding:3px 7px;border-radius:5px}
+.thermal-tag{top:8px;left:8px}
+.thermal-time{top:8px;right:8px;font-variant-numeric:tabular-nums}
+.thermal-reading{bottom:8px;left:8px;color:#ffd23f!important}
+.thermal-zoom figcaption{font-size:13px;color:var(--light,#6b6870)}
+.hazard-button .hazard-count{min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#fff;color:var(--critical,#bb4137);font-size:11px;line-height:19px;text-align:center}

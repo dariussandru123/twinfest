@@ -45,12 +45,21 @@
  .ask-twin{height:34px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:8px;gap:9px;letter-spacing:-.02em;font-weight:600;margin-right:5px}
  .ask-twin svg{color:var(--accent);width:18px}
  .event-tools .notice-button{height:34px;width:34px}
+ /* Temporary demo control for simulated hazards. */
+ .hazard-button{display:flex;align-items:center;gap:7px;height:34px;padding:0 11px;border:1px solid var(--critical,#bb4137);border-radius:8px;color:var(--critical,#bb4137);font-weight:600;letter-spacing:-.02em;margin-right:5px;white-space:nowrap}
+ .hazard-button:hover{background:#bb41371a}
+ .hazard-button.on{background:var(--critical,#bb4137);color:#fff}
+ .hazard-button.on svg{animation:hazard-pulse 1s ease-in-out infinite alternate}
+ @keyframes hazard-pulse{to{opacity:.35}}
+ .notice-button .notice-count{position:absolute;top:0;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--critical,#bb4137);color:#fff;font-size:11px;line-height:17px;font-weight:700;text-align:center}
  .theme-switch:focus-visible,.event-tools button:focus-visible{outline-offset:1px}
  @container(max-width:740px){
   .event-tools{padding-left:8px;gap:2px}
   .ask-twin{padding:0 7px;margin:0;border:0}
   .ask-twin svg{width:21px}
   .ask-twin span{display:none}
+  .hazard-button span{display:none}
+  .hazard-button{padding:0 8px}
  }
  @container(max-width:430px){
   .event-line .session-time{display:none}
