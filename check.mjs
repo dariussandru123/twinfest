@@ -466,11 +466,11 @@ console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage
  assert.match(unstarted,/10 cadre · aprox. 3 h/)
  assert.match(unstarted,/la 20 de minute/)
  const paused=renderFeed(pole,'thermal')
- assert.match(paused,/Estimări simulate · 01:10:00/)
- assert.match(paused,/Cadrul 9 · 01:10:00/)
- assert.match(paused,/10 cadre · 30 s în buclă/)
+ assert.match(paused,/Estimări simulate · 22:38:22/)
+ assert.doesNotMatch(paused,/Cadrul 9|Cadru afișat|type="range"|>Pauză<|>Redă</)
+ assert.match(paused,/10 cadre generate/)
  assert.match(paused,/Interval de generare · 20 min/)
- assert.match(paused,/Redarea nu consumă credit/)
+ assert.match(paused,/Vizualizarea nu consumă credit/)
  assert.doesNotMatch(paused,/>Termoviziune<|Generează seria/)
  studio.play(key)
  advance(replayMs)
@@ -521,8 +521,8 @@ console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage
  assert.equal((thermal.match(/<option[^>]*value="Dronă 01"/g)||[]).length,1)
  assert.doesNotMatch(thermal.replace(/<select.*?<\/select>/gs,''),/\bsector\b|Total zonă/i)
  assert.doesNotMatch(thermal,/Dronă 02|NaN|undefined/)
- assert.match(thermal,/15 cadre · 45 s în buclă/)
- assert.match(thermal,/Pauză/)
+ assert.match(thermal,/15 cadre generate/)
+ assert.doesNotMatch(thermal,/Pauză|Cadru afișat|type="range"|>Redă</)
  for(let i=0;i<15;i++)advance(replayMs)
  assert.equal(studio.getSnapshot()[frameKey(drone,'thermal')].index,0)
  studio.pause(frameKey(drone,'thermal'))
@@ -676,6 +676,8 @@ const renderPage=initialPage=>require('react-dom/server').renderToStaticMarkup(
   require('react').createElement(Festival,{initialPage}))
 const login=renderPage()
 assert.match(login,/Alege un profil/)
+assert.match(login.replace(/<[^>]*>/g,''),/FestivalTwin/)
+assert.doesNotMatch(login,/NIBIRU/i)
 assert.equal((login.match(/name="account"/g)||[]).length,4)
 assert.doesNotMatch(renderPage('teren'),/Asistent GIS/)
 const demoAs=id=>{global.sessionStorage={getItem:key=>key==='festival-twin:demo-user'?id:null}}
@@ -689,7 +691,9 @@ assert.doesNotMatch(renderPage('live'),/aria-controls="nav-simulare"/)
 assert.doesNotMatch(renderPage('program'),/Adaugă artist|Importă programul/)
 assert.doesNotMatch(renderPage('camere'),/Adaugă cameră/)
 assert.doesNotMatch(renderPage('camere'),/Simulează cadre AI/)
-assert.match(renderPage('teren'),/Evoluția publicului/)
+assert.match(renderPage('teren'),/Configurația festivalului/)
+assert.doesNotMatch(renderPage('acasa'),/Confirmă configurația|Editează datele festivalului/)
+assert.match(renderPage('acasa'),/Monitorizare live/)
 demoAs('luca')
 const oldComparison=renderPage('scenarii')
 assert.match(oldComparison,/href="#simulare" aria-current="page"/)
@@ -709,12 +713,73 @@ assert.match(cameraPage,/Un cadru la 20 min/)
 assert.equal((cameraPage.match(/Dronă 01/g)||[]).length,1)
 assert.ok(cameraPage.includes('src="media/nibirudroneimg.png"'))
 assert.match(cameraPage,/Fotografie etalon · Color/)
-assert.match(cameraPage,/40 cadre salvate · Redare fără costuri/)
+assert.match(cameraPage,/40 cadre salvate/)
 assert.match(cameraPage,/aria-label="Modul dronei"/)
 assert.match(cameraPage,/<button[^>]*aria-pressed="false"[^>]*>Termoviziune<\/button>/)
 assert.match(cameraPage,/media\/day-1\/16-00.webp/)
-assert.match(cameraPage,/Redă ziua 1/)
-assert.match(cameraPage,/Simulare GIS la 16:00/)
+for(const screen of [renderPage('live'),cameraPage]){
+ assert.match(screen,/aria-label="Starea transmisiunii"/)
+ assert.match(screen,/Simulat · 120×/)
+ assert.match(screen,/Cadru 16:00/)
+ assert.doesNotMatch(screen,/Redă ziua 1|Simulare GIS la|Acum 5 min|Acum 15 min|type="range"|Cadrul anterior|Cadrul următor|>Pauză<|NaN|undefined/)
+}
+{
+ const api=bundle(`
+   export * from './src/festival/live-feed'
+   export {forecast} from './src/festival/forecast'
+   export {loadTrains} from './src/festival/trains.js'
+   export {initialWeather} from './src/festival/conditions'
+   export {clock} from './src/festival/monitoring'
+   export {demoIssues} from './src/festival/ui'
+ `)
+ const slots=['Scena A','Scena B','Scena C','Bar','Acces','Alee']
+ const result=api.forecast({event:{open:'16:00',close:'05:00',day1:'69000'},slots,day:0,trains:api.loadTrains(),weather:api.initialWeather()[0],shows:[{id:'live',name:'Concert',day:0,s:0,start:1200,end:1290,score:4}]})
+ const model=api.liveModel(result)
+ const at=minute=>api.liveSnapshot(model,slots,minute)
+ assert.equal(api.liveTime(result,1000,11000),980)
+ assert.equal(api.liveTime(result,1000,9000000),1740)
+ assert.equal(api.clock(at(1500).at),'01:00:00')
+ assert.equal(api.clock(at(1500).drone.t),'01:00:00')
+ assert.equal(at(1201).live.shows[0].name,'Concert')
+ assert.equal(at(1290).live.shows.length,0)
+ assert.equal(at(988).online,31) // last valid reading is only 5 seconds old
+ assert.equal(at(989).online,30)
+ assert.equal(at(994).online,31)
+ assert.equal(api.demoIssues(at(989)).some(a=>a.level==='Tehnică'),true)
+ assert.equal(api.demoIssues(at(994)).some(a=>a.level==='Tehnică'),false)
+ assert.ok(at(1208).live.barrier)
+ assert.equal(api.demoIssues(at(1210)).some(a=>a.zone===7),true)
+ assert.equal(api.demoIssues(at(1211)).some(a=>a.zone===7),false)
+ assert.equal(at(1740).live.ended,true)
+ const incident=api.liveSnapshot(model,slots,1740,{elapsed:30,events:[{kind:'signal',camera:0,start:5,end:95}]})
+ assert.equal(incident.live.rate,1)
+ assert.equal(incident.live.ended,false)
+ assert.equal(incident.online,30)
+ assert.equal(incident.live.minute,1350)
+ assert.equal(api.clock(incident.at),'22:30:30')
+ assert.equal(at(1740).live.ended,true,'the incident does not rewind the broadcast')
+ const closingModel=api.liveModel(result,{countFrame:f=>({...f,zones:f.zones.map(z=>({...z,n:z.index===4&&f.minute<result.close?36:0}))})})
+ const finalReading=api.liveSnapshot(closingModel,slots,result.close)
+ assert.equal(finalReading.total,0)
+ assert.ok(finalReading.covered.every(z=>z.n===0&&z.sources.every(s=>s.estimate===0)))
+ assert.equal(at(1900).live.minute,1740)
+ const split=api.liveModel(result,{countFrame:f=>f,tracks:[
+  {n:12,enter:960.4,exit:962,children:[1,2]},
+  {n:5,parent:0,enter:962,exit:964},
+  {n:7,parent:0,enter:962,exit:970}
+ ]})
+ assert.equal(split.read(964).entering,12)
+ assert.equal(split.read(964).leaving,5)
+ assert.equal(split.read(970).entering,0)
+ assert.equal(split.read(970).leaving,7)
+ for(const dir of ['day-1','day-1-thermal']){
+  const {frames}=JSON.parse(fs.readFileSync('public/media/'+dir+'/manifest.json','utf8'))
+  assert.equal(api.latestCapture(frames,959),null)
+  assert.equal(api.latestCapture(frames.slice(2),980),null)
+  for(let m=960;m<=1740;m++)assert.equal(api.latestCapture(frames,m).minute,960+Math.floor((m-960)/20)*20)
+ }
+ console.log('OK: shared forward-only clock, RGB and thermal captures, midnight, signal recovery, rail and closing')
+}
 assert.doesNotMatch(cameraPage,/Confirm generarea cu plată/)
 assert.doesNotMatch(cameraPage,/Încarcă fotografia etalon/)
 assert.doesNotMatch(cameraPage,/Dronă 02/)
@@ -733,7 +798,64 @@ try{
   assert.match(renderPage('teren'),/data-theme="dark"/)
 }finally{delete global.localStorage}
 assert.match(landing,/href="#acasa" aria-current="page"/)
-assert.ok(landing.includes('Evoluția publicului')&&!landing.includes('Asistent GIS'))
+assert.match(landing,/Configurația festivalului/)
+assert.match(landing,/De confirmat/)
+assert.match(landing,/Confirmă configurația/)
+assert.match(landing,/Editează datele festivalului/)
+assert.match(landing,/150\.000 unici/)
+assert.match(landing,/45 de concerte · 4 momente speciale/)
+assert.match(landing,/15 treceri de tren/)
+assert.match(landing,/30 de camere fixe · 1 dronă/)
+assert.match(landing,/Capete de afiș.*David Guetta.*Martin Garrix.*Alan Walker/s)
+assert.equal((landing.match(/class="stage-poster"/g)||[]).length,3)
+assert.doesNotMatch(landing,/Evoluția publicului|Asistent GIS|Acum pe scenă|Ocuparea scenelor/)
+assert.match(renderPage('raport'),/Evoluția publicului/)
+{
+ const review=bundle(`
+  export * from './src/festival/configuration'
+  export {dailyHeadliners,fromDemo,withProfile} from './src/festival/lineup'
+  export {demoLineup} from './src/festival/ui'
+  export {accounts} from './src/festival/access'
+  export {loadTrains} from './src/festival/trains.js'
+  export {loadLanes} from './src/festival/lanes'
+  export {twinGeometry} from './src/festival/twin-geometry'
+  export {initialWeather} from './src/festival/conditions'
+ `)
+ const {event,details}=review.readConfiguration(initial.name)
+ const shows=review.fromDemo(review.demoLineup)
+ const data={event,details,shows,terrain:review.fingerprint(initial.features),members:review.accounts,
+   trains:review.loadTrains(),forecasts:review.initialWeather(),lanes:review.loadLanes(initial,review.twinGeometry(initial))}
+ const snapshot=review.reviewSnapshot(data)
+ const modified=changes=>review.reviewSnapshot({...data,...changes})
+ const enriched=review.withProfile(shows[0],{found:true,popularity:99,name:shows[0].name})
+ const updated=[enriched,...shows.slice(1)]
+ assert.equal(review.dailyHeadliners(updated)[0].name,enriched.name)
+ assert.deepEqual(review.dailyHeadliners([{...enriched,kind:'event'},{...shows[0],s:null}]),[])
+ assert.deepEqual(modified({shows:updated}),snapshot)
+ assert.notEqual(modified({shows:shows.slice(1)}).program,snapshot.program)
+ assert.notEqual(modified({terrain:review.fingerprint(movedStage.next.features)}).terrain,snapshot.terrain)
+ assert.notEqual(modified({trains:[]}).access,snapshot.access)
+ assert.notEqual(modified({lanes:[]}).access,snapshot.access)
+ assert.notEqual(modified({forecasts:[]}).weather,snapshot.weather)
+ assert.notEqual(modified({members:[]}).team,snapshot.team)
+ const values=new Map([['festival-twin:demo-user','mara']])
+ global.sessionStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
+ try{
+   review.saveConfiguration(initial.name,event,details,snapshot)
+   const confirmed=renderPage('acasa')
+   assert.match(confirmed,/Confirmată/)
+   assert.match(confirmed,/Deschide simularea/)
+   assert.doesNotMatch(confirmed,/Confirmă configurația/)
+   review.saveConfiguration(initial.name,{...event,total:'159000'},details,snapshot)
+   const changed=renderPage('acasa')
+   assert.match(changed,/159\.000 unici/)
+   assert.match(changed,/Modificări neconfirmate/)
+   assert.match(changed,/Participanți estimați<em>Modificat/)
+   assert.match(changed,/Confirmă configurația/)
+   assert.equal(review.readConfiguration('Other venue').confirmed,null)
+ }finally{demoAs('mara')}
+ console.log('OK: configuration review, session restore, changed sections and daily headliners')
+}
 assert.ok(renderPage('teren').includes('Asistent GIS'))
 assert.ok(renderPage('configurare').includes('Secțiunea de configurat'))
 assert.doesNotMatch(renderPage('configurare'),/>0[1-8](?:<| · )/)
@@ -1021,7 +1143,8 @@ try{
  assert.deepEqual(ctx.meteo[0].precipitatii,['Ploaie 20:00–21:00','Furtună 21:00–22:00','Ploaie 04:00–05:00'])
  assert.equal(ctx.program.seturi.length,49)
  assert.ok(ctx.program.verificari.pesteCapacitate.some(t=>t.startsWith('Martin Garrix')))
- assert.equal(ctx.acum.peScene[0].acum,'Martin Garrix (21:15–23:15)')
+ assert.equal(ctx.acum.zi,'Vineri, 16 iulie')
+ assert.equal(ctx.acum.peScene[0].acum,'David Guetta (21:15–23:15)')
  assert.equal(ctx.utilizator.pages[0].id,'acasa')
  assert.ok(ctx.utilizator.poateModifica.includes('scenarios'))
  assert.ok(JSON.stringify(ctx).length<100000)

@@ -1,4 +1,12 @@
 @scope (.festival) to (.gis) {
+ /* Let MapLibre measure the final viewport without moving the current page. */
+ .shell>.main[aria-hidden=true]{position:fixed;inset:0;visibility:hidden;pointer-events:none;overflow:clip}
+ .toast.map-loading{width:max-content;max-width:94vw;flex-wrap:wrap;padding:10px 14px;gap:8px 14px}
+ .toast.map-loading svg,.toast.map-loading button{color:var(--pink)}
+ .toast.map-loading button{display:flex;align-items:center;min-height:30px;font-weight:600}
+ .toast.map-loading button:hover{text-decoration:underline}
+ .toast.map-loading button[aria-label]{justify-content:center;width:30px;border-radius:50%}
+ .toast.map-loading button[aria-label]:hover{background:#ffffff1a}
  main:has(>.simulation){padding:0 0 42px;max-width:none}
  .simulation{--sim-soft:var(--hover,#f4f4f4);--sim-pale:var(--soft-pink,#fff1f7);--inset:clamp(18px,2.1vw,38px);display:grid;grid-template-columns:100%;font-variant-numeric:tabular-nums;gap:22px}
  .simulation .sim-console{display:flex;flex-direction:column;min-width:0;height:clamp(640px,calc(100dvh - 68px),1120px);background:var(--bg);color:var(--light);container-type:inline-size}

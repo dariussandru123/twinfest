@@ -22,6 +22,18 @@ export const clash=(sets,set)=>placed(set)?sets.find(o=>o.id!==set.id&&placed(o)
 export const planningScore=set=>set.pop?.score??(set.score?fromAttraction(set.score):null)
 
 export const isEvent=set=>set?.kind==='event'
+// Break ties by stage order, then by start time. Special moments never fill a poster.
+export function dailyHeadliners(shows,days=3){
+  const winners=Array(days).fill(null)
+  const score=s=>planningScore(s)??fromAttraction(3)
+  for(const s of shows){
+    if(isEvent(s)||!placed(s)||!Number.isInteger(s.day)||s.day<0||s.day>=days)continue
+    const best=winners[s.day]
+    if(!best||score(s)>score(best)||score(s)===score(best)&&(s.s<best.s||s.s===best.s&&s.start<best.start))
+      winners[s.day]=s
+  }
+  return winners.filter(Boolean)
+}
 // Demo rows: [day, stage, start, end, name, genre, attraction 1–5, kind?]. For artists the attraction is only used
 // until the lookup brings the real popularity from Deezer and Last.fm.
 export const fromDemo=rows=>rows.map(([day,s,start,end,name,genre,score,kind],i)=>
@@ -172,7 +184,10 @@ export function withProfile(set,profile){
     // nokey: no LASTFM_API_KEY on the server · missing: Last.fm does not know the artist · error: bad key or no answer
     lastfmState:profile.lastfm==null?'nokey':profile.lastfm.found?'found':profile.lastfm.error?'error':'missing'}
   const next={...set,pop}
-  if(p!=null)next.score=attraction(p)
+  if(p!=null){
+    pop.manualScore=set.pop&&'manualScore' in set.pop?set.pop.manualScore:set.score
+    next.score=attraction(p)
+  }
   if(!next.genre&&pop.lastfm?.tags?.length)next.genre=pop.lastfm.tags[0]
   return next
 }

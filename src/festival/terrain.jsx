@@ -1,10 +1,11 @@
 import {Stage as Music2,Gate as LogIn,Drinks as GlassWater,Drone} from '../signs'
-import React,{useState,useMemo,useEffect} from 'react'
+import React,{useState,useMemo,useRef,useEffect} from 'react'
 import {Plus,Minus,Maximize,Footprints} from 'lucide-react'
-import {clock,snapshot} from './monitoring'
-import {ZonePicture} from './camera-view'
+import {clock} from './monitoring'
+import {LiveImage,LiveBar,LiveStats} from './live-panels'
+import {TwinMap} from './twin-map'
+import {liveTime} from './live-feed'
 import {projectPlan} from './plan'
-import {photoSnapshot} from './photo-analysis'
 import {densityColors,densityLabels} from '../photo-layer'
 import {useUI,Button,IconButton,Head,Panel,colors,Tabs,Tag,fmt,Alerts} from './ui'
 const zoneIcons=[Music2,Music2,Music2,GlassWater,LogIn,Footprints]
@@ -55,50 +56,76 @@ function Terrain({values,polygons,mode,photos,project}){
    mode===0&&values.length?['< 60%','60–79%','80–99%','≥ 100%'].map((l,i)=><span key={l}><i style={{background:colors[[1,0,2,4][i]]}}/>{l}</span>):plan.name}</div>
  </div>
 }
+
+// Paint between minute samples without driving React at the canvas frame rate.
+// Map inspection never takes ownership of the broadcast clock.
+function LiveMap(){
+ const {monitor,liveTwin,liveStart,zone,setZone}=useUI()
+ const {result}=monitor.model,{frame,ended}=monitor.live
+ const [minimal,setMinimal]=useState(false)
+ const clock=useRef({minute:frame.minute})
+ useEffect(()=>{
+  const c=clock.current
+  c.minute=frame.minute
+  c.draw?.(c.minute)
+  if(ended||liveStart==null)return
+  let id,last=0
+  function paint(stamp){
+   if(stamp-last>=40){
+    last=stamp
+    c.minute=Math.max(c.minute,liveTime(result,liveStart,Date.now()))
+    c.draw?.(c.minute)
+   }
+   id=requestAnimationFrame(paint)
+  }
+  id=requestAnimationFrame(paint)
+  return ()=>cancelAnimationFrame(id)
+ },[result,liveStart,ended])
+ return <div className="sim-console live-map">
+  <TwinMap {...{result,frame,clock,minimal,setMinimal}} twin={liveTwin} focus={zone??-1}
+    playing eventGroup={[]} onFocus={i=>setZone(i===zone?-1:i)}/>
+ </div>
+}
+
 export function Live(){
- const {go,open,active,zone,event,plan,monitor,captures,photoData,pin}=useUI()
- const [offset,pick]=useState(0),[chosen,choose]=useState(null)
+ const {go,open,active,zone,plan,monitor,photoData:photos,liveTwin,liveImages,pin,setPin}=useUI()
+ const [chosen,choose]=useState(null)
  const {polygons,markers,project}=useMemo(()=>projectPlan(plan),[plan])
- const seconds=[0,300,900][offset]
- const obs=offset?snapshot(monitor.at-seconds,monitor.slots,monitor.hazards):monitor
- // Historical views use only frames that were already analysed at that time.
- const photos=offset?photoSnapshot(captures,Date.now()-seconds*1000):photoData
- const mode=chosen??(photos||photoData?1:0)
- const values=obs.zones.map(z=>({...z,...markers[z.index],I:zoneIcons[z.index]}))
- const selected=values.find(v=>v.index===zone)
+ const mode=pin?2:chosen??(photos?1:0)
+ const values=monitor.zones.map(z=>({...z,...markers[z.index],I:zoneIcons[z.index]}))
+ const selected=values.find(v=>v.index===(zone===8?4:zone))
  const {rain=0,wind=0,warning}=monitor.conditions||{}
  const weather=warning?'Avertizare furtună · vânt '+wind+' km/h':rain>=1?'Ploaie '+String(rain).replace('.',',')+' mm/h':wind>=40?'Vânt '+wind+' km/h':null
- const label=mode===1
+ const label=pin?pin.label+' · '+pin.place:mode===1
    ? photos?'Densitate simulată · '+fmt(photos.points.length)+(photos.points.length===1?' punct':' puncte')+' · ultimul cadru la '+clock(photos.at):'Nicio imagine validată pentru acest interval.'
-   : selected?selected.name+' · '+(selected.n===null?'Fără semnal':'≈ '+fmt(selected.n)+' persoane'):pin?pin.label+' · '+pin.place:'Selectează o zonă de pe hartă'
+   : selected?selected.name+' · '+(selected.n===null?'Fără semnal':'≈ '+fmt(selected.n)+' persoane'):monitor.covered.length+' din '+monitor.zones.length+' zone acoperite'
  return <>
-  <Head title={<span className="row"><i className="online"/>Dispecerat {event.name}</span>} sub={'Estimare simulată · '+obs.covered.length+' din '+obs.zones.length+' zone acoperite'}>
+  <Head title="Monitorizare live">
    {weather&&<Tag c={colors[monitor.conditions.warning?4:2]}>{weather}</Tag>}
    <Button icon={Drone} onClick={()=>open('camera',{id:monitor.drone.id,mode:'thermal'})}>Dronă · Termoviziune</Button>
-   <Tabs values={['Acum','Acum 5 min','Acum 15 min']} value={offset} onChange={pick}/>
   </Head>
-  <div className="map-grid">
-   <div className="panel map-panel">
-    <div className="map-header between wrap"><Tabs values={['Ocupare','Imagini AI','Plan']} value={mode} onChange={choose}/><Tag c={offset?colors[0]:colors[1]}>{offset?'Istoric ':'Acum '}{clock(obs.at)}</Tag></div>
-    <Terrain {...{values,polygons,mode,photos,project}}/>
-    <div className="between map-footer wrap"><span role="status">{label}</span>
-     <button className="link" onClick={()=>selected?open('camera',{zone:selected.index}):go('camere')}>{selected?'Ultimul cadru':'Vezi camerele'}</button>
+  <LiveBar/>
+  <div className="map-grid live-grid">
+   <section className="panel map-panel">
+    <div className="map-header between wrap"><Tabs values={['Ocupare','Imagini AI','Plan']} value={mode} onChange={next=>{setPin(null);choose(next)}}/>
+     <button className="link" onClick={()=>selected?open('camera',{zone:selected.index}):go('camere')}>{selected?'Vezi zona':'Toate camerele'}</button>
     </div>
-   </div>
-   <div className="stack">
-    <Panel title={'Alerte active · '+active.length} action={<button className="link" onClick={()=>go('alerte')}>Vezi toate</button>}><Alerts compact data={active}/></Panel>
-    <Panel title="Public la scene" sub={'Estimare demo · '+clock(obs.at)}>
-     <div className="stack pad-y">
-      {!values.some(v=>v.index<3)&&<p>Planul salvat nu include scene.</p>}
-      {values.filter(v=>v.index<3).map(r=><button className="between" key={r.index} onClick={()=>open('camera',{zone:r.index})}>
-       <strong>{r.name}</strong><span>{r.n===null?'—':'≈ '+fmt(r.n)}</span><Tag c={shade(r.v)}>{r.n===null?'Fără semnal':r.v+'%'}</Tag>
-      </button>)}
-     </div>
+    {mode===0&&!monitor.live?.demo&&liveTwin?.geometry?<LiveMap/>:<Terrain {...{values,polygons,mode,photos,project}}/>}
+    <div className="between map-footer wrap"><span>{label}</span>
+     <button className="link" onClick={()=>open('method')}>Cum estimăm</button>
+    </div>
+   </section>
+   <div className="stack watch-column">
+    <section className="panel live-watch">
+     {liveImages?.registered&&<button className="camera-view" onClick={()=>go('camere')} aria-label="Vezi transmisiunea dronei">
+       <LiveImage mode={liveImages.mode}/>
+     </button>}
+     <LiveStats/>
+    </section>
+    <Panel title={'Alerte active · '+active.length} action={<button className="link" onClick={()=>go('alerte')}>Vezi toate</button>}>
+     {active.length?<Alerts compact data={active}/>:<p className="all-clear">Nicio alertă activă</p>}
     </Panel>
    </div>
   </div>
-  <Panel title="Camere" sub="Imagini de exemplu și ultimele cadre AI" action={<button className="link" onClick={()=>go('camere')}>Toate sursele</button>}>
-   <div className="frames">{monitor.zones.slice(0,3).map(z=><ZonePicture key={z.index} zone={z.index}/>)}</div>
-  </Panel>
  </>
 }

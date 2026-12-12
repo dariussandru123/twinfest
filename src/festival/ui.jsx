@@ -1,6 +1,8 @@
-import {Crew as Users} from '../signs'
+import {Crew as Users,Wave as Activity,Camera as Video} from '../signs'
 import React,{createContext,useContext} from 'react'
-import {ChevronDown,CheckCircle2,ChevronRight,Sparkles} from 'lucide-react'
+import {ChevronDown,CheckCircle2,ChevronRight,Sparkles,TrainFront} from 'lucide-react'
+import {CLOCK_ORIGIN,clock} from './monitoring'
+import {LIVE_DAY} from './live-feed'
 
 export const UI=createContext(null)
 export const useUI=()=>useContext(UI)
@@ -28,10 +30,41 @@ const moments=[[0,0,1060,1080,'Ceremonia de deschidere','ceremonie',3],[0,0,1395
  [1,0,1395,1410,'Show de drone','600 de drone',4],[2,0,1620,1645,'Ceremonia de închidere','artificii',4]]
 export const demoLineup=[...booking.flatMap((stages,day)=>stages.flatMap((acts,s)=>acts.map(([name,genre,score],i)=>[day,s,...slots[s][i],name,genre,score]))),
  ...moments.map(m=>[...m,'event'])]
-export const now=1350
-// The demo clock runs on day 2 (Saturday) from 22:30; live views use this day.
-export const liveDay=1
+export const now=CLOCK_ORIGIN,liveDay=LIVE_DAY
 export const dayNames=['Vineri, 16 iulie','Sâmbătă, 17 iulie','Duminică, 18 iulie']
+export function demoIssues(monitor){
+ const result=[],{live,model}=monitor
+ if(live?.ended)return result
+ if(live?.barrier){
+   const {start,end,trains}=live.barrier
+   result.push({id:'rail-'+start,title:'Barieră coborâtă',site:'Trecere la nivel',when:time(start),zone:7,
+    desc:trains.map(t=>t.name+' la '+t.time).join(' · ')+'. Traversarea este blocată până la '+time(end)+'.',
+    level:'Critică',color:colors[4],icon:TrainFront,team:'Echipă acces'})
+ }
+ for(const z of monitor.zones){
+   const site=z.name,zone=z.index
+   if(z.n===null){
+     const t=z.sources[0].t,when=clock(t,true)
+     result.push({id:'loss-'+zone+'-'+t,title:'Semnal video întrerupt',desc:'Ultimul cadru de la '+z.sources[0].id+' a sosit la '+when+'. Zona a fost exclusă din estimare.',site,when,level:'Tehnică',color:colors[3],icon:Video,team:'Echipă tehnică',zone})
+     continue
+   }
+   const limit=zone===3?80:100
+   if(z.v<limit)continue
+   const critical=z.v>=100
+   // Scope acknowledgements to a single episode and severity.
+   let start=live?.minute??now
+   while(model&&start>model.result.open){
+     const prev=model.read(start-1).zones.find(r=>r.index===zone)
+     if(!prev||prev.v<limit||(prev.v>=100)!==critical)break
+     start--
+   }
+   const title=zone===5?'Densitate ridicată':zone===3?'Aglomerație la servire':'Capacitate atinsă'
+   result.push({id:'crowd-'+zone+'-'+start,title,site,zone,when:time(start),
+    desc:'Aproximativ '+fmt(z.n)+' de persoane. '+(zone===5?'Densitatea locală a atins '+z.v+'% din prag.':'Ocupare estimată de '+z.v+'% din capacitatea de '+fmt(z.cap)+' persoane.'),
+    level:critical?'Critică':'Ridicată',color:colors[critical?4:2],icon:critical?Users:Activity,team:'Coordonare teren'})
+ }
+ return result
+}
 export function Photo({i,className='',size,style}){
  return <span aria-hidden="true" className={'photo '+className} style={{width:size,height:size,'--x':i%4*100/3+'%','--y':Math.floor(i/4)*100/3+'%',...style}}/>
 }
@@ -72,17 +105,13 @@ export function Wordmark(){
   <path d="M1 48V1h12l39 30V1h14v47H54L15 18v30zM79 1h14v47H79zM108 1h49q16 0 16 13 0 7-7 10 9 2 9 11 0 13-16 13h-51V19h14v1h32q5 0 5-4 0-5-5-5h-46zm14 28v9h33q6 0 6-4.5t-6-4.5zM187 1h14v47h-14zM215 1h46q19 0 19 16 0 12-13 15l16 16h-18l-16-15h-20v15h-14V22h45q6 0 6-5.5t-6-5.5h-45zM290 1h14v28q0 8 10 8h14q10 0 10-8V1h14v29q0 18-21 18h-20q-21 0-21-18z" fillRule="evenodd"/>
  </svg>
 }
-export function Stages({compact=false,poster=false}){
+export function Stages({compact=false}){
  const {open,shows:all,stages,monitor}=useUI()
  return <div className="stages">{stages.map((s,i)=>{
  const minute=now+Math.floor(monitor.at/60)
  const sh=all.find(f=>f.day===liveDay&&f.s===i&&f.start!=null&&f.start<=minute&&f.end>minute)
  const observation=monitor.covered.find(z=>z.index===i)
  if(!sh)return <div key={s} className="stage">{s} · Pauză</div>
- if(poster)return <button className="stage-poster" key={i} onClick={()=>open('artist',sh)}>
-  {sh.pop?.deezer?.picture?<img className="performer" src={sh.pop.deezer.picture} alt="" loading="lazy" referrerPolicy="no-referrer" style={{objectFit:'cover'}}/>:Number.isInteger(sh.photo)&&<Photo i={sh.photo} className="performer"/>}
-  <span>{s}</span><strong>{sh.name}</strong><span>{time(sh.start)} – {time(sh.end)}{observation?'  ·  ≈ '+fmt(observation.n):''}</span>
- </button>
  return <button className="stage" key={i} onClick={()=>open('artist',sh)}>
  <Avatar set={sh} size={44}/>
  <div className="grow"><div className="between"><strong>{sh.name}</strong><span className="mini row"><Users size={14}/>{observation?'≈ '+fmt(observation.n):'—'}</span></div>

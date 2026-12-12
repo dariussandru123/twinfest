@@ -91,20 +91,32 @@ export function twinBasemapCamera(geometry,view){
  const metres=40075016.686*Math.cos(center[1]*Math.PI/180)
  return {center,zoom:Math.max(0,Math.min(23,Math.log2(metres*view.scale/512))),bearing:-view.angle*180/Math.PI}
 }
-export function mountTwinBasemap(container,camera,notify){
+export function mountTwinBasemap(container,camera,notify,waitForIdle=false){
  const map=new m.Map({container,...camera,maxZoom:23,pitch:0,interactive:false,attributionControl:false,
    trackResize:false,fadeDuration:0,pixelRatio:Math.min(2,window.devicePixelRatio||1),
    style:{version:8,sources:{},layers:[{id:'floor',type:'background',paint:{'background-opacity':0}}]}})
- let alive=true,shown=false
+ let alive=true,shown=false,hasStreets=false
+ function ready(){
+   shown=true
+   notify(true)
+ }
  map.on('load',()=>{if(alive)setBase(map,'CARTO')})
  map.on('sourcedata',e=>{
    if(alive&&!shown&&e.sourceId?.startsWith('street-')&&e.sourceId!=='street-sea'&&e.tile?.state==='loaded'){
-     shown=true
-     notify(true)
+     hasStreets=true
+     if(!waitForIdle)ready()
    }
  })
+ // The empty bootstrap style can go idle before the CARTO style even arrives.
+ if(waitForIdle)map.on('idle',()=>{
+   if(alive&&!shown&&hasStreets&&map.areTilesLoaded())ready()
+ })
  map.on('error',e=>{
-   if(alive&&!shown&&e.sourceId?.startsWith('street-'))notify(false)
+   if(alive&&!shown&&e.sourceId?.startsWith('street-')&&e.sourceId!=='street-sea'){
+     // MapLibre also counts errored tiles as finished.
+     if(waitForIdle)shown=true
+     notify(false)
+   }
  })
  let width=container.clientWidth,height=container.clientHeight
  return {

@@ -15,7 +15,7 @@ Asistentul GIS, Asistentul AI și generarea de imagini folosesc OpenRouter prin 
 
 ## Hazard demonstrativ
 
-Butonul temporar **Pornește hazardul** din bara de sus pornește o serie de incidente simulate pentru **Timp real**. Prima alertă apare în aproximativ 15 secunde, următoarele la intervale aleatorii de 25–45 de secunde. Seria se încheie cu ploaie și o avertizare de furtună și durează aproximativ 15 minute. Incidentele modifică doar citirile senzorilor: numărătorile camerelor, stația meteo și termoviziunea dronei. Regulile de alertă le detectează din aceste citiri.
+Butonul temporar **Pornește hazardul** din bara de sus pornește o serie de incidente simulate pentru **Timp real**. Seria folosește un ceas separat la viteza normală, începând la 22:30. Transmisiunea accelerată rămâne independentă. Prima alertă apare în aproximativ 15 secunde, următoarele la intervale aleatorii de 25–45 de secunde. Seria se încheie cu ploaie și o avertizare de furtună și durează aproximativ 15 minute. Incidentele modifică doar citirile senzorilor: numărătorile camerelor, stația meteo și termoviziunea dronei. Regulile de alertă le detectează din aceste citiri.
 
 - **Public peste capacitate**, **Aglomerație la servire** și **Semnal video întrerupt**: alertele inițiale, acum declanșate de incidente.
 - **Golire bruscă a zonei**: publicul unei scene scade cu peste 30% în trei minute, cu toate camerele online.
@@ -54,9 +54,9 @@ Simularea folosește participanții fiecărei zile și artiștii programați pe 
 
 ## Monitorizare video în demo
 
-În Panou general poți urmări evoluția publicului pe 5, 15 sau 60 de minute. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
+În Panou general verifici configurația și artiștii principali. În Monitorizare live și Camere, timpul avansează automat la 120× în prima zi. În Rapoarte poți urmări evoluția publicului pe 5, 15 sau 60 de minute. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
 
-Exemplul NIBIRU simulează 30 de camere fixe și o singură dronă. Camerele fixe actualizează numărătorile la 5 secunde. La pornire, toate zonele sunt în parametri și nu există alerte. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
+Exemplul NIBIRU simulează 30 de camere fixe și o singură dronă. Camerele fixe actualizează numărătorile la 5 secunde. În transmisia accelerată, alertele urmăresc inclusiv bariera feroviară, ocuparea zonelor și întreruperile de semnal. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
 
 În **Camere → Dronă** vezi tot terenul în același cadru, inclusiv scenele, intrările, campingul și parcările. Drona se deschide în modul **Color**. Când există o fotografie etalon, ea apare înainte de primul cadru generat, fără oră de captură simulată. Poți compara imaginea cu **GIS 3D** sau comuta pe **Termoviziune**. Previzualizarea GIS funcționează local, inclusiv offline, fără consum de credit. Din **Monitorizare live** poți deschide direct vederea termică.
 
@@ -66,7 +66,7 @@ Se folosesc până la trei observații recente pe sursă, cu o vechime maximă d
 
 ## Ziua 1 din dronă
 
-În **Camere → Dronă 01 · Ziua 1** găsești 40 de cadre color și 40 de cadre termice la 1672 × 941 px, de la 16:00 până la 05:00 inclusiv. Trecerea între **Color** și **Termoviziune** păstrează ora festivalului. Redarea avansează cu 20 de minute la fiecare 3 secunde. Poți derula, salva imaginea afișată sau deschide simularea GIS la ora aleasă. Ambele serii sunt incluse și în fișierul HTML offline. Deschiderea, redarea și descărcarea nu folosesc credit.
+În **Camere → Dronă 01 · Ziua 1** găsești 40 de cadre color și 40 de cadre termice la 1672 × 941 px, de la 16:00 până la 05:00 inclusiv. Trecerea între **Color** și **Termoviziune** păstrează ora festivalului. Transmisiunea afișează ultimul cadru disponibil la ora curentă, fără comenzi de derulare. Ambele serii sunt incluse și în fișierul HTML offline. Deschiderea, redarea și descărcarea nu folosesc credit.
 
 Seriile folosesc fotografia etalon NIBIRU, două referințe create cu AI și o simulare locală a publicului și parcărilor. Scenariul inițial ia în calcul programul demonstrativ, popularitatea inițială a artiștilor, vremea pe ore și vechiul model de transport. Seria inclusă este o înregistrare a scenariului inițial. Simulările noi folosesc trecerile feroviare. Termoviziunea folosește alb pentru suprafețele mai calde. Contrastul simulat variază cu aglomerația, echipamentele active, răcirea terenului și ploaia. Temperatura în °C provine din prognoza simulată. Cadrele nu conțin măsurători termice. Numărul de persoane afișat provine din simulare. Imaginile din arhivă nu intră în fluxul de măsurători live.
 
@@ -151,7 +151,7 @@ Programul demonstrativ folosește artiști reali într-un program inventat și p
 - **Momente speciale.** „Adaugă moment” pune pe o scenă o ceremonie, un foc de artificii, un show de drone sau alt moment. Momentele nu se caută pe Deezer: atracția lor (1–5) se setează manual și intră în publicul estimat ca la artiști, dar un moment nu este niciodată headlinerul zilei. Pe grilă au dungi și o steluță în loc de fotografie și se mută prin tragere ca un concert.
 - **Culori pe popularitate.** Pe grilă, cu cât culoarea scenei e mai plină, cu atât artistul e mai popular: 80+, 60–79, 40–59, sub 40. Steaua marchează headlinerul zilei, triunghiul un concert peste capacitate. Legenda e deasupra grilei.
 - **Tragere pe grilă.** În Grilă, trage un concert ca să-i schimbi ora (din 5 în 5 minute) sau scena. Trage un artist din „Neprogramați” pe o scenă ca să-l programezi, sau un concert în „Neprogramați” ca să-l scoți din program. Durata se păstrează. Suprapunerile și orele din afara programului festivalului sunt refuzate. Pe telefon, ține apăsat, apoi trage. Escape anulează.
-- **LIVE pe hartă.** În Teren GIS, eticheta LIVE de deasupra unei scene arată cine cântă la ora demonstrativă (sâmbătă, 22:30). Un clic deschide artistul.
+- **LIVE pe hartă.** În Teren GIS, eticheta LIVE de deasupra unei scene arată cine cântă la ora demonstrativă (ziua 1). Un clic deschide artistul.
 
 ## Chei API
 

@@ -1,12 +1,9 @@
 @scope (.festival) to (.gis) {
  .demo-login{display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:100dvh;max-width:none;padding:0}
- .login-cover{background:linear-gradient(0deg,#0d0519d9,transparent 41%,transparent 73%,#12071980),var(--cover) 78% 50%/cover;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(28px,4.2vw,96px)}
- .login-cover .wordmark{min-width:0;width:clamp(136px,14vw,285px)}
- .login-cover strong{display:block;font-size:clamp(46px,6.6vw,138px);letter-spacing:-.07em;font-weight:700;line-height:1.04;margin-bottom:12px}
- .login-cover span{color:var(--pink);font-size:clamp(16px,1.3vw,24px);font-weight:600}
+ .login-cover{background:linear-gradient(180deg,#0d051ad9,transparent 43%,transparent 74%,#0d051a70),var(--cover) 78% 50%/cover;padding:clamp(28px,4.2vw,96px)}
+ .login-cover .festival-logo{font-size:clamp(32px,3.3vw,72px)}
  .login-side{display:flex;flex-direction:column;min-width:0;padding:16px clamp(28px,3vw,80px) 40px}
- .login-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
- .login-bar b{font-size:19px;letter-spacing:-.055em;font-weight:700}
+ .login-bar{display:flex;justify-content:flex-end}
  .login-bar .theme-switch{margin:0;padding-inline:4px}
  .login-side form{width:min(100%,465px);margin:auto;padding-top:22px}
  .login-side h1{font-size:clamp(34px,3.2vw,62px)}
@@ -28,10 +25,8 @@
  .rail-profile small{margin-top:3px}
  @media(max-width:850px){
   .demo-login{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
-  .login-cover{padding:22px;min-height:clamp(135px,22vh,215px);background-position:76% 57%;gap:35px}
-  .login-cover strong{font-size:35px;margin:0}
-  .login-cover span,.login-bar b{display:none}
-  .login-bar{justify-content:flex-end}
+  .login-cover{padding:22px;min-height:clamp(135px,22vh,215px);background-position:76% 57%}
+  .login-cover .festival-logo{font-size:clamp(24px,7vw,34px)}
   .login-side{padding:6px 21px 26px}
   .login-side form{padding:0}
   .login-side fieldset{margin-top:18px;gap:7px;max-height:max(290px,47dvh)}

@@ -15,7 +15,7 @@
   @container(max-width:600px){
     .sim-console .sim-weather-button,.sim-console .sim-shuffle{gap:3px;padding-inline:4px;font-size:12px;height:29px}
   }
-  .sim-console dialog.weather-editor{
+  dialog.weather-editor{
     width:min(452px,calc(100vw - 24px));max-height:calc(100dvh - 28px);margin:auto;
     border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--light);
     font-size:14px;font-weight:500;line-height:1.35;box-shadow:0 18px 70px #0004;overflow:auto;padding:0

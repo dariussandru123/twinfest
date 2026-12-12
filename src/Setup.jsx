@@ -104,7 +104,7 @@ export default function Setup({open,starting,brand,activePage=true}){
   const restricted=isArea(active)
   const samples=restricted?['Adaugă 4 baruri pe un rând în zona selectată','Adaugă 12 baruri în stânga jos, pe 3 rânduri a câte 4']:
     ['Mută '+example+' 20 m spre nord','Adaugă un bar la 40 m est de '+example]
-  useEffect(()=>{if(activePage)document.title='Teren GIS · Festival Twin'},[activePage])
+  useEffect(()=>{if(activePage)document.title='Teren GIS · FestivalTwin'},[activePage])
   useEffect(()=>{
     if(!activePage)return
     const ac=new AbortController()

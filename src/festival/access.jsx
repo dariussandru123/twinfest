@@ -1,5 +1,6 @@
 import React,{useState} from 'react'
-import {useUI,Wordmark,Button} from './ui'
+import {useUI,Button} from './ui'
+import {FestivalLogo} from '../FestivalLogo'
 
 const common=['acasa','program','live','camere','alerte','raport']
 const planning=['simulare']
@@ -41,12 +42,9 @@ export function Login({members,login,dark,theme}){
  const [selected,select]=useState(members[0].id)
  return <div className="festival" data-theme={dark?'dark':'light'}>
   <main className="demo-login">
-   <div className="login-cover">
-    <Wordmark/>
-    <div><strong>Festival Twin</strong><span>Costinești, România</span></div>
-   </div>
+   <div className="login-cover"><FestivalLogo/></div>
    <div className="login-side">
-    <div className="login-bar"><b>Festival Twin</b>{theme}</div>
+    <div className="login-bar">{theme}</div>
     <form onSubmit={e=>{e.preventDefault();login(selected)}}>
      <h1>Alege un profil</h1>
      <p>Acces demo, fără parolă. Poți schimba profilul oricând din meniu.</p>

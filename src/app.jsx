@@ -8,6 +8,7 @@ import {densityColors,densityLabels,paintPhotoLayer} from './photo-layer'
 import './app.css'
 import './photo-layer.css'
 import Setup from './Setup'
+import {FestivalLogo} from './FestivalLogo'
 import {formats,readPlan} from './imports'
 import {perimeter} from './perimeter'
 
@@ -18,7 +19,7 @@ const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const queue=['stage','exit','bar','food','medical','toilet','venue','service','obstacle','zone','camping','parking','bus_stop','walkable','walkable_slow']
 function Btn({label,children,...rest}){return <button title={label} aria-label={label} {...rest}>{children}</button>}
 function Badge({k}){return <span className="badge" style={{'--tint':color(k)}}><Icon k={k}/></span>}
-const brand=<div className="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path fill="#ad91ff" d="M1 11 18 2l17 9-17 9z"/><path fill="#8760ff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/><path fill="#6747dc" d="m1 25 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/></svg><span>Festival <b>Twin</b></span></div>
+const brand=<FestivalLogo/>
 // live: {stageFeatureId: {name, when, set}} for the stages with a set on now; onLive(set) opens it.
 export default function MapEditor({starting,menu=brand,active=true,onSave,live,onLive,photoData}){
  const [page,setPage]=useState({setup:true,plan:starting})
@@ -39,7 +40,7 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive,photoD
  const features=plan.features,active=features.find(f=>id(f)===selected),dirty=baseline.current!==plan
  const photoCanvas=useRef(),[showPhotos,setShowPhotos]=useState(true)
  const samples=ready&&!edit&&!dirty&&photoData?.points?.length?photoData.points:null
- useEffect(()=>{if(activePage)document.title=plan.name+' · Festival Twin'},[plan.name,activePage])
+ useEffect(()=>{if(activePage)document.title=plan.name+' · FestivalTwin'},[plan.name,activePage])
  const shown=useMemo(()=>features.filter(f=>!hidden.includes(group(kind(f))[0])),[features,hidden])
  const flash=s=>{clearTimeout(timer.current);setMsg(s);timer.current=setTimeout(()=>setMsg(''),3400)}
  const select=f=>{setSelected(f?id(f):null);setTool('');setQuery('');setFilter(null);setPopup('');if(f)setAside(true)}

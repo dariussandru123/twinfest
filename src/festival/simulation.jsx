@@ -127,8 +127,9 @@ function DailyPeaks({result,jump,minute}){
     {upcoming.length>5&&<button className="link" onClick={()=>setAll(!all)}>{all?'Doar cele mai aglomerate 5 intervale':'Vezi toate cele '+upcoming.length+' intervale'}</button>}
   </section>
 }
-export function Simulation(){
-  const {go,can,zone,setZone,simDay,setSimDay,simMinute,setSimMinute,forecasts,setForecasts,compareOpen,setCompareOpen,shows}=useUI()
+export function Simulation({onBackground,requestedZone}){
+  const {go,can,zone:activeZone,setZone,simDay,setSimDay,simMinute,setSimMinute,forecasts,setForecasts,compareOpen,setCompareOpen,shows}=useUI()
+  const zone=requestedZone??activeZone
   const [playing,setPlaying]=useState(false),[speed,setSpeed]=useState(.5),map=useRef()
   const [preview,setPreview]=useState(null),[alternate,setAlternate]=useState(false)
   const [full,setFull]=useState(false),[panel,setPanel]=useState(true)
@@ -335,7 +336,7 @@ export function Simulation(){
       </div>}
       <div className="sim-stage" data-wide={!panelOpen&&!compareOpen}>
         <TwinMap key={simDay+'-'+replay} {...{result,frame,clock,focus,twin,hold,pause,minimal,setMinimal}} playing={playing&&!hold}
-          resume={resume} dismiss={dismiss} eventGroup={events} onFocus={toggleZone}/>
+          resume={resume} dismiss={dismiss} eventGroup={events} onFocus={toggleZone} onBackground={onBackground}/>
         {compareOpen?<ScenarioPanel program={program} preview={showVariant} close={()=>setCompareOpen(false)}/>:
          panelOpen&&<Occupancy {...{result,frame,focus,jump,full,twin}} close={()=>changePanel(false)} onFocus={toggleZone}/>}
       </div>

@@ -12,16 +12,15 @@ export function Field({label,...props}){return <label className="field">{label}<
 export const setupSections=['Eveniment','Participanți','Teren','Program și artiști','Acces și transport','Camere și dronă','Limite și alerte','Echipă']
 export const setupFields=[
  [['Numele festivalului','name'],['Locație','place'],['Perioada','dates'],['Ora deschiderii','open'],['Ora închiderii','close']],
- [['Participanți estimați','total'],['Ziua 1 · participanți','day1'],['Ziua 2 · participanți','day2'],['Ziua 3 · participanți','day3']],
- [],[],[['Locuri de parcare','6200'],['Linii de autobuz','4'],['Interval de sosire','15 min'],['Poartă principală','Poarta Acces 1']],
- [],[['Scenă · ocupare','100%'],['Zonă de așteptare · ocupare','80%'],['Canal de notificare','În aplicație'],['Responsabil','Dispecerat']],[]]
-export function Setup(){
- const {go,open,event,setEvent,notify,plan,monitor,members,config:progress,setConfig}=useUI()
- const {step,details}=progress
+ [['Participanți unici estimați','total'],['Ziua 1 · participanți','day1'],['Ziua 2 · participanți','day2'],['Ziua 3 · participanți','day3']],
+ [],[],[['Locuri de parcare','parking'],['Linii de autobuz','buses'],['Interval de sosire','arrival'],['Poartă principală','gate']],
+ [],[['Scenă · ocupare','stageLimit'],['Zonă de așteptare · ocupare','queueLimit'],['Canal de notificare','channel'],['Responsabil','owner']],[]]
+export function SetupForm({step,quick=false}){
+ const {go,close,event,setEvent,notify,plan,monitor,members,shows,config:{details},setConfig}=useUI()
  const change=step=>setConfig(prev=>({...prev,step}))
  const count=kind=>plan.features.filter(f=>f.properties.kind===kind).length
  const target={3:'program',5:'camere',7:'echipa'}[step]
- const title=setupSections[step],stats={2:plan.features.length+' elemente · Scene '+count('stage')+' · Porți '+count('exit'),3:'3 scene demo · 3 zile de festival',5:monitor.sources.length+' surse video · '+monitor.online+' online',7:members.length+' membri în echipa de organizare'}
+ const title=setupSections[step],stats={2:plan.features.length+' elemente · Scene '+count('stage')+' · Porți '+count('exit'),3:shows.filter(placed).length+' în program · '+count('stage')+' scene',5:monitor.sources.length+' surse video · '+monitor.online+' online',7:members.length+' membri în echipa de organizare'}
  function submit(e){
    e.preventDefault()
    const form=e.currentTarget,values=Object.fromEntries(new FormData(form))
@@ -29,6 +28,10 @@ export function Setup(){
      const field=form.elements.namedItem(key)
      field.setCustomValidity(message)
      field.reportValidity()
+   }
+   for(const key in values){
+     values[key]=values[key].trim()
+     if(!values[key])return invalid(key,'Completează acest câmp.')
    }
    if(step===0&&minutes(values.close)<=minutes(values.open))
      return invalid('close','Închiderea trebuie să urmeze deschiderii. Orele dinainte de 06:00 aparțin nopții următoare.')
@@ -38,10 +41,32 @@ export function Setup(){
        return invalid(key,'Introdu un număr întreg de cel puțin 1 participant.')
      values[key]=String(n)
    }
-   if(step<2)setEvent({...event,...Object.fromEntries(Object.entries(values).filter(([k])=>k in event))})
-   setConfig({details:{...details,...values},step:Math.min(step+1,7)})
+   if(step<2)setEvent({...event,...values})
+   setConfig(prev=>({...prev,details:step<2?prev.details:{...prev.details,...values},
+     step:quick?prev.step:Math.min(step+1,7)}))
+   if(quick)close()
+   else if(step===7)go('acasa')
    notify('Modificări salvate în sesiunea curentă')
  }
+ return <form key={step} onSubmit={submit} onInput={e=>{
+      e.target.setCustomValidity('')
+      if(step===0)e.currentTarget.elements.namedItem('close').setCustomValidity('')
+    }}>
+    {setupFields[step].length>0?<div className={'pair setup-fields '+(step===0?'event-fields':'')}>{setupFields[step].map(([label,key])=>
+       <Field key={label} label={label} name={key} required defaultValue={event[key]??details[key]} inputMode={step===1?'numeric':undefined} type={['open','close'].includes(key)?'time':'text'}/>)}</div>:
+     <div className="settings-target"><h3>{step===2?plan.name:title}</h3><p>{stats[step]}</p>
+      {step===2?<><p>Simularea și monitorizarea folosesc versiunea salvată a hărții.</p>
+       <div className="row wrap"><Button type="button" onClick={()=>go('teren')}>Deschide Teren GIS ↗</Button>
+        <Button type="button" onClick={()=>go('simulare')}>Vezi simularea ↗</Button></div></>:
+       <Button type="button" onClick={()=>go(target)}>Deschide secțiunea ↗</Button>}
+     </div>}
+    <div className="settings-actions">{quick?<Button type="button" onClick={close}>Renunță</Button>:step>0&&<Button type="button" onClick={()=>change(step-1)}>Înapoi</Button>}
+     <Button variant="primary">{quick?'Salvează':step<7?'Salvează și continuă':'Verifică în panou'}</Button></div>
+    </form>
+}
+export function Setup(){
+ const {open,event,config:{step},setConfig}=useUI()
+ const change=step=>setConfig(prev=>({...prev,step}))
  return <div className="settings-page">
  <div className="settings-title"><h1>Configurare</h1><button className="link" onClick={()=>open('chat',{ask:'Verifică planul festivalului: care sunt cele mai importante trei riscuri și ce recomanzi pentru fiecare?'})}>Verifică planul cu AI</button></div>
  <select className="section-picker" aria-label="Secțiunea de configurat" value={step} onChange={e=>change(Number(e.target.value))}>
@@ -53,22 +78,8 @@ export function Setup(){
  <div className={'settings-sheet'+(step===4?' transport-settings':'')}>
    {step===4&&<TrainSchedule/>}
    <section className="settings-section">
-    <h2>{step===0?'Datele festivalului':title}</h2>
-    <form key={step} onSubmit={submit} onInput={e=>{
-      e.target.setCustomValidity('')
-      if(step===0)e.currentTarget.elements.namedItem('close').setCustomValidity('')
-    }}>
-    {setupFields[step].length>0?<div className={'pair setup-fields '+(step===0?'event-fields':'')}>{setupFields[step].map(([label,key])=>
-       <Field key={label} label={label} name={key} required defaultValue={event[key]??details[key]??key} inputMode={step===1?'numeric':undefined} type={['open','close'].includes(key)?'time':'text'}/>)}</div>:
-     <div className="settings-target"><h3>{step===2?plan.name:title}</h3><p>{stats[step]}</p>
-      {step===2?<><p>Simularea și monitorizarea folosesc versiunea salvată a hărții.</p>
-       <div className="row wrap"><Button type="button" onClick={()=>go('teren')}>Deschide Teren GIS ↗</Button>
-        <Button type="button" onClick={()=>go('simulare')}>Vezi simularea ↗</Button></div></>:
-       <Button type="button" onClick={()=>go(target)}>Deschide secțiunea ↗</Button>}
-     </div>}
-    <div className="settings-actions">{step>0&&<Button type="button" onClick={()=>change(step-1)}>Înapoi</Button>}
-     <Button variant="primary">{step<7?'Salvează și continuă':'Salvează'}</Button></div>
-    </form>
+    <h2>{step===0?'Datele festivalului':setupSections[step]}</h2>
+    <SetupForm step={step}/>
    </section>
    {step!==4&&<aside className="event-print"><div><strong>{event.name}</strong><span>{event.place}</span><span>{event.dates}</span></div></aside>}
  </div></div>
@@ -82,7 +93,8 @@ function LookupBanner(){
  {!running&&failed>0&&<p className="red">{error}</p>}</div>
 }
 export function Lineup(){
- const {shows:sets,setSets,open,stages,event,lookup,enrich,notify,can,simulate,simDay:day,setSimDay:setDay}=useUI()
+ const {shows:sets,setSets,open,stages,event,lookup,enrich,notify,can,simulate,simDay:day,setSimDay:setDay,monitor}=useUI()
+ const liveMinute=monitor.live?.minute??now
  const edit=can('editProgram'),[tab,setTab]=useState(0)
  const people=React.useMemo(()=>attendance(event),[event])
  const crowd=React.useMemo(()=>crowds(sets,people),[sets,people]),count=r=>crowd.get(r.id)?.count??0
@@ -129,7 +141,7 @@ export function Lineup(){
  <strong>{target.set.name}</strong><small>{time(target.set.start)} – {time(target.set.end)}</small><small>{target.problem?'Se suprapune':'≈ '+fmt(preview?.count??0)+' pers.'+(preview?.headliner?' · headliner':'')}</small></div>}
  </div>
  </div>})}
- {day===liveDay&&now>=from&&now<=to&&<div className="nowline" style={{left:'calc(var(--lane) + (100% - var(--lane)) * '+(now-from)/span+')'}}><span>{time(now)}</span></div>}</div></div></div>:
+ {day===liveDay&&liveMinute>=from&&liveMinute<=to&&<div className="nowline" style={{left:'calc(var(--lane) + (100% - var(--lane)) * '+(liveMinute-from)/span+')'}}><span>{time(liveMinute)}</span></div>}</div></div></div>:
  !rows.length?<Panel><div className="empty stack sm"><strong>Nicio reprezentație programată {dayNames[day].split(',')[0].toLowerCase()}.</strong><p>Adaugă un artist sau importă un CSV.</p></div></Panel>:
  <Panel><div className="tablelist five"><div className="tablerow head" aria-hidden="true"><span>Artist</span><span>Scenă</span><span>Ora</span><span>Popularitate</span><span>Public estimat</span></div>{rows.map(r=><button className="tablerow" key={r.id} onClick={()=>open('artist',r)}><div className="row"><Avatar set={r} size={36}/><strong>{r.name}</strong>{isEvent(r)&&<Tag c={colors[3]}>moment</Tag>}{crowd.get(r.id)?.headliner&&<Tag>headliner</Tag>}{r.pop?.approx&&<AlertTriangle size={15} color={colors[2]} aria-label="Potrivire aproximativă"/>}</div><span>{stages[r.s]}</span><span>{time(r.start)} – {time(r.end)}</span><span className="muted row"><i className={'swatch tier-'+tier(r)} style={{'--tone':colors[r.s]}}/>{pop(r)}</span><strong>{fmt(count(r))} pers.</strong></button>)}</div></Panel>}
  {(waiting.length>0||!!moving&&placed(moving))&&<div ref={waitingZone} className={target?.kind==='waiting'?'drop-here':undefined}><Panel title={'Neprogramați · '+waiting.length} sub={movable?'Trage un artist pe o scenă ca să-l programezi, sau un concert aici ca să-l scoți din program.':'Artiști fără zi, scenă sau oră.'}>
@@ -147,7 +159,7 @@ export function Lineup(){
 export function AlertPage(){
  const {status,active,open,monitor,issues,can}=useUI(),[tab,pick]=useState(0)
  const list=[active,issues.filter(a=>status[a.id]?.state==='În lucru'),issues.filter(a=>status[a.id]?.state==='Rezolvată'),issues][tab]
- return <><Head title="Centrul de alerte" sub={'Ziua 2 · '+clock(monitor.at)+' · Date simulate'}>{can('configurare')&&<Button icon={Settings} onClick={()=>open('form',{title:'Preferințe alerte',fields:[['Ocupare scenă','100%'],['Ocupare zonă de așteptare','80%'],['Vechimea maximă a observației',MAX_AGE+' s'],['Destinatar','Dispecerat']]})}>Preferințe</Button>}</Head>
+ return <><Head title="Centrul de alerte" sub={'Ziua 1 · '+clock(monitor.at)+' · Date simulate'}>{can('configurare')&&<Button icon={Settings} onClick={()=>open('form',{title:'Preferințe alerte',fields:[['Ocupare scenă','100%'],['Ocupare zonă de așteptare','80%'],['Vechimea maximă a observației',MAX_AGE+' s'],['Destinatar','Dispecerat']]})}>Preferințe</Button>}</Head>
  <Tabs values={['Active ('+active.length+')','În lucru','Rezolvate','Toate']} value={tab} onChange={pick}/>
  <Panel title="Jurnal de alerte"><Alerts data={list}/></Panel><Panel title="Surse monitorizate"><div className="pair pad-y">{['Ocuparea zonelor','Zonele de așteptare','Conexiuni video','Acoperirea sectoarelor'].map(t=><div key={t} className="choice"><CheckCircle2 size={18} color={colors[1]}/>{t}</div>)}</div></Panel></>
 }

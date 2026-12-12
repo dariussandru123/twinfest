@@ -17,7 +17,7 @@ function difference(value){
   return (n>0?'+':'')+n.toLocaleString('ro-RO')+'%'
 }
 
-export function WeatherEditor({day,forecast,minute,open,close,apply,cancel,program,variant}){
+export function WeatherEditor({day,changeDay,forecast,minute,open,close,apply,cancel,program,variant}){
   const {event,shows,trains,slots}=useUI()
   const dialog=useRef()
   const hours=[open,...forecast.map(w=>w.minute).filter(t=>t>open&&t<close),close]
@@ -61,9 +61,12 @@ export function WeatherEditor({day,forecast,minute,open,close,apply,cancel,progr
     onCancel={cancel} onKeyDown={e=>e.stopPropagation()} onClick={e=>{if(e.target===dialog.current)cancel()}}>
     <form onSubmit={submit}>
       <div className="weather-heading">
-        <div><h2 id="weather-heading">Vreme simulată</h2><p>{dayNames[day]}</p></div>
+        <div><h2 id="weather-heading">Vreme simulată</h2>{!changeDay&&<p>{dayNames[day]}</p>}</div>
         <button type="button" aria-label="Închide setările meteo" onClick={cancel}><X size={19}/></button>
       </div>
+      {changeDay&&<select aria-label="Ziua festivalului" value={day} onChange={e=>changeDay(+e.target.value)}>
+        {dayNames.map((name,i)=><option key={i} value={i}>Ziua {i+1}</option>)}
+      </select>}
       <div className="weather-period">
         <label>De la<select value={from} onChange={e=>start(+e.target.value)}>
           {hours.slice(0,-1).map(t=><option key={t} value={t}>{label(t)}</option>)}

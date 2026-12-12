@@ -77,12 +77,11 @@
  }
  @scope (.festival[data-theme=dark]) to (.gis) {
   :scope{background:var(--bg);color:var(--light)}
-  .overview .panel{background:transparent}
   .festival-nav:not([hidden]){background:#17171a}
-  .rail-brand button,.rail-brand .wordmark,.rail-profile,.festival-nav a,.event-name,.notice-button,
-  main h1,.headline h2,.settings-section h2,.panel-title h3,.panel>h3,.feed-totals strong,.summary p b,
+  .rail-profile,.festival-nav a,.event-name,.notice-button,
+  main h1,.headline h2,.settings-section h2,.panel-title h3,.panel>h3,.summary p b,
   .field,.dialog label,.link,.iconbtn,.select select,.choice,.tablerow>span,.settings-links button[aria-current],.settings-links button:hover{color:var(--light)}
-  .festival-nav h2,.festival-nav a svg,.rail-brand .side-trigger,.event-line,.headcount span,.feed-totals button,
+  .festival-nav h2,.festival-nav a svg,.rail-brand .side-trigger,.event-line,
   .metric-label,.metric-value small,.legend span,.gridline span,.xaxis span,.mini,
   .select>svg,.settings-links button,h4{color:var(--muted)}
   .festival-nav a:hover,.side-trigger:hover,.rail-profile:hover,.notice-button:hover,.theme-switch:hover,.ask-twin:hover,
@@ -101,7 +100,7 @@
   :is(input,select,button,a):focus-visible,.settings-section input:focus{outline-color:var(--pink)}
   .stage:hover strong,.alert:hover strong,button.tablerow:hover,.link:hover,.video-legend .select select,.video-legend .select>svg{color:var(--pink)}
   .video-legend .select select{background:transparent}
-  .cursor-line strong,.overview .cursor-line strong{background:#ede9ec;color:#19181b}
+  .cursor-line strong{background:#ede9ec;color:#19181b}
   .cursor-line span{border-color:var(--bg);box-shadow:0 0 0 4px #ffa0d129}
   .bar,.scale button{background:#39383e}
   .tabs,.dialog,.choice,.summary,.map-label,.map-key,.zoom{background:var(--card)}

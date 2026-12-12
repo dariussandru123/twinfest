@@ -1,23 +1,19 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import {ChevronLeft,ChevronRight,Download,Maximize,Pause,Play,Square} from 'lucide-react'
-import {Atlas,Drone} from '../signs'
-import {Button,IconButton,Tabs,fmt,time,useUI} from './ui'
-import {weatherLabel} from './conditions'
+import {Download,Square} from 'lucide-react'
+import {Button,Tabs,time,useUI} from './ui'
+import {LiveImage,LiveStats,sensors} from './live-panels'
+import {latestCapture} from './live-feed'
 import {dronePhotoPath} from './drone-reference'
-import {replayInterval} from './camera-profile'
+import {frameInterval} from './camera-profile'
 import {dayCameraPlan} from './day-camera-plan'
 import {readArchive,saveMissing} from './day-archive-client'
-import {readLocalDay,saveLocalDay} from './day-local'
+import {saveLocalDay} from './day-local'
 import included from '../../public/media/day-1/manifest.json'
-import infrared from '../../public/media/day-1-thermal/manifest.json'
-
-const sensors={rgb:'Color',thermal:'Termoviziune'}
 
 // Keep the clock and labels attached to the stored photo even when a user
 // edits the timetable or the app retrieves new popularity scores.
 const sameSlot=(f,s)=>s&&Object.keys(s).every(k=>JSON.stringify(s[k])===JSON.stringify(f[k]))
 const sameDay=(frames,day)=>frames.length===day.frames.length&&frames.every((f,i)=>sameSlot(f,day.frames[i]))
-const savedFrames=archive=>archive.frames.map(({url,dayContext})=>({...dayContext,url}))
 const archiveKey=a=>JSON.stringify([a.pending,a.frames.map(f=>[f.minute,f.createdAt])])
 const missing=(archive,day)=>{
  const used=new Set([...archive.pending,...archive.frames.map(f=>f.minute)])
@@ -27,91 +23,30 @@ const matchesSite=day=>day.frames.every(f=>f.zones.length===6)&&
  included.frames[0].areas.every(({position},i)=>position.every((v,k)=>
   Math.abs(v-day.frames[0].areas[i]?.position[k])<1))
 
-function DayReadout({frame,first,last}){
- const {acts,weather,zones,total,trains}=frame
- const active=acts.filter(a=>a.phase==='live')
- const next=acts.filter(a=>a.phase==='soon').sort((a,b)=>a.start-b.start)[0]
- const rail=trains.filter(t=>t.start!=null).map(t=>t.name+' la '+time(t.minute)).join(' · ')
- return <div className="day-readout">
-  <div className="between wrap">
-   <h3>{frame.time}{frame.minute>=1440&&<sup>+1</sup>}</h3>
-   <span>{weatherLabel(weather)} · {weather.temp} °C</span>
-  </div>
-  <strong>{fmt(total)} persoane în festival</strong>
-  <p>{first?'Deschiderea porților':last?'Închiderea festivalului':
-    'Intrări '+fmt(frame.entering)+' · Ieșiri '+fmt(frame.leaving)+' în interval'}</p>
-  <div className="day-acts">
-   {zones.filter(z=>z.index<3).map(z=>{
-    const show=active.find(a=>a.stage===z.index)
-    return <div key={z.index}>
-     <span>{z.name}{show&&<b>{show.name}</b>}</span><b>{fmt(z.n)}</b>
-    </div>
-   })}
-  </div>
-  {next&&<p>Urmează {next.name} la {time(next.start)}</p>}
-  {!active.length&&!next&&!first&&!last&&<p>{frame.entering>=frame.leaving?'Publicul sosește la festival.':'Publicul se îndreaptă spre ieșiri.'}</p>}
-  {rail&&<p>Treceri feroviare în interval · {rail}</p>}
- </div>
-}
-
-function DayPlayer({frames,thermal}){
- const {simulate,can}=useUI()
- // Retain the festival minute across sensors and albums, including the
- // hours after midnight. An incomplete archive can have gaps.
- const [at,seek]=useState(null),[playing,play]=useState(false),[failed,fail]=useState(false)
- const index=at==null?0:frames.reduce((best,f,i)=>Math.abs(f.minute-at)<Math.abs(frames[best].minute-at)?i:best,0)
- const last=frames.length-1,frame=frames[index],next=frames[index===last?0:index+1].minute
- const {url,minute}=frame
- useEffect(()=>fail(false),[url])
- useEffect(()=>{
-  if(!playing||!last)return
-  const timer=setTimeout(()=>seek(next),replayInterval*1000)
-  return ()=>clearTimeout(timer)
- },[next,playing,last])
- function move(i){play(false);seek(frames[i].minute)}
- const peak=Math.max(1,...frames.map(f=>f.total))
+function LiveDrone({frames,thermal,synced}){
+ const {monitor}=useUI()
+ const frame=latestCapture(frames,monitor.live.minute)
  return <div className="day-grid">
   <div className="day-preview">
-   <div className="camera-view">
-    <img key={url} src={url} className="generated-frame" alt={(thermal?'Termoviziune simulată':'Simulare aeriană')+' NIBIRU la '+frame.time}
-     onError={()=>{fail(true);play(false)}}/>
-    <span className="live"><Drone size={15}/>{thermal?'Termoviziune simulată':'Ziua 1 · Simulare'}</span>
-    <span className="cam-time">{frame.time}{minute>=1440?' +1':''}</span>
-    {failed&&<div role="alert" className="in-progress">Cadrul salvat nu este disponibil.</div>}
-    {globalThis.document?.fullscreenEnabled&&<button className="expand-drone" aria-label="Comută ecranul complet" onClick={e=>document.fullscreenElement?document.exitFullscreen():e.currentTarget.parentElement.requestFullscreen()}><Maximize size={17}/></button>}
+   <div className="camera-view"><LiveImage mode={thermal?'thermal':'rgb'} expand/></div>
+   <div className="between wrap live-caption">
+    <p>{synced?'Cadre sincronizate':'Imagini de referință'} · Un cadru la {frameInterval/60} min</p>
+    {frame&&<a className="link row" download={'NIBIRU-ziua-1-'+(thermal?'termic-':'')+frame.time.replace(':','-')+(frame.url.startsWith('/api/')?'':'.webp')} href={frame.url}><Download size={15}/>Salvează cadrul</a>}
    </div>
-   <div className="day-controls">
-    <IconButton icon={playing?Pause:Play} label={playing?'Pauză':'Redă ziua 1'} disabled={!last||failed} onClick={()=>play(!playing)}/>
-    <IconButton icon={ChevronLeft} label="Cadrul anterior" disabled={!index} onClick={()=>move(index-1)}/>
-    <label className="day-timeline">
-     <span aria-hidden="true">{frames.map((f,i)=><i key={f.minute} className={index===i?'current':''} style={{height:Math.max(5,100*f.total/peak)+'%'}}/>)}</span>
-     <input type="range" min="0" max={last} value={index} aria-label="Ora cadrului din ziua 1" aria-valuetext={frame.time}
-      onChange={e=>move(+e.target.value)}/>
-     <small>{frames[0].time}</small><small>{frames[last].time}{frames[last].minute>=1440?' +1':''}</small>
-    </label>
-    <IconButton icon={ChevronRight} label="Cadrul următor" disabled={index>=last} onClick={()=>move(index+1)}/>
-    <span>{index+1} / {frames.length}</span>
-   </div>
-  </div>
-  <div className="day-summary">
-   <DayReadout {...{frame,first:index===0&&frame.total===0,last:index===last&&frame.total===0}}/>
    {thermal&&<div className="thermal-key">
     <div><span>Mai rece</span><i aria-hidden="true"/><span>Mai cald</span></div>
-    <p>Contrast termic simulat. Temperatura afișată este cea din prognoză.</p>
+    <p>Contrast termic simulat</p>
    </div>}
-   <div className="between wrap">
-    {can('simulare')&&simulate&&<button className="link row" onClick={()=>simulate(0,minute)}><Atlas size={16}/>Simulare GIS la {frame.time}</button>}
-    {!failed&&<a className="link row" download={'NIBIRU-ziua-1-'+(thermal?'termic-':'')+frame.time.replace(':','-')+(url.startsWith('/api/')?'':'.webp')} href={url}><Download size={15}/>Salvează</a>}
-   </div>
   </div>
+  <LiveStats/>
  </div>
 }
 
 export function DayCamera({scene,mode,choose,openMode}){
- const {event,plan,slots,shows,trains,forecasts,can,monitor}=useUI()
+ const {event,plan,slots,shows,trains,forecasts,can,monitor,liveImages}=useUI()
  const day=useMemo(()=>dayCameraPlan({event,plan,slots,shows,trains,forecasts}),[event,plan,slots,shows,trains,forecasts])
- const [selected,select]=useState(null),[archives,setArchives]=useState({}),[local,setLocal]=useState(null)
- const [job,busy]=useState(null),[error,setError]=useState(''),[problems,setProblems]=useState({})
+ const {select,archives,setArchives,local,setLocal,problems,setProblems,legacy,choices,current}=liveImages
+ const [job,busy]=useState(null),[error,setError]=useState('')
  const thermal=mode==='thermal',archive=archives[mode],problem=problems[mode]
  const setArchive=value=>setArchives(all=>({...all,[mode]:value}))
  const setProblem=value=>setProblems(all=>({...all,[mode]:value}))
@@ -120,25 +55,11 @@ export function DayCamera({scene,mode,choose,openMode}){
  const offline=globalThis.location?.protocol==='file:'
  const admin=can('editCameras')
  useEffect(()=>{
-  let valid=true
   mounted.current=true
-  readLocalDay().then(value=>{if(valid)setLocal(value);else value?.release()}).catch(e=>{if(valid)setError(e.message)})
-  if(!offline)for(const sensor of Object.keys(sensors)){
-   readArchive(fetch,sensor)
-    .then(value=>{if(valid)setArchives(all=>({...all,[sensor]:value}))})
-    .catch(e=>{if(valid)setProblems(all=>({...all,[sensor]:e.message}))})
-  }
-  return ()=>{valid=false;mounted.current=false;stop.current=true}
- },[offline])
- useEffect(()=>()=>local?.release(),[local])
+  return ()=>{mounted.current=false;stop.current=true}
+ },[])
  useEffect(()=>ask(false),[day,archive,mode])
- const choices=[{name:'Seria inclusă',frames:thermal?infrared.frames:included.frames}]
- const legacy=local&&!local.frames.every(f=>f.thermalUrl)
  const hasLocal=local&&(!thermal||!legacy)
- if(hasLocal)choices.push({name:'Seria mea',frames:thermal?local.frames.map(f=>({...f,url:f.thermalUrl})):local.frames})
- if(archive?.frames.length)choices.push({name:'Arhivă AI',frames:savedFrames(archive)})
- const preferred=archive?.frames.length===day.frames.length?choices.at(-1):hasLocal?choices[1]:choices[0]
- const current=choices.find(c=>c.name===selected)??preferred
  const aligned=matchesSite(day)
  const synced=sameDay(current.frames,day)
  const count=archive?missing(archive,day):0
@@ -178,22 +99,24 @@ export function DayCamera({scene,mode,choose,openMode}){
  }
  return <section className="panel day-camera">
   <div className="between wrap day-heading">
-   <div><h3>{monitor.drone.id} · Ziua 1</h3><p>{current.frames.length} cadre salvate · Redare fără costuri</p></div>
+   <div><h3>{monitor.drone.id} · Vedere aeriană</h3></div>
    <div className="tabs" role="group" aria-label="Modul dronei">
     {Object.entries(sensors).map(([id,label])=><button key={id} disabled={job?.paid} aria-pressed={mode===id}
      onClick={()=>{ask(false);setError('');choose(id)}}>{label}</button>)}
    </div>
   </div>
-  {choices.length>1&&<Tabs values={choices.map(c=>c.name)} value={choices.indexOf(current)} onChange={i=>select(choices[i].name)}/>}
-  <DayPlayer frames={current.frames} thermal={thermal}/>
-  <div className="day-bottom">
+  <LiveDrone frames={current.frames} thermal={thermal} synced={synced}/>
+  <details className="live-library">
+   <summary>Surse și pregătire cadre · {current.frames.length} cadre salvate</summary>
+   <div className="day-bottom">
+   {choices.length>1&&<Tabs values={choices.map(c=>c.name)} value={choices.indexOf(current)} onChange={i=>select(choices[i].name)}/>}
    <div className="between wrap">
     <div className="row wrap">
      <button className="link row" disabled={!!job} onClick={()=>openMode('rgb')}><img src={dronePhotoPath} alt=""/>Fotografie etalon · Color</button>
     </div>
     <p>Estimări din scenariu · Fără măsurători live</p>
    </div>
-   {!synced&&<p>Imaginile păstrează datele de la salvare. Simularea GIS folosește configurația actuală.</p>}
+   {!synced&&<p>Fotografiile păstrează condițiile de la salvare. Numărătorile folosesc configurația actuală.</p>}
    {thermal&&legacy&&<p>Seria mea conține doar cadre color. Pentru termoviziune este disponibilă seria inclusă.</p>}
    {job?<div className="between wrap" role="status">
     <strong>{job.paid?'Generare cu plată · '+sensors[mode]:'Se salvează ambele moduri'} · {job.n} / {day.frames.length}</strong>
@@ -220,7 +143,8 @@ export function DayCamera({scene,mode,choose,openMode}){
      </div>
     </details>}
    </>}
-   {error&&<p className="studio-error" role="alert">{error}</p>}
-  </div>
+   {(error||problems.local)&&<p className="studio-error" role="alert">{error||problems.local}</p>}
+   </div>
+  </details>
  </section>
 }

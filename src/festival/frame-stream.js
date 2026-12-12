@@ -64,7 +64,7 @@ function savedProfiles(keys){
 
 // The generator and local player have independent timers. Playback never
 // makes a model request.
-export function createStudio({plan,slots,start,now=Date.now,request=generateFrame,cache,profile=cameraConfig,
+export function createStudio({plan,slots,start,autoplay=true,now=Date.now,request=generateFrame,cache,profile=cameraConfig,
  analyze=request===generateFrame?analyzeFrame:null,makeGuide=cameraReference,later=setTimeout,cancel=clearTimeout}){
  let feeds={},captures={},epoch=0
  const listeners=new Set(),jobs=new Map(),players=new Map(),nextRequest=new Map()
@@ -166,7 +166,7 @@ export function createStudio({plan,slots,start,now=Date.now,request=generateFram
      for(const frame of history)if(frame.analysis?.status==='pending')frame.analysis={status:'interrupted'}
      const done=history.length===limit
      update(key,{id,zone,mode,profileId,limit,history,index:done?0:history.length-1,active:false,playing:false,stored:true})
-     if(done)play(key)
+     if(done&&autoplay)play(key)
     }
    }
   }catch{ /* Private browsing can disable local storage. In-memory playback still works. */ }
@@ -255,7 +255,7 @@ export function createStudio({plan,slots,start,now=Date.now,request=generateFram
      const frames=[...feeds[key].history.slice(0,n),prior],done=frames.length===limit
      if(done)jobs.delete(key)
      update(key,{history:frames,index:done?0:n,active:!done,nextAt:done?null:nextRequest.get(id),stored:null})
-     if(done)play(key)
+     if(done&&autoplay)play(key)
      if(cache){
       let stored=true
       try{await cache.write(storageKey(key,profileId),{signature:signature(scene),history:frames,limit})}catch{stored=false}

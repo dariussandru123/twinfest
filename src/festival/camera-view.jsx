@@ -1,17 +1,17 @@
 import React,{useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react'
-import {Info,Plus,Play,Pause,Square,ChevronRight,RefreshCw,Repeat2,Maximize} from 'lucide-react'
+import {Info,Plus,Play,Square,ChevronRight,RefreshCw,ScanEye} from 'lucide-react'
 import {Atlas,Camera,Broadcast,Drone} from '../signs'
 import {Button,Head,Panel,Photo,Select,Tabs,Tag,colors,fmt,useUI} from './ui'
-import {clock,MAX_AGE,snapshot} from './monitoring'
-import {activeFeeds,cameraConfig,frameKey,BATCH_SIZES,complete,displayed} from './frame-stream'
-import {cameraReference,cameraScene} from './camera-scene'
-import {frameInterval,replayInterval,overviewName} from './camera-profile'
+import {clock,MAX_AGE} from './monitoring'
+import {ExpandView,LiveImage,LiveBar} from './live-panels'
+import {activeFeeds,cameraConfig,frameKey,BATCH_SIZES,complete} from './frame-stream'
+import {ThermalDetections} from './thermal-zoom'
+import {cameraReference,cameraScene,overviewAt} from './camera-scene'
+import {frameInterval,overviewName} from './camera-profile'
 import {drawOverview} from './drone-preview'
 import {dronePhotoPath,matchesDronePhoto,usesDronePhoto} from './drone-reference'
 import {densityColors,densityLabels} from '../photo-layer'
 import {DayCamera} from './day-camera'
-import {ThermalDetections} from './thermal-zoom'
-import {overviewAt} from './camera-scene'
 
 const labelMode=m=>m==='thermal'?'Termoviziune':'Color'
 const minutes=frameInterval/60
@@ -33,23 +33,18 @@ function useFeeds(){
  return useSyncExternalStore(studio.subscribe,studio.getSnapshot,studio.getSnapshot)
 }
 function Latest({z,card=false}){
- const {open}=useUI()
- const feeds=useFeeds()
- const choices=Object.values(feeds).filter(f=>f.zone===z.index)
- const feed=choices.sort((a,b)=>Number(b.active)-Number(a.active)||(b.history.at(-1)?.receivedAt??0)-(a.history.at(-1)?.receivedAt??0))[0]
- const frame=displayed(feed)
- const source=z.sources.find(s=>s.id===feed?.id)||z.sources[0]
- const fixed=z.sources.length
- const picture=<div className={'camera-view'+(source.online?'':' offline')}>
-   {frame?<img className="generated-frame" alt={'Simulare AI · '+labelMode(frame.mode)} src={frame.image}/>:<Photo i={z.img}/>}
-   <span className="live">{feed?.playing&&<i/>}{!card?z.name:feed?feed.id:<><Camera size={14}/>{fixed+(fixed===1?' fixă':' fixe')}</>}</span>
-   <span className="cam-time">{clock(frame?.at??source.t)}</span>
-   <span className="frame-caption">{feed?.active?'Cadre · '+feed.history.length+'/'+feed.limit:feed&&!complete(feed)?'Generare oprită':frame?'AI · '+labelMode(frame.mode)+' · '+(feed.index+1)+'/'+feed.limit:'Imagine exemplu'}</span>
- </div>
- return <button className={card?'panel cam':'zone-picture'} onClick={()=>open('camera',{zone:z.index,id:source.id,mode:feed?.mode})}>
-  {picture}
-  {card&&<><div className="between"><strong>{z.name}</strong><Tag c={source.online?colors[3]:colors[4]} dot>{!source.online?'Fără semnal':feed?.active?'În pregătire':feed?.playing?'Redare AI':complete(feed)?'În pauză':'Online'}</Tag></div>
-   <p>{z.n===null?'Ultimul cadru exclus din estimare':'≈ '+fmt(z.n)+' persoane în zonă · '+z.v+'%'}</p></>}
+ const {open,liveImages}=useUI()
+ const source=z.sources[0],fixed=z.sources.length
+ const label=card?<><Camera size={14}/>{fixed+(fixed===1?' fixă':' fixe')}</>:z.name
+ return <button className={card?'panel cam':'zone-picture'} onClick={()=>open('camera',{zone:z.index,id:source.id})}>
+  <div className={'camera-view'+(source.online?'':' offline')}>
+   {liveImages?.registered?<LiveImage zone={z.index} label={label} online={source.online}/>:<>
+    {source.online&&<Photo i={z.img}/>}<span className="live">{label}</span>
+    <span className="frame-caption">{source.online?'Imagine exemplu':'Fără semnal'}</span>
+   </>}
+  </div>
+  {card&&<><div className="between"><strong>{z.name}</strong><Tag c={source.online?colors[3]:colors[4]} dot>{source.online?'Online':'Fără semnal'}</Tag></div>
+   <p>{z.n===null?'Zona este exclusă din estimare':'≈ '+fmt(z.n)+' persoane în zonă · '+z.v+'%'}</p></>}
  </button>
 }
 export function ZonePicture({zone}){
@@ -60,41 +55,35 @@ export function ZonePicture({zone}){
 function AerialPreview({mode,scene}){
  const {plan,monitor}=useUI()
  const canvas=useRef(null)
- const {slots,hazards,drone:{t}}=monitor
+ const {zones,at,conditions}=monitor
  useEffect(()=>{
-  const {zones,conditions}=snapshot(t,slots,hazards)
-  const heat=conditions.bodies.map(b=>({position:overviewAt(plan,b.spot.point)}))
-  drawOverview(canvas.current,plan,scene,zones,mode,t,heat)
- },[plan,scene,slots,hazards,t,mode])
+  const heat=conditions?.bodies.map(b=>({position:overviewAt(plan,b.spot.point)}))
+  drawOverview(canvas.current,plan,scene,zones,mode,at,heat)
+ },[plan,scene,zones,at,mode,conditions])
  return <canvas className="generated-frame" width="1280" height="720" ref={canvas}
    role="img" aria-label={overviewName+' · '+labelMode(mode)+' · simulare GIS'}/>
 }
 function DronePanel({mode,choose,view}){
- const {plan,monitor}=useUI()
- const [album,showAlbum]=useState(true)
+ const {plan,monitor,liveImages}=useUI()
  const {drone}=monitor
  const scene=useMemo(()=>cameraScene(plan,drone),[plan])
- const feed=useFeeds()[frameKey(drone.id,mode)],frame=displayed(feed)
- const registered=matchesDronePhoto(scene)
- const sample=!frame&&mode==='rgb'&&registered
- if(album&&registered)return <DayCamera {...{scene,mode,choose}} openMode={next=>{choose(next);showAlbum(false)}}/>
+ if(liveImages?.registered)return <DayCamera {...{scene,mode,choose}} openMode={next=>openReference(next)}/>
+ function openReference(next){choose(next);view(next,true)}
  return <section className="panel drone-panel">
   <button className="camera-view" onClick={view} aria-label={'Deschide vederea aeriană · '+labelMode(mode)}>
-   {sample?<img className="generated-frame" src={dronePhotoPath} alt="Fotografie etalon a festivalului"/>:
-    frame?<img className="generated-frame" src={frame.image} alt={'Cadru AI · '+labelMode(mode)}/>:<AerialPreview {...{mode,scene}}/>}
+   <AerialPreview {...{mode,scene}}/>
    <span className="live"><Drone size={16}/>{drone.id}</span>
-   {!sample&&<span className="cam-time">{clock(frame?.at??drone.t)}</span>}
-   <span className="frame-caption">{sample?'Fotografie etalon':frame?'Cadru AI':'Simulare GIS'} · {labelMode(mode)}</span>
+   <span className="cam-time">{clock(monitor.at,true)}</span>
+   <span className="frame-caption">Simulare GIS · {labelMode(mode)}</span>
   </button>
   <div className="drone-details">
    <div className="between wrap"><h3>{overviewName}</h3>
-    <Tag c={colors[3]} dot>{feed?.active?feed.nextAt?'În așteptare':'Se generează':feed?.playing?'Redare AI':complete(feed)?'În pauză':'Online'}</Tag>
+    <Tag c={colors[3]} dot>Simulare GIS</Tag>
    </div>
    <p>Vedere aeriană · altitudine virtuală {fmt(scene.camera.position[2])} m</p>
    <Tabs values={['Color','Termoviziune']} value={mode==='thermal'?1:0} onChange={i=>choose(i?'thermal':'rgb')}/>
-   <p>{sample?'Fotografia ghidează aspectul cadrelor AI. Pozițiile scenelor vin din planul GIS.':mode==='thermal'?'În simularea termică, zonele calde apar mai luminoase.':'Vedere de ansamblu a terenului din planul GIS.'}</p>
+   <p>{mode==='thermal'?'În simularea termică, zonele calde apar mai luminoase.':'Vedere de ansamblu a terenului din planul GIS.'}</p>
    <button className="row link" onClick={view}>Deschide drona <ChevronRight size={17}/></button>
-   {registered&&<button className="row link" onClick={()=>showAlbum(true)}>Înapoi la ziua 1 <ChevronRight size={17}/></button>}
   </div>
  </section>
 }
@@ -113,19 +102,20 @@ export function ActiveSimulations({floating=false}){
  })}</div>
 }
 export function Cameras(){
- const [tab,pick]=useState(0),{open,monitor,go,can}=useUI()
- const [mode,choose]=useState('rgb')
- const {online,sources,zones,drone}=monitor
+ const [tab,pick]=useState(0),{open,monitor,go,can,liveImages}=useUI()
+ const {mode='rgb',choose}=liveImages??{}
+ const {sources,zones,drone}=monitor
  const filtered=zones.filter(z=>[true,z.n!==null,false,z.n===null][tab])
- const view=()=>open('camera',{id:drone.id,mode})
+ const view=(next,reference=false)=>open('camera',{id:drone.id,mode:typeof next==='string'?next:mode,reference})
  return <>
-  <Head title="Surse video" sub={online+' din '+sources.length+' surse online · Un cadru la '+minutes+' min'}>
+  <Head title="Camere">
    <Button icon={Info} onClick={()=>open('method')}>Cum estimăm</Button>
    {can('editCameras')&&<><Button icon={Plus} onClick={()=>open('form',{title:'Adaugă o cameră fixă',wizard:'camera'})}>Adaugă cameră</Button>
-    <Button icon={Play} onClick={view}>Simulează cadre AI</Button></>}
+    <Button icon={ScanEye} onClick={()=>open('camera',{id:drone.id,mode,generation:true})}>Simulează cadre AI</Button></>}
   </Head>
+  <LiveBar/>
   <div className="between wrap"><Tabs values={['Toate','Online','Dronă','Fără semnal']} value={tab} onChange={pick}/>
-   <p className="row"><Broadcast size={16}/>Demo · {clock(monitor.at)}</p>
+   <p className="row"><Broadcast size={16}/>{zones.length} zone · {sources.length-1} camere fixe</p>
   </div>
   <ActiveSimulations/>
   {tab!==3&&<ThermalDetections/>}
@@ -177,9 +167,9 @@ function CaptureControls({source,mode,feed,length,pick}){
  if(other&&!ready)return <><p>Se pregătește seria · {labelMode(other.mode)}</p><Button icon={Square} onClick={()=>studio.stop(frameKey(other.id,other.mode))}>Oprește generarea</Button></>
  return <div className="capture-controls">
   {ready?<div className="series-summary">
-   <strong>{limit} cadre · {limit*replayInterval} s în buclă</strong>
+   <strong>{limit} cadre generate</strong>
    <p>Interval de generare · {minutes} min</p>
-   <p>{feed.stored===true?'Serie salvată în acest browser.':feed.stored===false?'Stocare indisponibilă. Seria rămâne deschisă doar în această pagină.':'Se salvează în browser…'} Redarea nu consumă credit.</p>
+   <p>{feed.stored===true?'Serie salvată în acest browser.':feed.stored===false?'Stocare indisponibilă. Seria rămâne deschisă doar în această pagină.':'Se salvează în browser…'} Vizualizarea nu consumă credit.</p>
   </div>:<>
    {received?<strong>{received} din {limit} cadre pregătite</strong>:<div className="field">Seria de imagini
     <Select label="Număr de cadre" options={BATCH_SIZES.map(n=>n+' cadre · aprox. '+generationDuration(n))} value={length} onChange={v=>pick(+v)}/>
@@ -187,7 +177,7 @@ function CaptureControls({source,mode,feed,length,pick}){
    {connection?.error?<Button icon={RefreshCw} onClick={retry}>Verifică serverul</Button>:
     <Button variant="primary" icon={Play} disabled={!connection?.configured} onClick={start}>{!connection?'Verific conexiunea…':received?'Continuă generarea':'Generează seria'}</Button>}
    <p>{received?'Au rămas '+(limit-received)+(limit-received===1?' cadru.':' cadre.'):'Poți vedea fiecare imagine imediat ce este gata.'} Fiecare cadru generat consumă credit. Analiza se taxează separat.</p>
-   <p>Generăm câte un cadru la {minutes} de minute. La final, redarea locală afișează fiecare cadru timp de {replayInterval} secunde.</p>
+   <p>Generăm câte un cadru la {minutes} de minute.</p>
   </>}
   {error&&<p className="studio-error" role="alert">{error}</p>}
   {received>0&&(confirm?<div className="remove-series"><p>Ștergi cele {received} cadre? Generarea unei noi serii va consuma credit.</p>
@@ -222,26 +212,18 @@ function AnalysisResult({frame,drone,show,toggle}){
   <span>{live?'Pe hartă în „Imagini AI”':'Cadru din istoric'} · Încredere de minimum 70%</span>
  </div>
 }
-function MonitorScreen({source,z,mode,feed,info,photo}){
- const {plan,studio}=useUI()
- const [view,setView]=useState(null),[points,setPoints]=useState(false)
- const ready=complete(feed),key=frameKey(source.id,mode)
- const chosen=displayed(feed),scene=info.scene
- useEffect(()=>{if(ready||feed?.history.length===1)setView(null)},[ready,feed?.history.length])
+function MonitorScreen({source,z,mode,feed,info,photo,reference}){
+ const {plan,liveImages,monitor}=useUI()
+ const [view,setView]=useState(reference?'photo':null),[points,setPoints]=useState(false)
+ const chosen=feed?.history.at(-1),scene=info.scene
  const guide=!!info.guide&&view==='guide'
- const sample=!!photo&&(view==='photo'||(!view&&!chosen&&mode==='rgb'&&matchesDronePhoto(scene)))
- const frame=guide||sample?null:chosen
- function togglePlay(){
-  setView(null)
-  if(feed.playing)studio.pause(key)
-  else studio.play(key)
- }
- function inspect(which){
-  if(ready)studio.pause(key)
-  setView(which)
- }
+ const sample=!!photo&&(view==='photo'||(!view&&!liveImages?.registered&&!chosen&&mode==='rgb'&&matchesDronePhoto(scene)))
+ const frame=!guide&&!sample&&(!liveImages?.registered||view==='ai')?chosen:null
+ const live=liveImages?.registered&&!guide&&!sample&&!frame
+ function inspect(which){setView(which)}
  return <div className="monitor-screen">
   <div className={'camera-view studio-screen'+(source.online?'':' offline')}>
+   {live?<LiveImage mode={mode} zone={z?.index} online={source.online} label={source.id+' · '+labelMode(mode)} expand={source.drone}/>:<>
    {sample?<img className="generated-frame" src={photo} alt="Fotografie etalon NIBIRU"/>:
     guide?<img className="generated-frame" src={info.guide} alt="Perspectivă GIS pentru camera virtuală"/>:
     frame?<img className="generated-frame" src={frame.image} alt={labelMode(frame.mode)+' · cadru generat AI'}/>:
@@ -251,23 +233,20 @@ function MonitorScreen({source,z,mode,feed,info,photo}){
      <title>{densityLabels[level]} · {Math.round(confidence*100)}%</title></circle>)}
    </svg>}
    <span className="live">{source.id} · {sample?'Etalon':guide?'GIS':frame||source.drone?labelMode(mode):'DEMO'}</span>
-   {!guide&&!sample&&<span className="cam-time">{clock(frame?.at??source.t)}</span>}
-   <span className="frame-caption">{sample?'Fotografie de referință':guide?'Referință GIS 3D':frame?ready?'Simulare AI':'Previzualizare AI':source.drone?'Simulare GIS':'Imagine exemplu'}</span>
-   {source.drone&&globalThis.document?.fullscreenEnabled&&<button className="expand-drone" aria-label="Comută ecranul complet" onClick={e=>document.fullscreenElement?document.exitFullscreen():e.currentTarget.parentElement.requestFullscreen()}><Maximize size={17}/></button>}
+   {!guide&&!sample&&<span className="cam-time">{clock(frame?.at??monitor.at)}</span>}
+   <span className="frame-caption">{sample?'Fotografie de referință':guide?'Referință GIS 3D':frame?'Ultimul cadru AI':source.drone?'Simulare GIS':'Imagine exemplu'}</span>
+   {source.drone&&<ExpandView>
+    {sample||guide||frame?<img className="generated-frame" src={sample?photo:guide?info.guide:frame.image} alt="Imagine de referință"/>:scene&&<AerialPreview {...{mode,scene}}/>}
+   </ExpandView>}
+   </>}
    {feed?.active&&!feed.nextAt&&!guide&&chosen?.analysis?.status!=='pending'&&<div className={'in-progress'+(frame||sample?' with-frame':'')} role="status">{feed.history.length} din {feed.limit} cadre pregătite</div>}
   </div>
-  {ready&&<div className="series-player">
-   <Button icon={feed.playing?Pause:Play} onClick={togglePlay}>{feed.playing?'Pauză':'Redă'}</Button>
-   <input type="range" min="1" max={feed.limit} value={feed.index+1} aria-label="Cadru afișat" onChange={e=>{setView(null);studio.seek(key,+e.target.value-1)}}/>
-   <strong>{feed.index+1} / {feed.limit}</strong>
-   <span title="Redare locală"><Repeat2 size={16}/> {replayInterval} s/cadru</span>
-  </div>}
   <div className={'filmstrip'+(chosen?' complete-series':'')}>
    {photo&&<button aria-pressed={sample} onClick={()=>inspect(sample?'preview':'photo')}><img src={photo} alt=""/>Etalon</button>}
    {info.guide&&<button aria-pressed={guide} onClick={()=>inspect(guide?null:'guide')}><img src={info.guide} alt=""/>GIS 3D</button>}
-   {chosen?feed.history.map((f,i)=><button key={i} aria-label={'Cadrul '+(i+1)+' · '+clock(f.at)} title={clock(f.at)} aria-pressed={frame===f} onClick={()=>{setView(null);studio.seek(key,i)}}>
-     <img src={f.image} alt=""/>
-   </button>):<p>{feed?.active?'Primul cadru va apărea aici imediat ce este gata.':photo?'Folosim fotografia la fiecare generare. Planul GIS stabilește poziția scenelor și a căilor de acces.':source.drone?'Previzualizarea folosește planul GIS.':source.online?'Primul cadru folosește planul GIS 2D și 3D.':'Sursa nu mai transmite.'}</p>}
+   {chosen&&<button aria-pressed={!!frame} onClick={()=>inspect(frame?null:'ai')}><img src={chosen.image} alt=""/>Ultimul cadru AI</button>}
+   {liveImages?.registered&&(guide||sample||frame)&&<button onClick={()=>inspect(null)}>Revino la live</button>}
+   {!chosen&&<p>{feed?.active?'Primul cadru va apărea aici imediat ce este gata.':photo?'Folosim fotografia la fiecare generare. Planul GIS stabilește poziția scenelor și a căilor de acces.':source.drone?'Previzualizarea folosește planul GIS.':source.online?'Imaginea arată zona. Numărătoarea este specifică sectorului selectat.':'Sursa nu mai transmite.'}</p>}
   </div>
   {frame&&<AnalysisResult {...{frame,drone:source.drone,show:points,toggle:()=>setPoints(v=>!v)}}/>}
   {scene?<div className="shot-meta">
@@ -279,7 +258,7 @@ function MonitorScreen({source,z,mode,feed,info,photo}){
  </div>
 }
 
-export function CameraDetail({zone,id,mode:initialMode}){
+export function CameraDetail({zone,id,mode:initialMode,reference,generation}){
  const {monitor,go,can,plan}=useUI()
  const feeds=useFeeds()
  const [current,select]=useState(()=>id||monitor.zones.find(z=>z.index===zone)?.sources[0]?.id||monitor.drone.id)
@@ -288,14 +267,9 @@ export function CameraDetail({zone,id,mode:initialMode}){
  const device=monitor.sources.find(s=>s.id===current)
  const mode=device?.drone?preference:'rgb'
  const key=frameKey(current,mode),feed=feeds[key]
- const frame=displayed(feed)
- // Keep the viewer's simulated headcounts on the displayed frame's clock,
- // even during pause, replay or after restoring an older sequence.
- const at=frame?.at??(device?.drone?device.t:null)
- const replay=useMemo(()=>at==null?null:snapshot(at,monitor.slots,monitor.hazards),[at,monitor.slots,monitor.hazards])
- const source=replay?.sources.find(s=>s.id===current)??device
- const sample=replay||monitor
- const z=sample.zones.find(z=>z.index===source?.zone)
+ const source=device
+ const at=monitor.at
+ const z=monitor.zones.find(z=>z.index===source?.zone)
  const info=useMemo(()=>{
   try{
    const scene=cameraScene(plan,source)
@@ -312,7 +286,7 @@ export function CameraDetail({zone,id,mode:initialMode}){
  }
  return <div className="studio-layout">
   <div className="studio-left">
-   <MonitorScreen key={key} {...{source,z,mode,feed,info,photo}}/>
+   <MonitorScreen key={key} {...{source,z,mode,feed,info,photo}} reference={reference&&source.id===id&&mode===initialMode}/>
    <div className="shot-actions">
     <button className="link row" onClick={()=>go('live',z?.index)}><Atlas size={16}/>{source.drone?'Vezi harta festivalului':'Vezi zona pe hartă'}</button>
     {source.drone&&can('teren')?<button className="link row" onClick={()=>go('teren')}>Teren GIS<ChevronRight size={16}/></button>:
@@ -330,18 +304,22 @@ export function CameraDetail({zone,id,mode:initialMode}){
     </select>
    </label>
    {source.drone?<Tabs values={['Color','Termoviziune']} value={mode==='thermal'?1:0} onChange={i=>choose(i?'thermal':'rgb')}/>:<p>Cameră color · Termoviziune disponibilă doar pe dronă.</p>}
-   {can('editCameras')?<CaptureControls key={key} {...{source,mode,feed,length,pick}}/>:<p>Administratorul poate porni generarea imaginilor AI.</p>}
    <div className="camera-counts">
    {source.drone?<><strong>Estimări simulate · {clock(at)}</strong>
-    <p>Public estimat<b>{sample.total==null?'Fără date':'≈ '+fmt(sample.total)+' pers.'}</b></p>
-    <p>Zone cu numărători<b>{sample.covered.length} din {sample.zones.length}</b></p>
+    {monitor.live&&<p>În festival<b>{fmt(monitor.live.frame.total)} pers.</b></p>}
+    <p>În zonele acoperite<b>{monitor.total==null?'Fără date':'≈ '+fmt(monitor.total)+' pers.'}</b></p>
+    <p>Zone cu numărători<b>{monitor.covered.length} din {monitor.zones.length}</b></p>
     <small>Estimările provin de la camerele fixe.{mode==='thermal'?' Termoviziunea este simulată, fără măsurători de temperatură.':''}</small>
-   </>:source.online?<><strong>Estimări simulate · {clock(at??source.t)}</strong>
+   </>:source.online?<><strong>Estimări simulate · {clock(at)}</strong>
     {z.sources.filter(s=>s.sector===source.sector).map(s=><p key={s.id}>{s.id}<b>{fmt(s.count)} pers.</b></p>)}
     <p>Sector {source.sector+1}<b>≈ {fmt(source.estimate)} pers.</b></p>
     <p>Total zonă<b>≈ {fmt(z.n)} pers.</b></p>
     <small>Numărători demo independente de imaginile AI.</small>
    </>:<p>Ultimul cadru a sosit la {clock(source.t)}. După {MAX_AGE} de secunde fără imagini noi, zona se exclude din estimare.</p>}</div>
+   {can('editCameras')&&<details className="live-library" open={!!(generation||feed?.active)}>
+    <summary>Generare opțională de cadre AI</summary>
+    <CaptureControls key={key} {...{source,mode,feed,length,pick}}/>
+   </details>}
   </div>
  </div>
 }

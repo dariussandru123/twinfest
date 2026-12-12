@@ -136,8 +136,11 @@ function GroupInfo({group,view,motion,zones,close}){
 
 export function useTwin(result){
   const {plan}=useUI()
-  const terrain=useMemo(()=>twinGeometry(plan),[plan])
-  const layout=useMemo(()=>typeof document==='undefined'?null:crowdLayout(plan,terrain),[plan,terrain])
+  return usePlanTwin(plan,result)
+}
+export function usePlanTwin(plan,result){
+  const terrain=useMemo(()=>plan?twinGeometry(plan):null,[plan])
+  const layout=useMemo(()=>!plan||typeof document==='undefined'?null:crowdLayout(plan,terrain),[plan,terrain])
   const motion=useMemo(()=>crowdMotion(result,layout),[layout,result])
   const geometry=useMemo(()=>{
     if(!layout?.entrances?.length)return terrain
@@ -148,7 +151,7 @@ export function useTwin(result){
     landmarks[5]=central?.points[Math.floor(central.points.length/2)]
     return {...terrain,landmarks}
   },[layout,terrain])
-  const places=useMemo(()=>collectPlaces(geometry,layout?.facilities??layout?.services??[]),[geometry,layout])
+  const places=useMemo(()=>geometry?collectPlaces(geometry,layout?.facilities??layout?.services??[]):[],[geometry,layout])
   const visits=useMemo(()=>visitsByPlace(places,motion?.tracks??[]),[places,motion])
   return {plan,geometry,layout,motion,places,visits}
 }
@@ -168,11 +171,13 @@ function gateView(geometry,gate,width,height,amount,orientation=cameraHome){
   return {...home,zoom,dx:amount*(width/2-x),dy:amount*(height/2-y)}
 }
 
-function CartoGround({geometry,view,onStatus}){
+function CartoGround({geometry,view,onStatus,preparing}){
   const host=useRef(),map=useRef()
+  // Revealing the prepared map must keep the same WebGL canvas and tiles.
+  const waitForIdle=useRef(preparing)
   usePaint(()=>{
     try{
-      map.current=mountTwinBasemap(host.current,twinBasemapCamera(geometry,view),onStatus)
+      map.current=mountTwinBasemap(host.current,twinBasemapCamera(geometry,view),onStatus,waitForIdle.current)
     }catch{
       host.current.replaceChildren()
       onStatus(false)
@@ -204,7 +209,7 @@ function MapGround({geometry,view,base,onStatus}){
   return <canvas ref={canvas} aria-hidden="true"/>
 }
 
-export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hold,resume,dismiss,eventGroup,minimal,setMinimal}){
+export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hold,resume,dismiss,eventGroup,minimal,setMinimal,onBackground}){
   const {plan,geometry,layout,motion,places,visits}=twin
   const [base,,baseRevision]=useBackground(),[tilesOk,reportTiles]=useState(null)
   const lastRevision=useRef(baseRevision)
@@ -290,6 +295,9 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     drawSite(ground.current,geometry,view,null,base==='Plan'||!tilesOk)
     drawBuildings(roofs.current,geometry,view)
   },[geometry,view,base,tilesOk])
+  useEffect(()=>{
+    if(base!=='CARTO'||tilesOk!==null)onBackground?.(base!=='CARTO'||tilesOk)
+  },[base,tilesOk,onBackground])
   usePaint(()=>{
     const c=clock.current
     c.draw=t=>{
@@ -307,7 +315,7 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     const place=hitPlace(projected,x,y)
     if(place){select(place);return}
     if(selected||filter){close();return}
-    if(!motion)return
+    if(!motion||!pause)return
     const minute=clock.current.minute
     const radius=groupRadius(view.scale)
     let best=null,margin=e.pointerType==='touch'?11:5
@@ -420,7 +428,7 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
   return <div className="twin-map" data-minimal={minimal} role="group" aria-label={'Plan '+plan.name+' · '+time(frame.minute)} data-notice={notice?.kind} data-critical={notice?.kind==='busy'&&notice.pause}>
     <div className="twin-viewport" ref={wrap}>
     <div className="twin-drag" data-hit={!!hovered} {...handlers}>
-      {base==='CARTO'?<CartoGround key={baseRevision} {...{geometry,view}} onStatus={reportTiles}/>:
+      {base==='CARTO'?<CartoGround key={baseRevision} {...{geometry,view}} onStatus={reportTiles} preparing={!!onBackground}/>:
         base==='Satelit'&&<MapGround key={baseRevision} {...{geometry,view,base}} onStatus={reportTiles}/>}
       <canvas ref={ground}/><canvas ref={people}/><canvas ref={roofs}/>
       <svg className="twin-overlay" width="100%" height="100%" viewBox={'0 0 '+width+' '+height} preserveAspectRatio="none" aria-hidden="true">

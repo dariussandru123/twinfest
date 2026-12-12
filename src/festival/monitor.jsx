@@ -1,10 +1,10 @@
-import {Crew as Users,Camera as Video,Focus as ScanLine,Alert as Bell,Broadcast as Radio} from '../signs'
+import {Crew as Users,Camera as Video,Focus as ScanLine,Alert as Bell} from '../signs'
 import React,{useId,useMemo,useState} from 'react'
 export {CameraDetail,Cameras} from './camera-view'
 import {Info} from 'lucide-react'
-import {useUI,fmt,colors,Button,Select,Tag,Head,Panel,Bar,Stages,Alerts} from './ui'
+import {useUI,fmt,colors,Button,Select,Tag,Panel} from './ui'
 import {clock,historyFor,MAX_AGE,STEP} from './monitoring'
-import {frameInterval,replayInterval} from './camera-profile'
+import {frameInterval} from './camera-profile'
 
 const windows=[5,15,60]
 const count=n=>n==null?'—':'≈ '+fmt(n)
@@ -31,7 +31,7 @@ export function CrowdMetrics(){
    </svg>:<div className="indicator" aria-hidden="true">{(i===1?sources:i===2?zones:i===3?active:[]).map((obj,j)=><i key={j} style={{background:i===3?obj.color:(i===1?obj.online:obj.n!=null)?c:colors[4]}}/>)}</div>}
   </button>)}</div>
 }
-export function CrowdChart({initial=1,home=false}){
+export function CrowdChart({initial=1}){
  const {monitor,open}=useUI(),[range,select]=useState(initial),[hover,inspect]=useState(null),uid=useId()
  const [area,pickArea]=useState(0),zoneIndex=monitor.covered[area-1]?.index??null
  const samples=useMemo(()=>historyFor(monitor,windows[range],zoneIndex),[monitor,range,zoneIndex])
@@ -42,10 +42,6 @@ export function CrowdChart({initial=1,home=false}){
  const line=samples.map(({total},i)=>(i?'L':'M')+x(i)+' '+y(total)).join(' ')
  const index=Math.min(hover??last,last),sample=samples[index],tone=colors[0]
  return <Panel className="crowd-panel" title="Evoluția publicului" action={<Select label="Interval de monitorizare" value={range} options={windows.map(m=>'Ultimele '+m+' min')} onChange={v=>select(+v)}/>}>
- {home&&samples.length>0&&<div className="headcount">
-   <strong>{fmt(points.at(-1))}</strong><span>persoane estimate</span>
-   <small>{points.at(-1)>points[0]?'+':''}{fmt(points.at(-1)-points[0])} în {windows[range]} min</small>
- </div>}
  {!samples.length?<p className="empty">Nicio zonă nu are date recente.</p>:<div className="chart-wrap">
   <div className="legend between wrap">
    <span className="video-legend"><i style={{background:tone}}/>Estimare demo · {STEP} s
@@ -70,42 +66,17 @@ export function CrowdChart({initial=1,home=false}){
  </div>}
  </Panel>
 }
-export function Dashboard(){
- const {go,active,monitor}=useUI()
- const {online,sources,covered,zones}=monitor
- return <div className="overview">
- <div className="overview-title"><h1>Panou general</h1><button className="btn primary" onClick={()=>go('live')}><Radio size={17}/>Monitorizare live</button></div>
- <div className="overview-grid">
-  <div className="audience">
-   <CrowdChart home/>
-   <div className="feed-totals">
-    <button onClick={()=>go('camere')}><strong>{online}<small> / {sources.length}</small></strong>Surse online</button>
-    <button onClick={()=>go('raport')}><strong>{covered.length}<small> / {zones.length}</small></strong>Zone acoperite</button>
-    <button onClick={()=>go('alerte')}><strong>{active.length}</strong>Alerte active</button>
-   </div>
-  </div>
-  <Panel className="on-stage" title="Acum pe scenă" action={<button className="link" onClick={()=>go('program')}>Program</button>}><Stages poster/></Panel>
- </div>
- <div className="overview-grid lower">
- <Panel title="Alerte active" action={<button className="link" onClick={()=>go('alerte')}>Vezi toate</button>}><Alerts compact data={active}/></Panel>
- <Panel title="Ocuparea scenelor" action={<button className="link" onClick={()=>go('live')}>Vezi pe hartă</button>}>
- <div className="stack pad-y">{monitor.covered.filter(z=>z.index<3).map(({index,name,v})=>{
- const c=v>=100?colors[4]:v>=80?colors[2]:colors[1]
- return <div key={index}><div className="between"><strong>{name}</strong><b style={{color:c}}>{v}%</b></div><Bar c={c} val={v}/></div>})}
- {!monitor.covered.some(z=>z.index<3)&&<p>Fără scene monitorizate.</p>}</div>
- </Panel></div></div>
-}
 export function Method(){
  const {go,monitor}=useUI()
  return <>
   <Tag>Simulare video · {clock(monitor.at)}</Tag>
   <h3>Public prezent în zonele acoperite</h3>
-  <p>Pentru camerele fixe, simulăm numărul de persoane la fiecare {STEP} secunde. Graficul se actualizează și când redarea imaginilor este oprită.</p>
-  <p>O singură dronă arată întregul festival în mod color sau termic. Drona afișează totalul estimat de camerele fixe, fără să adauge persoane la numărătoare.</p>
+  <p>Pentru camerele fixe, simulăm numărul de persoane la fiecare {STEP} secunde. Numărătorile și harta urmează același ceas accelerat. Estimarea pentru întregul festival include și spațiile comune.</p>
+  <p>O singură dronă arată întregul festival în mod color sau termic. Detaliile aeriene ale zonelor sunt decupaje din același cadru. Numărătorile pe sectoare sunt simulate separat.</p>
   <p>Analizăm separat densitatea vizibilă în fiecare cadru AI. Verificăm aspectul fotografic și poziția reperelor dronei față de plan. În „Imagini AI” apar doar punctele cu un scor de încredere de cel puțin 70%. Zonele fără puncte rămân necunoscute.</p>
   <p>Punctele apar pe hartă după analiză și expiră la {frameInterval/60} de minute de la primirea imaginii. Sunt date simulate și nu modifică numărătorile sau alertele.</p>
-  <p>După pornirea unei serii, generăm câte un cadru la {frameInterval/60} de minute pentru fiecare sursă. Redarea locală arată fiecare imagine timp de {replayInterval} secunde. Termoviziunea este simulată. Nu măsurăm temperaturi din imagini.</p>
-  <p>Fiecare zonă e împărțită în sectoare distincte. Folosim mediana ultimelor trei valori recente de la o sursă sau media dacă sunt mai puține. Când două surse văd același sector, facem media estimărilor lor. Rotunjim numărul de persoane pe zonă la 5 sau 10.</p>
+  <p>Drona afișează cel mai recent cadru salvat până la ora curentă. Intervalul între fotografii este de {frameInterval/60} de minute de festival. Termoviziunea este simulată. Nu măsurăm temperaturi din imagini.</p>
+  <p>Fiecare zonă e împărțită în sectoare distincte. Folosim mediana ultimelor trei valori recente de la o sursă sau media dacă sunt mai puține. Când două surse văd același sector, facem media estimărilor lor.</p>
   <p>Ignorăm observațiile mai vechi de {MAX_AGE} secunde. Dacă lipsește un sector, excludem zona din total și din tot intervalul afișat. Astfel, pierderea semnalului nu apare ca o plecare a publicului.</p>
   <p>Unghiul camerei, lumina și persoanele ascunse în mulțime pot afecta estimarea. Graficul nu măsoară vizitatorii unici.</p>
   <Button icon={Video} onClick={()=>go('camere')}>Vezi sursele video</Button>
