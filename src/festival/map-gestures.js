@@ -13,7 +13,7 @@ export function transformCamera(geometry,camera,width,height,changes,from,to=fro
   return next
 }
 
-export function useMapGestures({wrap,geometry,camera,width,height,setCamera,hover,tap,manual}){
+export function useMapGestures({wrap,geometry,camera,width,height,setCamera,hover,tap,manual,canDoubleClickZoom}){
   const pointers=useRef(new Map()),pending=useRef(null),animation=useRef(0)
   const moved=useRef(false),wheel=useRef()
   const current=()=>pending.current??camera
@@ -91,7 +91,10 @@ export function useMapGestures({wrap,geometry,camera,width,height,setCamera,hove
     onPointerLeave:()=>hover(null),
     onPointerCancel:remove,
     onLostPointerCapture:remove,
-    onDoubleClick:e=>scale(1.6,local(e))
+    onDoubleClick(e){
+      const point=local(e)
+      if(canDoubleClickZoom(point))scale(1.6,point)
+    }
   }
   return {scale,transform,handlers}
 }

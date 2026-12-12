@@ -11,7 +11,7 @@ import Setup from './Setup'
 import {formats,readPlan} from './imports'
 import {perimeter} from './perimeter'
 
-import {BackgroundPicker,Credit,useBackground} from './map-background'
+import {BackgroundPicker,CartoAccess,Credit,useBackground} from './map-background'
 import {localPlan} from './plan'
 const fmt=n=>n.toLocaleString('ro-RO',{maximumFractionDigits:2})
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
@@ -31,7 +31,7 @@ export default function MapEditor({starting,menu=brand,active=true,onSave,live,o
 function Workspace({starting,configure,menu,activePage,onSave,live,onLive,photoData}){
  const [plan,setPlan]=useState(starting||restore),history=useRef([]),future=useRef([]),baseline=useRef(plan)
  const [edit,setEdit]=useState(false),[selected,setSelected]=useState(null),[tool,setTool]=useState(''),[mode,setMode]=useState(true)
- const [base,setBackground]=useBackground(),[bad,setBad]=useState(false),[ready,setReady]=useState(false),[fail,setFail]=useState(false)
+ const [base,setBackground,baseRevision]=useBackground(),[bad,setBad]=useState(false),[ready,setReady]=useState(false),[fail,setFail]=useState(false)
  const [area,setArea]=useState('Festival')
  const [aside,setAside]=useState(window.innerWidth>740),[hidden,setHidden]=useState([]),[labels,setLabels]=useState(true),[pins,setPins]=useState([]),[spots,setSpots]=useState([])
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(null),[popup,setPopup]=useState(''),[msg,setMsg]=useState(''),[expanded,setExpanded]=useState(false)
@@ -154,7 +154,7 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive,photoD
  useEffect(()=>{if(ready){update(map.current,shown,active,mode);refresh(map.current)}},[ready,shown,selected,mode])
  useEffect(()=>{if(ready)toggleNames(map.current,labels)},[ready,labels])
  useEffect(()=>{if(ready)refresh(map.current)},[ready,labels,samples,showPhotos,activePage])
- useEffect(()=>{if(ready){setBad(false);setBase(map.current,base)}},[base,ready])
+ useEffect(()=>{if(ready){setBad(false);setBase(map.current,base)}},[base,ready,baseRevision])
  useEffect(()=>{tip.current.hidden=true;view.current.style.setProperty('--pointer',tool?'crosshair':'grab')},[tool,selected])
  useEffect(()=>{
  const keys=e=>{
@@ -220,7 +220,7 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive,photoD
  </>}
  <div className="basemaps"><h4>Fundal hartă</h4><div>{Object.keys(backgrounds).map((b,i)=><button key={b} aria-pressed={base===b} className={base===b?'current':''} onClick={()=>{
    setBackground(b)
- }}><span className={'sample sample'+i}>{base===b&&<Check size={14}/>}</span>{b==='Plan'?'Plan local':b}</button>)}</div></div>
+ }}><span className={'sample sample'+i}>{base===b&&<Check size={14}/>}</span>{b==='Plan'?'Plan local':b}</button>)}</div>{base==='CARTO'&&<CartoAccess wide failed={bad}/>}</div>
  </aside>}
  <section className="workspace">
  <div ref={view} className="map"/>{base==='Plan'&&<div className="grid"/>}
@@ -251,7 +251,7 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive,photoD
  <Btn className="float" label={expanded?'Ieși din ecran complet':'Ecran complet'} onClick={()=>{setExpanded(!expanded);setAside(expanded&&window.innerWidth>740)}}>{expanded?<Minimize/>:<Maximize/>}</Btn></div>
  {tool?<div className="float instruction"><MousePointer2/>{action}<Btn label="Anulează plasarea" onClick={()=>setTool('')}><X/></Btn></div>:edit&&<div className="float instruction"><MousePointer2/>Selectează un element sau adaugă unul din panou.</div>}
  {bad&&base!=='Plan'&&<button className="float offline" onClick={()=>setBackground('Plan')}>{bad} · Treci la plan</button>}
- {!aside&&<BackgroundPicker/>}
+ {!aside&&<BackgroundPicker failed={bad}/>}
  {fail&&!bad&&<Credit base={base}/>}
  </section>
  </main>

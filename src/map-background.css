@@ -1,13 +1,17 @@
 .festival .map-background{
-  display:inline-flex;position:relative;align-items:center;gap:7px;min-height:34px;
-  padding:0 10px;font-size:12px;line-height:1;font-weight:600;white-space:nowrap;cursor:pointer
+  display:inline-flex;position:relative;align-items:center;min-height:34px;
+  padding:0;font-size:12px;line-height:1;font-weight:600;white-space:nowrap;cursor:pointer
+}
+.festival .map-background>label{
+  position:relative;display:flex;align-items:center;gap:7px;padding:0 10px;align-self:stretch;
+  margin:0;font-size:inherit;color:inherit;line-height:1;cursor:pointer
 }
 .festival .map-background select{
   position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;cursor:pointer;
   margin:0;padding:0;appearance:auto
 }
-.festival .map-background option{background:#15232f;color:#f2f6fb}
-.festival .map-background:focus-within{outline:2px solid #efa0d3;border-radius:6px}
+.festival .map-background option{background:var(--card);color:var(--light)}
+.festival .map-background:focus-within{outline:2px solid var(--accent);border-radius:6px}
 .festival .gis :is(.setup-map,.workspace)>.map-background{
   position:absolute;top:20px;right:200px;background:var(--paper,#fff);color:var(--ink,#162730);
   border-radius:9px;border:1px solid var(--line);min-height:42px;box-shadow:0 3px 12px #0001
@@ -18,8 +22,8 @@
 }
 .festival .map-credit a{color:inherit;text-decoration:none}
 .festival .map-credit a:hover{text-decoration:underline}
-.festival .twin-orbit .map-background{border-right:1px solid #ffffff24}
-.festival .twin-orbit .map-background:hover{background:#253b49}
+.festival .twin-orbit .map-background{border-right:1px solid var(--line)}
+.festival .twin-orbit .map-background:hover{background:var(--hover,#f4f4f4)}
 .festival .twin-north{bottom:22px}
 @media(max-width:980px){
   .festival .gis :is(.setup-map,.workspace)>.map-background{right:20px;top:74px}
@@ -28,9 +32,54 @@
   .festival .gis :is(.setup-map,.workspace)>.map-background{top:66px;right:10px;min-height:36px}
 }
 @container(max-width:675px){
-  .festival .twin-orbit .map-background{padding-inline:9px}
+  .festival .twin-orbit .map-background>label{padding-inline:9px}
   .festival .twin-orbit .map-background span,.festival .twin-orbit .map-background svg:nth-of-type(2){display:none}
 }
 @container(max-width:410px){
-  .festival .twin-orbit .map-background{position:absolute;right:0;top:44px;background:#0d1924f2;border:1px solid #ffffff26;border-radius:6px}
+  .festival .twin-orbit .map-background{position:absolute;right:0;top:44px;background:var(--map-panel);border:1px solid var(--line);border-radius:6px}
 }
+
+.festival .map-background .carto-access,.festival .gis .basemaps .carto-wide{
+  display:inline-flex;flex-direction:row;align-items:center;justify-content:center;position:relative;gap:7px;
+  padding:0 9px;min-height:32px;cursor:pointer;background:transparent;color:inherit;border:0;
+  border-left:1px solid #8797aa42;border-radius:0
+}
+.festival .gis .basemaps .carto-wide{
+  border:none;justify-content:flex-start;padding:0 3px;margin-top:8px;min-height:24px;
+  font-size:12px;font-weight:550;flex:none
+}
+.festival .carto-access[data-error=true] svg{color:var(--warning,#985400)}
+.festival .carto-access:hover{background:#89a4c724;border-radius:5px}
+.festival dialog.carto-dialog{
+  box-sizing:border-box;position:fixed;inset:0;width:min(380px,calc(100vw - 32px));height:fit-content;
+  max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--line);border-radius:16px;
+  background:var(--card);color:var(--light);box-shadow:0 16px 70px #0007;margin:auto;padding:0;white-space:normal;
+  text-align:left;font-size:14px;line-height:1.45;font-weight:400;letter-spacing:normal
+}
+.festival dialog.carto-dialog:not([open]){display:none}
+.festival .carto-dialog::backdrop{background:#040d18a3}
+.festival dialog.carto-dialog form{padding:20px;display:grid;gap:13px;margin:0}
+.festival dialog.carto-dialog :is(header,footer){
+  display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;
+  height:auto;min-height:0;padding:0;border:0;background:transparent;position:static;color:inherit
+}
+.festival dialog.carto-dialog strong{font-size:18px;font-weight:620;letter-spacing:-.03em}
+.festival dialog.carto-dialog .carto-status{border-left:2px solid var(--coverage,#03736a);padding-left:12px}
+.festival dialog.carto-dialog b{font-size:13px;color:var(--coverage,#03736a);font-weight:600}
+.festival dialog.carto-dialog p{color:var(--muted);font-size:13px;line-height:1.5;margin:3px 0 0}
+.festival dialog.carto-dialog p[role=alert]{color:var(--critical,#ba3029)}
+.festival dialog.carto-dialog a{display:inline-flex;align-items:center;gap:6px;color:var(--coverage,#03736a);font-size:13px;width:fit-content}
+.festival dialog.carto-dialog label{display:grid;gap:7px;font-size:13px;color:inherit;margin:2px 0 -7px}
+.festival dialog.carto-dialog input{
+  display:block;box-sizing:border-box;width:100%;margin:0;height:40px;border:1px solid var(--line);
+  border-radius:8px;background:var(--control);color:var(--light);font-size:13px;padding:0 10px
+}
+.festival dialog.carto-dialog input::placeholder{color:var(--muted)}
+.festival dialog.carto-dialog button{
+  display:flex;flex:none;flex-direction:row;align-items:center;justify-content:center;min-width:0;min-height:30px;
+  padding:6px;border-radius:8px;background:transparent;color:inherit;border:none;cursor:pointer;font-size:13px
+}
+.festival dialog.carto-dialog button:hover{background:var(--hover,#f4f4f4)}
+.festival dialog.carto-dialog footer{border-top:1px solid var(--line);padding-top:14px;margin-top:2px}
+.festival dialog.carto-dialog button[type=submit]{padding:10px 15px;background:var(--pink);color:#171517;font-weight:650}
+.festival dialog.carto-dialog button:disabled{opacity:.6;cursor:progress}

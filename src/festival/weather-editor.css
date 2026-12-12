@@ -1,0 +1,65 @@
+@scope (.festival) to (.gis) {
+  .sim-console :is(.sim-conditions,.hud-weather){display:flex;align-items:center;gap:2px;padding:0}
+  .sim-console .sim-weather-button,.sim-console .sim-shuffle{
+    display:flex;align-items:center;justify-content:center;height:34px;width:auto;
+    padding:0 7px;gap:6px;border-radius:8px;color:var(--light);font-size:14px
+  }
+  .sim-console .sim-weather-button b{font-weight:600}
+  .sim-console .sim-weather-button span,.sim-weather-button svg:last-child,.sim-console .sim-shuffle{color:var(--muted)}
+  .sim-console .sim-weather-button svg:first-child{color:var(--sim-busy)}
+  .sim-console .sim-weather-button:hover,.sim-console .sim-shuffle:hover{background:var(--sim-soft)}
+  .sim-shuffle{border:1px solid var(--line)}
+  @container(max-width:1030px){
+    .sim-conditions .sim-weather-button span{display:none}
+  }
+  @container(max-width:600px){
+    .sim-console .sim-weather-button,.sim-console .sim-shuffle{gap:3px;padding-inline:4px;font-size:12px;height:29px}
+  }
+  .sim-console dialog.weather-editor{
+    width:min(452px,calc(100vw - 24px));max-height:calc(100dvh - 28px);margin:auto;
+    border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--light);
+    font-size:14px;font-weight:500;line-height:1.35;box-shadow:0 18px 70px #0004;overflow:auto;padding:0
+  }
+  .weather-editor::backdrop{background:#12111880}
+  .weather-editor form{display:grid;gap:16px;padding:21px}
+  .weather-heading,.weather-temp,.weather-temp>div,.weather-actions,.weather-editor button{
+    display:flex;gap:6px;align-items:center;justify-content:space-between
+  }
+  .weather-editor h2{color:var(--light);font-size:21px;font-weight:650;letter-spacing:-.04em}
+  .weather-editor p,.weather-temp label span{font-size:13px;font-weight:400;color:var(--muted);margin:2px 0 0}
+  .weather-editor button{justify-content:center;min-height:34px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:550}
+  .weather-editor button:hover{background:var(--sim-soft)}
+  .weather-editor button:disabled{opacity:.5;cursor:default}
+  .weather-period{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:10px}
+  .weather-period label{display:grid;gap:5px;font-weight:500;font-size:12.5px;color:var(--muted)}
+  .weather-editor select,.weather-period button,.weather-temp>div,.weather-kinds button{
+    min-height:38px;border:1px solid var(--map-edge);border-radius:8px;color:var(--light)
+  }
+  .weather-editor select{appearance:auto;padding:0 7px;background:var(--control);font-size:14px;width:100%;min-width:0}
+  .weather-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .weather-kinds button{flex-direction:column;min-height:66px;font-size:12px;padding:7px 3px;line-height:1.2}
+  .weather-editor button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--sim-pale)}
+  .weather-temp>div{background:var(--control);padding-inline:1px}
+  .weather-temp input{
+    width:55px;appearance:textfield;border:0;background:transparent;
+    text-align:center;font-size:16px;font-weight:600;padding:5px 0;color:var(--light)
+  }
+  .weather-temp input::-webkit-inner-spin-button,.weather-temp input::-webkit-outer-spin-button{appearance:none}
+  .weather-editor :is(input,select,button):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .weather-editor .weather-effect{background:var(--sim-soft);border-radius:10px;padding:12px 14px;display:grid;gap:7px}
+  .weather-effect div{display:flex;flex-wrap:wrap;gap:5px 24px;font-size:13px}
+  .weather-effect strong{font-size:15px;font-weight:650;margin-left:4px}
+  .weather-editor .weather-effect p{font-size:12px;margin:0;line-height:1.4}
+  .weather-editor p[role=alert]{color:var(--sim-danger)}
+  .weather-actions{border-top:1px solid var(--line);padding-top:16px}
+  .weather-actions button:first-child{color:var(--muted)}
+  .weather-actions .btn.primary{min-height:38px;padding-inline:24px;border-radius:20px;font-size:14px}
+  @media(max-width:440px){
+    .weather-editor form{padding:15px;gap:14px}
+    .weather-kinds{gap:4px}
+    .weather-kinds button{font-size:11px;min-height:62px}
+    .weather-period{gap:6px}
+    .weather-editor select,.weather-period button{font-size:12px;padding:2px}
+    .weather-actions .btn.primary{padding-inline:16px}
+  }
+}

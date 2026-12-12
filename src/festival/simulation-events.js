@@ -1,7 +1,7 @@
 import {clockText,isEvent,planningScore} from './lineup'
 import {frameAt} from './forecast'
 import {closedAt,railFocus} from './trains.js'
-import {weatherNames} from './conditions'
+import {weatherLevel,weatherPresets} from './conditions'
 
 export const pauseSeconds=4
 
@@ -25,11 +25,11 @@ export function railNotice(result,minute){
 export function simulationEvents(result,motion){
  const {open,close,acts,barriers}=result
  const timeline=new Map()
- function add(minute,kind,zone,title,text,pause=true){
+ function add(minute,kind,zone,title,text,pause=true,condition){
   if(minute<open||minute>close)return
   if(!timeline.has(minute))timeline.set(minute,[])
   const list=timeline.get(minute)
-  list.push({minute,kind,zone,title,text,pause,key:[minute,kind,zone,list.length].join('-')})
+  list.push({minute,kind,zone,title,text,pause,condition,key:[minute,kind,zone,list.length].join('-')})
  }
  for(const r of barriers){
   if(r.start>=close||r.end<=open)continue
@@ -77,10 +77,15 @@ export function simulationEvents(result,motion){
   }
   for(const id of previousHot.keys())if(!hot.has(id))levels.delete('lane-'+id)
   previousHot=hot
-  const kind=frame.weather.kind
-  if(kind!==lastWeather&&['rain','storm','heat'].includes(kind))
-    add(t,'weather',-1,weatherNames[kind]+' · '+frame.weather.temp+' °C','Vremea poate modifica ritmul sosirilor și deplasările.')
-  lastWeather=kind
+  const level=weatherLevel(frame.weather)
+  if(level!==lastWeather&&['rain','storm','heat','extreme'].includes(level)&&t<close){
+    const severe=level==='storm'||level==='extreme'
+    const detail=level==='storm'?'Sosirile încetinesc. O parte din public se retrage de la scene și pleacă mai devreme.':
+      level==='extreme'?'Mai puțini spectatori rămân la scene. Crește cererea de băuturi.':
+      level==='rain'?'Sosirile întârzie puțin.':'Mai multe opriri la baruri.'
+    add(t,'weather',-1,weatherPresets[level]+' · '+frame.weather.temp+' °C',detail,severe,level)
+  }
+  lastWeather=level
  }
  for(const a of acts){
   const major=!isEvent(a)&&(score(a)>=80||score(a)>=60&&score(a)===top)

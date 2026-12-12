@@ -75,7 +75,7 @@ export function localPlan(container,cb){
  },
  resetNorth:()=>api.easeTo({bearing:0}),zoomIn:()=>api.easeTo({zoom:zoom+1}),zoomOut:()=>api.easeTo({zoom:zoom-1}),
  update(data,current){items=data;selected=current;draw()},
- setBackground(name){background=name;draw()},
+ setBackground(name){background=name;tiles.reset();draw();if(name==='CARTO')cb.current.tile(false,'CARTO necesită WebGL 2')},
  remove(){tiles.remove();observer.disconnect();canvas.remove()}
  }
  canvas.onwheel=e=>{e.preventDefault();api.easeTo({zoom:zoom-Math.sign(e.deltaY)*.35})}

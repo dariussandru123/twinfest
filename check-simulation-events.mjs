@@ -3,6 +3,7 @@ import {buildSync} from 'esbuild'
 
 const source=buildSync({stdin:{resolveDir:process.cwd(),contents:`
  export * from './src/festival/simulation-events'
+ export * from './src/festival/conditions'
  export {approachPoints} from './src/festival/rail-map'
  export * from './src/festival/trains.js'
  export * from './src/festival/forecast'
@@ -11,7 +12,7 @@ const source=buildSync({stdin:{resolveDir:process.cwd(),contents:`
 `},write:false,bundle:true,format:'cjs',platform:'node',loader:{'.geojson':'json'}})
 const mod={exports:{}}
 new Function('module',source.outputFiles[0].text)(mod)
-const {simulationEvents,nextStop,forecast,passage,initial,twinGeometry,closedAt,queueSize,pauseSeconds}=mod.exports
+const {simulationEvents,playbackEvents,nextStop,forecast,passage,initial,twinGeometry,closedAt,queueSize,pauseSeconds}=mod.exports
 const t={day:0,name:'T101',id:'1',time:'16:35',before:2,after:1}
 const day={event:{day1:69000,open:'16:00',close:'05:00'},day:0,slots:['Main','B','C','Bar','Gate','Lane'],
  shows:[{day:0,id:'show',name:'A',s:0,score:5,start:995,end:1070}],
@@ -26,6 +27,22 @@ assert.equal(nextStop(timeline,993,994),null)
 const simultaneous=nextStop(timeline,994,995)
 for(const kind of ['rail','weather','live'])assert.ok(simultaneous.some(e=>e.kind===kind))
 assert.equal(nextStop(timeline,994,995),simultaneous)
+const {weatherPreset,weatherLevel}=mod.exports
+assert.deepEqual(weatherPreset('heat',1020),{kind:'heat',temp:33})
+assert.deepEqual(weatherPreset('extreme',1320),{kind:'heat',temp:39})
+assert.ok(weatherPreset('rain',1440).temp<weatherPreset('rain',960).temp)
+assert.equal(weatherLevel({kind:'heat',temp:38}),'extreme')
+const weatherTimeline=simulationEvents(forecast({...day,weather:[
+ {minute:960,kind:'heat',temp:33},{minute:1020,kind:'heat',temp:38},
+ {minute:1080,kind:'heat',temp:39},{minute:1140,kind:'rain',temp:20},{minute:1200,kind:'storm',temp:17}
+]})).timeline
+const notice=t=>weatherTimeline.get(t)?.find(n=>n.kind==='weather')
+assert.equal(notice(960).pause,false)
+assert.match(notice(1020).title,/Caniculă extremă/)
+assert.equal(notice(1020).pause,true)
+assert.equal(notice(1080),undefined)
+assert.equal(notice(1140).pause,false)
+assert.equal(notice(1200).pause,true)
 assert.equal(closedAt(result.barriers,995).end,998)
 assert.equal(closedAt(result.barriers,998),undefined)
 assert.equal(timeline.get(998)[0].kind,'clear')
@@ -66,4 +83,8 @@ assert.equal(nextStop(check,960,962),null)
 assert.equal(nextStop(check,960,964)[0].minute,963)
 assert.equal(nextStop(check,963,964),null)
 assert.ok(check.get(963).some(e=>e.zone===-1&&!e.pause))
+const tick=playbackEvents(check,960,964)
+assert.deepEqual(tick.stop.filter(e=>e.pause).map(e=>e.minute),[963])
+assert.deepEqual(tick.notices.filter(e=>!e.pause).map(e=>e.minute),[963,961])
+assert.deepEqual(playbackEvents(check,963,964).notices,[])
 console.log('OK: train crossing geometry, overnight closures, overlapping services, shared stops and pressure changes')

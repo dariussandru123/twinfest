@@ -2,6 +2,7 @@ import esbuild from 'esbuild'
 import {strict as assert} from 'node:assert'
 import fs from 'node:fs'
 import {createRequire} from 'node:module'
+import './check-carto.mjs'
 import './check-camera.mjs'
 import './check-day-camera-plan.mjs'
 import './check-day-archive.mjs'
@@ -26,11 +27,59 @@ const mod={exports:{}}
 new Function('require','module','exports',outputFiles[0].text)(require,mod,mod.exports)
 return mod.exports
 }
-const {initial,validate,create,reshape,center,transform,kind}=bundle('export * from "./src/geo"')
+// Pausing events get the complete announcement. A yellow notice may overlap a stop.
+const {MapNotice}=bundle('export {MapNotice} from "./src/festival/twin-map.jsx"')
+const renderNotice=(banners,hints,index=0)=>require('react-dom/server').renderToStaticMarkup(
+  require('react').createElement(MapNotice,{banners,hints,index,hold:banners.length?{seconds:4}:null}))
+const crossing={key:'rail',kind:'rail',zone:9,title:'Barieră coborâtă',text:'T101 · Traversare blocată până la 16:36',pause:true}
+const amber={key:'lane',kind:'busy',zone:5,title:'Aglomerație · Aleea centrală',text:'85% ocupare',pause:false}
+const concert={key:'live',kind:'live',zone:1,title:'Concert · Live',text:'Scena 02 · Până la 22:30',pause:true}
+const railBanner=renderNotice([crossing],[])
+assert.match(railBanner,/class="twin-notice"/)
+assert.match(railBanner,/T101 · Traversare blocată până la 16:36/)
+assert.match(railBanner,/Continuă acum/)
+assert.doesNotMatch(railBanner,/class="map-toast"/)
+const minorNotice=renderNotice([],[amber])
+assert.match(minorNotice,/class="map-toast"/)
+assert.doesNotMatch(minorNotice,/class="twin-notice"|Continuă acum/)
+const mixedNotices=renderNotice([crossing,concert],[amber],1)
+assert.match(mixedNotices,/Scena 02 · Până la 22:30/)
+assert.match(mixedNotices,/2 \/ 2/)
+assert.match(mixedNotices,/85% ocupare/)
+assert.doesNotMatch(mixedNotices,/Barieră coborâtă/)
+
+const {initial,validate,create,reshape,center,transform,kind,title:mapTitle}=bundle('export * from "./src/geo"')
 const input=validate(initial)
 assert.equal(input.features.length,380)
+for(const f of input.features)assert.doesNotMatch(mapTitle(f),/\b(?:nib|surf)-\d+\b/i)
+assert.equal(mapTitle({properties:{kind:'service',id:'nib-146',name:'Padel Court · nib-146'}}),'Padel Court')
+assert.equal(mapTitle({properties:{kind:'bar',id:'bc7af23f-bdde-4c38-a2b9-7adf7db7fa3a'}}),'Bar')
+assert.equal(mapTitle({properties:{kind:'bar',id:'nib-115',name:'BAR 09'}}),'BAR 09')
 assert.equal(new Set(input.features.map(f=>f.properties.id)).size,380)
 assert.equal(input.features.filter(f=>kind(f)==='stage').length,3)
+{
+ const {PlaceLayer,collectPlaces,twinGeometry,cameraHome,cameraView,projectPlaces}=bundle(`
+   export {PlaceLayer} from './src/festival/place-layer.jsx'
+   export {collectPlaces,projectPlaces} from './src/festival/locations.js'
+   export {twinGeometry,cameraHome,cameraView} from './src/festival/twin-geometry.js'
+ `)
+ const geometry=twinGeometry(input)
+ const places=collectPlaces(geometry,[])
+ const view=cameraView(geometry,cameraHome,1250,800)
+ const projected=projectPlaces(places,view)
+ function render(props){
+   return require('react-dom/server').renderToStaticMarkup(require('react').createElement(PlaceLayer,{
+     view,projected,places,minute:1010,labels:[],visits:new Map(),...props
+   }))
+ }
+ const details=render({selected:'nib-146'})
+ assert.match(details,/<h3>Padel Court<\/h3>/)
+ assert.match(render({hovered:'nib-146'}),/Padel Court/)
+ for(const html of [details,render({hovered:'nib-146'}),render({filter:{kind:'',query:''}})]){
+   assert.doesNotMatch(html,/\b(nib|surf)-\d+\b/i)
+ }
+ console.log('OK: clean location titles, map tooltips and directory')
+}
 const test=create('stage',[28.64,43.96],4)
 const moved=transform(reshape(test,2,15),([x,y])=>[x+.002,y+.005])
 assert.equal(moved.properties.area_m2,4*test.properties.area_m2)
@@ -616,12 +665,12 @@ assert.ok(renderPage('teren').includes('Asistent GIS'))
 assert.ok(renderPage('configurare').includes('Secțiunea de configurat'))
 assert.doesNotMatch(renderPage('configurare'),/>0[1-8](?:<| · )/)
 {
- const {UI,Simulation,TrainSchedule,initialWeather,randomWeather,loadTrains,saveTrains,fromDemo,demoLineup,zoneNames,pressureWindows,frameIndex}=bundle(`
+ const {UI,Simulation,TrainSchedule,initialWeather,randomWeather,weatherRange,loadWeather,saveWeather,loadTrains,saveTrains,fromDemo,demoLineup,zoneNames,pressureWindows,frameIndex}=bundle(`
   export {UI,demoLineup} from './src/festival/ui'
   export {Simulation} from './src/festival/simulation'
   export {TrainSchedule} from './src/festival/trains.jsx'
   export {loadTrains,saveTrains} from './src/festival/trains.js'
-  export {initialWeather,randomWeather} from './src/festival/conditions'
+  export {initialWeather,randomWeather,weatherRange,loadWeather,saveWeather} from './src/festival/conditions'
   export {fromDemo} from './src/festival/lineup'
   export {zoneNames} from './src/festival/plan'
   export {pressureWindows,frameIndex} from './src/festival/use-forecast'
@@ -636,6 +685,8 @@ assert.doesNotMatch(renderPage('configurare'),/>0[1-8](?:<| · )/)
   const html=screen(day)
   assert.ok(html.includes(artist))
   assert.match(html,/Meteo aleatoriu/)
+  assert.match(html,/aria-label="Configurează vremea"/)
+  assert.doesNotMatch(html,/class="(?:twin-layers|pl-tools)"|>(?:Fluxuri|Densitate|Parcări|Locații)<\/button>/)
   assert.match(html,/Vârfuri de aglomerație/)
   assert.match(html,/aria-valuetext="22:30"/)
   assert.doesNotMatch(html,/NaN|undefined|Infinity/)
@@ -652,6 +703,26 @@ assert.doesNotMatch(renderPage('configurare'),/>0[1-8](?:<| · )/)
    assert.notEqual(next.find(w=>w.minute===minute).kind,kind)
   }
  }
+ const friday=data.forecasts[0]
+ const wet=weatherRange(friday,1380,1560,1740,'storm',17)
+ assert.deepEqual(wet.filter(w=>w.kind==='storm').map(w=>w.minute),[1380,1440,1500])
+ assert.equal(wet.find(w=>w.minute===1560),friday.find(w=>w.minute===1560))
+ assert.equal(wet.find(w=>w.minute===1440).temp,17)
+ assert.equal(weatherRange(friday,960,1740,1740,'rain',NaN),friday)
+ assert.equal(weatherRange(friday,960,1740,1740,'fog',26),friday)
+ const allDay=weatherRange(friday,969,1740,1740,'cloudy',24)
+ assert.ok(allDay.filter(w=>w.minute>=960&&w.minute<=1740).every(w=>w.kind==='cloudy'&&w.temp===24))
+ const days=[wet,...data.forecasts.slice(1)]
+ assert.match(screen(0,{forecasts:days,simMinute:1440}),/17°C<\/b><span>Furtună/)
+ assert.doesNotMatch(screen(1,{forecasts:days,simMinute:1440}),/17°C<\/b><span>Furtună/)
+ let savedDays
+ global.localStorage={getItem:()=>savedDays,setItem:(_,s)=>{savedDays=s}}
+ try{
+   saveWeather(days)
+   assert.deepEqual(loadWeather(),days)
+   savedDays='[null,[],{}]'
+   assert.deepEqual(loadWeather(),data.forecasts)
+ }finally{delete global.localStorage}
  const opening=renderPage('simulare')
  assert.match(opening,/Estimare demo · Ziua 1/)
  assert.match(opening,/aria-valuetext="16:00"/)
@@ -683,7 +754,9 @@ const planningScreen=renderPage('simulare')
 assert.match(planningScreen,/aria-expanded="true" aria-controls="nav-simulare">Simulare/)
 assert.match(planningScreen,/aria-expanded="true" aria-controls="nav-live">Timp real/)
 assert.doesNotMatch(planningScreen,/class="work-modes"/)
-assert.match(planningScreen,/aria-expanded="false"[^>]*title="Compară scenarii"/)
+assert.doesNotMatch(planningScreen,/sim-scenarios|Compară scenarii|>Scenarii</)
+assert.match(planningScreen,/aria-label="Cheie API CARTO"/)
+assert.match(planningScreen,/type="password"[^>]+placeholder="Introdu cheia pentru conectare directă"/)
 assert.doesNotMatch(planningScreen,/id="sim-scenarios"/)
 const planning=['configurare','simulare'],realtime=['live','camere','alerte']
 const pages=['acasa','teren','program',...planning,...realtime,'raport','echipa']
@@ -728,7 +801,25 @@ delete global.sessionStorage
 console.log('OK: two navigation modes, embedded scenarios, integrated GIS + 9 event pages, shared plan, updated stage, custom imports')
 
 // Check the background switch without network calls or a live CARTO account.
-const {setBase}=bundle('export * from "./src/map"')
+const {setBase,twinBasemapCamera}=bundle('export * from "./src/map"')
+{
+ const {twinGeometry,cameraHome,cameraView}=bundle('export * from "./src/festival/twin-geometry"')
+ const geometry=twinGeometry(input)
+ for(const [w,h] of [[726,72],[60,500],[1,1]]){
+   const view=cameraView(geometry,cameraHome,w,h)
+   const {center,zoom}=twinBasemapCamera(geometry,view)
+   assert.ok(Math.abs(center[1])<85&&Number.isFinite(zoom))
+   assert.ok(Math.hypot(...geometry.project(center))<40000)
+ }
+ for(const flat of [false,true])for(const zoom of [1,3.8,12]){
+   const view=cameraView(geometry,{...cameraHome,flat,zoom,angle:.41,dx:38,dy:-26},1350,711)
+   const camera=twinBasemapCamera(geometry,view)
+   const middle=view.screen(geometry.project(camera.center))
+   assert.ok(Math.hypot(middle[0]-675,middle[1]-355.5)<.01)
+   assert.ok(Math.abs(camera.bearing*Math.PI/180+.41)<1e-8)
+   assert.ok(Math.abs(512*2**camera.zoom/(40075016.686*Math.cos(camera.center[1]*Math.PI/180))-view.scale)<.0001)
+ }
+}
 const layers=[{id:'floor'}], sources={elements:{}}
 const map={
  getStyle:()=>({layers,sources}),
@@ -744,13 +835,13 @@ const map={
 const originalFetch=global.fetch
 try{
  global.fetch=async url=>{
-   assert.equal(url,'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json')
+   assert.equal(url,'/api/carto/basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json')
    return Response.json({glyphs:'https://example.test/{fontstack}/{range}.pbf',sources:{carto:{type:'vector'}},layers:[
      {id:'roads',type:'line',source:'carto','source-layer':'roads'},
      {id:'labels',type:'symbol',source:'carto',layout:{'text-font':['Regular']}}
    ]})
  }
- setBase(map,'Străzi')
+ setBase(map,'CARTO')
  await new Promise(resolve=>setImmediate(resolve))
  assert.equal(sources['street-carto'].type,'vector')
  assert.equal(layers.at(-1).id,'floor')
@@ -831,23 +922,33 @@ try{
 {
  const A=bundle(`
   export {assistantContext} from "./src/festival/assistant"
+  export {initialWeather,weatherRange,weatherPreset} from "./src/festival/conditions"
   export {fromDemo} from "./src/festival/lineup"
   export {demoLineup,demoIssues} from "./src/festival/ui"
   export {snapshot} from "./src/festival/monitoring"
   export {zoneNames,stageNames} from "./src/festival/plan"
   export {initial} from "./src/geo"
   export {accounts,allows} from "./src/festival/access"
-  export {runActions,stateOf,allowedTools} from "./src/festival/actions"
+  export {runActions,stateOf,allowedTools,destination} from "./src/festival/actions"
  `)
  const monitor=A.snapshot(300,A.zoneNames(A.initial))
- const ctx=A.assistantContext({user:A.accounts[0],sections:[['acasa','Panou general']],page:'Panou general',
+ const forecasts=A.initialWeather()
+ const extreme=A.weatherPreset('extreme',960)
+ forecasts[0]=A.weatherRange(forecasts[0],960,1080,1740,extreme.kind,extreme.temp)
+ forecasts[0]=A.weatherRange(forecasts[0],1260,1320,1740,'storm',18)
+ forecasts[0]=A.weatherRange(forecasts[0],1680,1740,1740,'rain',19)
+ const ctx=A.assistantContext({forecasts,user:A.accounts[0],can:g=>A.allows(A.accounts[0],g),sections:[['acasa','Panou general']],page:'Panou general',
   event:{name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costinești',total:'150000',day1:'69000',day2:'82000',day3:'74000',open:'16:00',close:'05:00'},
   plan:A.initial,stages:A.stageNames(A.initial),shows:A.fromDemo(A.demoLineup),monitor,issues:A.demoIssues(monitor),status:{},
   members:A.accounts,variants:[],saved:[],scenario:0,config:{step:0,details:{}}})
+ assert.equal(ctx.meteo[0].maxGradeC,39)
+ assert.deepEqual(ctx.meteo[0].intervaleCaldura,['Caniculă extremă 16:00–18:00'])
+ assert.deepEqual(ctx.meteo[0].precipitatii,['Ploaie 20:00–21:00','Furtună 21:00–22:00','Ploaie 04:00–05:00'])
  assert.equal(ctx.program.seturi.length,49)
  assert.ok(ctx.program.verificari.pesteCapacitate.some(t=>t.startsWith('Martin Garrix')))
  assert.equal(ctx.acum.peScene[0].acum,'Martin Garrix (21:15–23:15)')
  assert.equal(ctx.utilizator.pages[0].id,'acasa')
+ assert.ok(ctx.utilizator.poateModifica.includes('scenarios'))
  assert.ok(JSON.stringify(ctx).length<100000)
  const {assistantRoute}=await import('./assistant.mjs')
  const server=createServer((req,res)=>assistantRoute(req,res,()=>local))
@@ -906,6 +1007,12 @@ try{
  assert.equal(run.state.sets.some(s=>s.name==='Golan'),false)
  assert.deepEqual(run.state.status[0],{state:'În lucru',team:'Echipă acces'})
  assert.equal(state.sets,sets)
+ const compare=[{name:'scenarios',args:{action:'select',index:1}}]
+ const comparison=A.runActions(compare,state,env)
+ assert.equal(comparison.state.scenario,1)
+ assert.deepEqual(A.destination(compare,comparison,state),{page:'simulare',step:null})
+ const denied=A.runActions(compare,state,{...env,can:()=>false})
+ assert.equal(A.destination(compare,denied,state),null)
  assert.deepEqual(A.allowedTools(g=>A.allows(A.accounts.find(a=>a.role==='operator'),g)),['update_alerts'])
  console.log('OK: assistant actions checked for overlaps, hours, roles and team rules, without touching the state')
 }
@@ -1044,7 +1151,7 @@ try{
 const {parseEnv}=await import('node:util')
 assert.ok(fs.readFileSync('.gitignore','utf8').split(/\r?\n/).includes('.env*'),'.gitignore trebuie să conțină .env*')
 // The launcher and documentation also contain the public default model identifiers.
-const secrets=['.env','.env.openrouter'].flatMap(name=>{
+const secrets=['.env','.env.openrouter','.env.local'].flatMap(name=>{
   if(!fs.existsSync(name))return []
   const {OPENROUTER_MODEL,OPENROUTER_IMAGE_MODEL,...values}=parseEnv(fs.readFileSync(name,'utf8'))
   return Object.values(values)

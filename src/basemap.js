@@ -1,9 +1,50 @@
 // The same source selection is used by the GIS preview, editor and simulation.
-// MapLibre can render CARTO's vector style. Canvas uses its XYZ counterpart.
+// Both views use CARTO vector streets. Only the satellite layer uses image tiles.
 export const backgrounds={
  Satelit:{tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],attribution:'Imagery © Esri, Maxar, Earthstar Geographics, GIS User Community'},
- CARTO:{style:'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',tiles:['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png']},
+ CARTO:{style:'/api/carto/basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'},
  Plan:null
+}
+
+// A browser Basemaps key is opt-in and only lives in this page's memory.
+// Server credentials never leave the server.
+let browserKey=''
+export const usesBrowserKey=()=>!!browserKey
+export function cartoStyle(key=browserKey){
+ return key?'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json?key='+encodeURIComponent(key):backgrounds.CARTO.style
+}
+export function clearBrowserKey(){browserKey=''}
+export async function connectCarto(value,signal){
+ const key=value.trim()
+ if(!key||/\s|:\/\//.test(key))throw Error('Introdu doar cheia CARTO Basemaps.')
+ const style=cartoStyle(key)
+ const options={signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'}
+ const verify=async url=>{
+   let response
+   try{response=await fetch(url,options)}catch{throw Error('Browserul nu a putut contacta CARTO.')}
+   if([401,403].includes(response.status))throw Error('CARTO a refuzat cheia. Verifică și domeniile permise.')
+   if(response.status===429)throw Error('Limita de cereri CARTO a fost atinsă.')
+   if(!response.ok)throw Error('CARTO nu răspunde momentan.')
+   return response
+ }
+ const data=await (await verify(style)).json().catch(()=>null)
+ if(!data?.sources||!data?.layers?.length)throw Error('CARTO nu a returnat un stil de hartă valid.')
+ const vector=Object.values(data.sources).find(s=>s.type==='vector')
+ if(!vector)throw Error('Stilul nu conține straturi vectoriale.')
+ // Validate a real streets tile, not just the style or a successful HTTP status.
+ const authorized=url=>{
+   const target=new URL(url)
+   if(target.protocol!=='https:'||!/^(?:[a-z0-9-]+\.)?basemaps\.cartocdn\.com$/i.test(target.hostname)||target.port||target.username||target.password)throw Error('Sursă de hartă necunoscută.')
+   target.searchParams.set('key',key)
+   return target.href
+ }
+ const info=vector.url?await (await verify(authorized(vector.url))).json():vector
+ const test=info.tiles?.[0]?.replace('{z}',14).replace('{x}',9495).replace('{y}',5959)
+ if(!test)throw Error('Lipsesc datele vectoriale CARTO.')
+ const bytes=new Uint8Array(await (await verify(authorized(test))).arrayBuffer())
+ if(bytes.length<4||bytes[0]!==26)throw Error('CARTO nu a returnat date vectoriale.')
+ signal?.throwIfAborted()
+ browserKey=key
 }
 
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi))
@@ -49,13 +90,13 @@ export function rasterLayer(redraw,notify){
   cache.clear()
  }
  function paint(ctx,base,view){
-  if(source!==base){clear();source=base;status=null}
-  const template=backgrounds[base]?.tiles[0]
+  const template=backgrounds[base]?.tiles?.[0]
+  if(source!==template){clear();source=template;status=null}
   if(!template)return
   const tiles=visibleTiles(view)
   let loaded=0,failed=0
   ctx.save()
-  ctx.globalAlpha=base==='Satelit' ? .72 : .95
+  ctx.globalAlpha=.72
   for(const {x,y,z,nw,ne,sw} of tiles){
    const url=template.replace('{x}',x).replace('{y}',y).replace('{z}',z)
    let img=cache.get(url)
@@ -63,6 +104,7 @@ export function rasterLayer(redraw,notify){
     img=new Image()
     img.onload=img.onerror=invalidate
     img.crossOrigin='anonymous'
+    img.referrerPolicy='no-referrer'
     img.src=url
    }else cache.delete(url)
    cache.set(url,img)
@@ -84,5 +126,5 @@ export function rasterLayer(redraw,notify){
   const ok=loaded>0?true:failed===tiles.length&&failed>0?false:null
   if(ok!==null&&status!==ok){status=ok;notify(ok)}
  }
- return {paint,remove(){active=false;cancelAnimationFrame(pending);clear()}}
+ return {paint,reset(){clear();status=null},remove(){active=false;cancelAnimationFrame(pending);clear()}}
 }

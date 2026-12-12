@@ -1,9 +1,10 @@
 import React,{useEffect,useMemo,useRef,useState,useLayoutEffect} from 'react'
-import {EyeOff,Eye,TrainFront,AlertTriangle,CloudLightning,Check,Plus,Minus,Maximize,RotateCw,Footprints,Clock3,UsersRound,X} from 'lucide-react'
+import {Play,ChevronLeft,ChevronRight,EyeOff,Eye,TrainFront,AlertTriangle,CloudLightning,ThermometerSun,CloudRain,Check,Plus,Minus,Maximize,RotateCw,Footprints,Clock3,UsersRound,X} from 'lucide-react'
 import {Gate,Drinks,Stage,Focus,Wave} from '../signs'
 import {useUI,fmt,time} from './ui'
-import {cameraHome,cameraView,twinGeometry,crowdLayout,canvasContext,drawSite,drawBuildings,drawCrowds,densityColors,zoneColor,groupRadius} from './twin-geometry'
+import {cameraHome,cameraView,twinGeometry,crowdLayout,canvasContext,drawSite,drawBuildings,drawCrowds,zoneColor,groupRadius} from './twin-geometry'
 import {rasterLayer} from '../basemap'
+import {mountTwinBasemap,twinBasemapCamera} from '../map'
 import {BackgroundPicker,Credit,useBackground} from '../map-background'
 import {useMapGestures} from './map-gestures'
 import {crowdMotion} from './crowd-motion'
@@ -23,7 +24,7 @@ function MapButton({label,icon:Icon,...props}){
 
 // Position labels in screen space, keeping their leaders attached to GIS
 // coordinates even when two zones are closer together than the label width.
-function labelsFor(zones,view,landmarks,focus,mode,layout,notice){
+function labelsFor(zones,view,landmarks,focus,layout,notice){
   const {width:w,height:h,screen}=view,small=w<490
   const boxes=[]
   const pins=landmarks.filter((p,i)=>p&&i!==3).map(p=>screen(p))
@@ -36,8 +37,8 @@ function labelsFor(zones,view,landmarks,focus,mode,layout,notice){
     if(!z||!landmarks[index])continue
     const [x,y]=screen(z.v>=80&&z.peakPoint?z.peakPoint:landmarks[index])
     if(x<0||x>w||y<0||y>h)continue
-    const extra=!small&&mode!==2&&index<3?20:0
-    const width=Math.max(extra?150:0,Math.min(small?118:164,(small?5.4:6.25)*z.name.length+ (mode===2?small?29:45:small?43:67)))
+    const extra=!small&&index<3?20:0
+    const width=Math.max(extra?150:0,Math.min(small?118:164,(small?5.4:6.25)*z.name.length+ (small?43:67)))
     const preferred=(index===2&&!notice)||small&&index===1?1:-1
     let best
     for(const dir of [preferred,-preferred])for(const offset of [0,-.35,.35,-.65,.65,-1,1])for(const delta of [0,28,58,86]){
@@ -57,32 +58,53 @@ function labelsFor(zones,view,landmarks,focus,mode,layout,notice){
 }
 
 const noticeIcons={rail:AlertTriangle,clear:Check,weather:CloudLightning,live:Wave,moment:Stage,soon:Clock3,busy:UsersRound,entry:Gate,exit:Footprints,end:Footprints}
-function MapNotice({notices,index,step,onFocus,warning,hold,resume}){
-  if(!notices.length)return warning?<div className="twin-warning">{warning}</div>:null
-  const head=notices[index]
-  const visible=notices.length>1?[head,notices[(index+1)%notices.length]]:[head]
-  return <section className="map-notifications" role="status" aria-live="polite" aria-label="Notificări de pe hartă">
-    {visible.map((notice,i)=>{
-      const Icon=noticeIcons[notice.kind]??Stage
+function notificationIcon(event){
+  if(event?.condition==='heat'||event?.condition==='extreme')return ThermometerSun
+  if(event?.condition==='rain')return CloudRain
+  return noticeIcons[event?.kind]??Stage
+}
+export function MapNotice({banners,hints,index,step,onFocus,warning,hold,resume,dismiss}){
+  const event=banners[index]
+  const EventIcon=notificationIcon(event)
+  return <>
+    {warning&&<div className="twin-warning">{warning}</div>}
+    {event&&<section className="twin-notice" key={banners[0].key} data-kind={event.kind}
+      data-danger={event.kind==='rail'||event.kind==='busy'||event.kind==='weather'&&event.pause} aria-label="Eveniment pe hartă">
+      <button type="button" className="notice-body" disabled={event.zone<0} onClick={()=>onFocus(event.zone)}
+        title={event.zone>=0?'Vezi zona pe hartă':undefined}>
+        <EventIcon size={21}/>
+        <span aria-live="polite" aria-atomic="true"><strong>{event.title}</strong><small>{event.text}</small></span>
+      </button>
+      {banners.length>1&&<div className="notice-pages">
+        <MapButton icon={ChevronLeft} label="Evenimentul anterior" onClick={()=>step(-1)}/>
+        <span>{index+1} / {banners.length}</span>
+        <MapButton icon={ChevronRight} label="Evenimentul următor" onClick={()=>step(1)}/>
+      </div>}
+      {hold?<button type="button" className="notice-resume" onClick={resume} title="Continuă acum" aria-label="Continuă acum">
+        <Play size={14} fill="currentColor"/><span>Continuă</span> {hold.seconds}s
+      </button>:<MapButton icon={X} label="Închide notificarea" onClick={resume}/>}
+    </section>}
+    {hints.length>0&&<section className="map-notifications" role="status" aria-live="polite" aria-label="Notificări de pe hartă">
+    {hints.map(notice=>{
+      const Icon=notificationIcon(notice)
       const danger=notice.kind==='rail'||notice.kind==='busy'&&notice.pause
       const label=notice.title.replace(/^Aglomerație · /,'Aglomerat · ').replace(/^Capacitate atinsă · /,'La limită · ')
         .replace(/^Moment artistic · /,'').replace(/^Pericol feroviar · /,'').replace(/^Alee aglomerată · /,'')
       const detail=notice.kind==='soon'||notice.kind==='live'||notice.kind==='end'?notice.text.split(' · ')[0]:
         notice.kind==='moment'?'Moment artistic · '+notice.text.split(' · ')[0]:
-        notice.kind==='entry'?'Acces prin porțile deschise':notice.kind==='weather'?'Condiții meteo actualizate':
+        notice.kind==='entry'?'Acces prin porțile deschise':
         notice.kind==='clear'?'Traversarea s-a redeschis':notice.zone===-1&&notice.kind==='busy'?'Densitate ridicată':notice.text
-      return <div key={notice.key} className="map-toast" data-kind={notice.kind} data-danger={danger} data-hold={!!hold}>
+      return <div key={notice.key} className="map-toast" data-kind={notice.kind} data-danger={danger}>
         <button type="button" className="toast-body" title={notice.title+' · '+notice.text}
           disabled={notice.zone<0} onClick={()=>onFocus(notice.zone)}>
           <i><Icon size={16}/></i>
           <span><strong>{label}</strong><small>{notice.minute!=null&&<time>{time(notice.minute)} · </time>}{detail}</small></span>
         </button>
-        {!i&&hold&&<button className="twin-resume" onClick={resume} title="Continuă acum" aria-label="Continuă acum">{hold.seconds}s</button>}
-        {!i&&<MapButton icon={X} className="twin-dismiss" label="Închide notificarea" onClick={resume}/>}
-        {i>0&&notices.length>2&&<button className="toast-more" onClick={()=>step(1)} title="Următoarea notificare">+{notices.length-2}</button>}
+        <MapButton icon={X} className="twin-dismiss" label="Închide notificarea" onClick={()=>dismiss(notice.key)}/>
       </div>
     })}
-  </section>
+    </section>}
+  </>
 }
 
 function GroupInfo({group,view,motion,zones,close}){
@@ -146,6 +168,22 @@ function gateView(geometry,gate,width,height,amount,orientation=cameraHome){
   return {...home,zoom,dx:amount*(width/2-x),dy:amount*(height/2-y)}
 }
 
+function CartoGround({geometry,view,onStatus}){
+  const host=useRef(),map=useRef()
+  usePaint(()=>{
+    try{
+      map.current=mountTwinBasemap(host.current,twinBasemapCamera(geometry,view),onStatus)
+    }catch{
+      host.current.replaceChildren()
+      onStatus(false)
+    }
+    return ()=>{map.current?.remove();map.current=null}
+  },[onStatus])
+  usePaint(()=>{map.current?.sync(twinBasemapCamera(geometry,view))},[geometry,view])
+  return <div ref={host} aria-hidden="true" style={{position:'absolute',top:0,left:0,width:'100%',
+    height:view.height/view.depth,transformOrigin:'top left',transform:'scaleY('+view.depth+')',pointerEvents:'none'}}/>
+}
+
 function MapGround({geometry,view,base,onStatus}){
   const canvas=useRef(),draw=useRef(),layer=useRef()
   usePaint(()=>{
@@ -166,15 +204,17 @@ function MapGround({geometry,view,base,onStatus}){
   return <canvas ref={canvas} aria-hidden="true"/>
 }
 
-export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hold,resume,eventGroup,minimal,setMinimal}){
+export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hold,resume,dismiss,eventGroup,minimal,setMinimal}){
   const {plan,geometry,layout,motion,places,visits}=twin
-  const [base]=useBackground(),[tilesOk,reportTiles]=useState(null)
+  const [base,,baseRevision]=useBackground(),[tilesOk,reportTiles]=useState(null)
+  const lastRevision=useRef(baseRevision)
+  if(lastRevision.current!==baseRevision){lastRevision.current=baseRevision;reportTiles(null)}
   const wrap=useRef(),ground=useRef(),roofs=useRef(),people=useRef()
-  const [position,setCamera]=useState(cameraHome),[mode,setMode]=useState(0)
+  const [position,setCamera]=useState(cameraHome)
   const [[width,height],resize]=useState([720,486])
   const entry=layout?.entrances?.[focus===8?1:0]
   const [subminute,refresh]=useState(0)
-  const auto=!!entry&&focus<0&&position===cameraHome&&mode!==2&&layout.entrances.length===1
+  const auto=!!entry&&focus<0&&position===cameraHome&&layout.entrances.length===1
   const camera=useMemo(()=>{
     if(!auto)return position
     const p=clamp((clock.current.minute-result.open-1)/5,0,1)
@@ -182,15 +222,13 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
   },[auto,position,geometry,entry,width,height,frame.minute,subminute,result.open,clock])
   const [group,inspect]=useState(null)
   useEffect(()=>{if(playing)inspect(null)},[playing])
-  useEffect(()=>inspect(null),[mode,motion,focus,frame.minute,camera])
+  useEffect(()=>inspect(null),[motion,focus,frame.minute,camera])
   const view=useMemo(()=>cameraView(geometry,camera,width,height),[geometry,camera,width,height])
   const projected=useMemo(()=>projectPlaces(places,view),[places,view])
   const [selected,setSelected]=useState(null),[hovered,setHovered]=useState(null)
   const [filter,change]=useState(null)
-  const lastSearch=useRef(null),beforePlace=useRef(null)
-  const linked=places.find(p=>p.id===selected&&p.kind!=='parking'&&p.kind!=='medical'&&p.kind!=='other')?.id
+  const lastSearch=useRef(null)
   const zones=displayZones(frame)
-  const activity=useMemo(()=>motion?.activity(frame.instant??frame.minute),[frame.minute,frame.instant,motion])
   const stage=focus>=0&&focus<3?focus:-1
   const inaccessible=layout&&frame.zones.filter(z=>!layout.connected(z.index)).map(z=>z.name)
   const warning=!layout?'':layout.laneError||(!motion?'Adaugă o poartă conectată la terenul pietonal pentru a vedea publicul.':
@@ -202,31 +240,28 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     if(frame.minute===result.open)return showNotices(result,frame).filter(n=>n.kind==='entry')
     return []
   },[result,frame,layout,hold,eventGroup])
+  const banners=hold?.events??notices.filter(n=>n.pause)
+  const hints=notices.filter(n=>!n.pause)
   const [picked,pick]=useState(null)
-  const primary=notices[0]?.key
-  const preferred=hold||danger||eventGroup?0:notices.findIndex(n=>n.zone===focus)
-  const manual=picked&&picked.focus===focus&&picked.primary===primary&&picked.result===result&&Math.abs(frame.minute-picked.minute)<12?
-    notices.findIndex(n=>n.key===picked.key):-1
-  const index=manual>=0?manual:Math.max(0,preferred)
-  const notice=notices[index]
+  const primary=banners[0]?.key
+  const index=picked?.primary===primary&&picked?.result===result&&picked.index<banners.length?picked.index:0
+  const notice=banners[index]??hints[0]
   const upcoming=useMemo(()=>showNotices(result,frame).filter(n=>n.kind==='soon'),[result,frame])
   function step(delta){
-    const key=notices[(index+delta+notices.length)%notices.length].key
-    pick({primary,key,result,focus,minute:frame.minute})
+    pick({primary,result,index:(index+delta+banners.length)%banners.length})
   }
-  const labels=labelsFor(zones,view,geometry.landmarks,focus,mode,layout,!!notice)
-    .filter(b=>!minimal&&!selected&&(!camera.parking||b.z.index===4)&&focus!==railFocus&&(stage<0||view.scale<3.3||b.z.index===stage))
+  const labels=labelsFor(zones,view,geometry.landmarks,focus,layout,!!notice)
+    .filter(b=>!minimal&&focus!==railFocus&&(stage<0||view.scale<3.3||b.z.index===stage))
     .filter(b=>!(focus===4||focus===8||auto&&camera.zoom>1.5)||b.z.index===(focus===8?8:4))
   const track=geometry.rail
   const mark=track&&view.screen(track.point)
   const visible=mark&&mark[0]>=0&&mark[0]<=width&&mark[1]>=0&&mark[1]<=height
   const showRail=visible&&(camera.zoom<2.5||focus===railFocus||danger)
   const gatePin=labels.find(b=>b.z.index===4)
-  if(gatePin&&entry&&mode!==2&&(camera.parking||focus===4||auto)){
+  if(gatePin&&entry&&(focus===4||auto)){
     const right=gatePin.x+Math.max(32,view.scale*13)
     gatePin.left=clamp(right+gatePin.width<width-50?right:gatePin.x-gatePin.width-38,8,width-gatePin.width-12)
-    gatePin.top=clamp(gatePin.y-(camera.parking?98:16),59,height-92)
-    if(camera.parking)gatePin.left=clamp(gatePin.x-gatePin.width*.6,8,width-gatePin.width-12)
+    gatePin.top=clamp(gatePin.y-16,59,height-92)
   }
   const previousSize=useRef(null)
   usePaint(()=>{
@@ -252,27 +287,27 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     return ()=>observer.disconnect()
   },[])
   usePaint(()=>{
-    drawSite(ground.current,geometry,view,mode===2?layout?.lanes:null,base==='Plan'||!tilesOk)
+    drawSite(ground.current,geometry,view,null,base==='Plan'||!tilesOk)
     drawBuildings(roofs.current,geometry,view)
-  },[geometry,view,mode,layout,base,tilesOk])
+  },[geometry,view,base,tilesOk])
   usePaint(()=>{
     const c=clock.current
     c.draw=t=>{
-      const outside=mode===2?[]:approachPoints(track,result,t,motion?.railSchedule)
-      drawCrowds(people.current,motion,view,t,mode,focus===8?4:focus,linked,outside)
-      paintRail(people.current.getContext("2d"),track,view,result,t,mode,outside)
+      const outside=approachPoints(track,result,t,motion?.railSchedule)
+      drawCrowds(people.current,motion,view,t,0,focus===8?4:focus,null,outside)
+      paintRail(people.current.getContext("2d"),track,view,result,t,0,outside)
       if(auto&&t>result.open+1&&t<result.open+6)refresh(Math.floor(t*30))
     }
     c.draw(c.minute)
     return ()=>{c.draw=null}
-  },[motion,view,mode,focus,clock,auto,result,track,linked])
+  },[motion,view,focus,clock,auto,result,track])
   function chooseGroup(e){
     const box=wrap.current.getBoundingClientRect()
     const x=e.clientX-box.left,y=e.clientY-box.top
     const place=hitPlace(projected,x,y)
     if(place){select(place);return}
     if(selected||filter){close();return}
-    if(!motion||mode===2)return
+    if(!motion)return
     const minute=clock.current.minute
     const radius=groupRadius(view.scale)
     let best=null,margin=e.pointerType==='touch'?11:5
@@ -295,7 +330,7 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     }
     if(focus===railFocus&&track){
       if(!overview.current)overview.current=position
-      const base={...camera,dx:0,dy:0,zoom:1,all:false,parking:false}
+      const base={...camera,dx:0,dy:0,zoom:1,all:false}
       const scale=cameraView(geometry,base,width,height).scale
       base.zoom=clamp(Math.min((width-80)/130,(height-60)/85)/scale,1,7)
       const centered=cameraView(geometry,base,width,height)
@@ -311,7 +346,7 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     }
     if(focus===5&&geometry.landmarks[5]){
       if(!overview.current)overview.current=position
-      const base={...camera,parking:false,all:false,zoom:1,dx:0,dy:0}
+      const base={...camera,all:false,zoom:1,dx:0,dy:0}
       const zoom=clamp(Math.min(width/155,height/130)/cameraView(geometry,base,width,height).scale,1,7)
       const [x,y]=cameraView(geometry,{...base,zoom},width,height).screen(geometry.landmarks[5])
       setCamera({...base,zoom,dx:width/2-x,dy:height/2-y})
@@ -323,7 +358,7 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
       const [x,y]=floor.reduce(([x,y],[u,v])=>[x+u/floor.length,y+v/floor.length],[0,0])
       const [sx,sy]=geometry.landmarks[stage]
       const scale=clamp(Math.min((width-90)/115,(height-90)/83),3.7,5.6)
-      const base={...camera,parking:false,all:false,zoom:1,dx:0,dy:0}
+      const base={...camera,all:false,zoom:1,dx:0,dy:0}
       const zoom=clamp(scale/cameraView(geometry,base,width,height).scale,1,7)
       const centered=cameraView(geometry,{...base,zoom},width,height)
       const [u,v]=centered.screen([.8*x+.2*sx,.8*y+.2*sy])
@@ -339,61 +374,32 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     }
   },[focus])
   function resetPlaces(){
-    beforePlace.current=null
     setSelected(null)
     setHovered(null)
     change(null)
     inspect(null)
   }
   function close(){
-    if(beforePlace.current)setCamera(beforePlace.current)
     if(focus===3)onFocus(3)
     resetPlaces()
   }
-  function open(back=false){
-    close()
-    change(back&&lastSearch.current?lastSearch.current:{query:'',kind:''})
+  function backToList(){
+    resetPlaces()
+    change(lastSearch.current)
   }
+  // Inspecting a venue leaves the current view and zone focus intact.
   function select(place){
-    if(!beforePlace.current)beforePlace.current=overview.current??position
     if(filter)lastSearch.current=filter
     else if(!selected)lastSearch.current=null
-    overview.current=null
-    if(focus>=0)onFocus(focus)
     inspect(null)
     setSelected(place.id)
     setHovered(null)
     change(null)
   }
-  function showParking(){
-    resetPlaces()
-    overview.current=null
-    if(focus>=0)onFocus(focus)
-    setCamera({...cameraHome,flat:camera.flat,angle:camera.angle,parking:!camera.parking})
-  }
   useEffect(()=>{
-    if(focus>=0){
-      if(beforePlace.current)overview.current=beforePlace.current
-      resetPlaces()
-    }
+    resetPlaces()
     if(focus===3)change({kind:'bar',query:'',order:'here'})
-    else if(focus<0)change(prev=>prev?.kind==='bar'?null:prev)
   },[focus])
-  usePaint(()=>{
-    setHovered(null)
-    if(!selected||focus>=0)return
-    const place=places.find(p=>p.id===selected)
-    if(!place){close();return}
-    const base={...camera,dx:0,dy:0,zoom:1,all:false,parking:false}
-    const plain=cameraView(geometry,base,width,height)
-    const [footprint]=projectPlaces([place],plain)
-    const narrow=width<=655
-    const zoom=clamp(Math.min((width-(narrow?55:340))*.65/Math.max(1,footprint.right-footprint.left),
-      (height-(narrow?215:85))*.62/Math.max(1,footprint.bottom-footprint.top)),1,16)
-    const centered=cameraView(geometry,{...base,zoom},width,height)
-    const [x,y]=centered.screen(place.center,place.height*.5)
-    setCamera({...base,zoom,dx:(narrow?width*.5:(width-270)*.5)-x,dy:(narrow?height*.34:height*.5)-y})
-  },[selected,focus])
   useEffect(()=>{
     if(!selected&&!filter)return
     const key=e=>{if(e.key==='Escape'){e.preventDefault();close()}}
@@ -402,40 +408,42 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
   },[selected,filter,focus])
   const {handlers,scale,transform}=useMapGestures({
     wrap,geometry,camera,width,height,setCamera,tap:chooseGroup,
+    canDoubleClickZoom:p=>!hitPlace(projected,...p),
     hover:p=>setHovered(p?hitPlace(projected,...p)?.id??null:null),
     manual(){
       setHovered(null)
       inspect(null)
-      overview.current=beforePlace.current=null
+      overview.current=null
     }
   })
   const zoomLabel=camera.all?'Încadrează zonele de public':'Vezi tot terenul'
   return <div className="twin-map" data-minimal={minimal} role="group" aria-label={'Plan '+plan.name+' · '+time(frame.minute)} data-notice={notice?.kind} data-critical={notice?.kind==='busy'&&notice.pause}>
     <div className="twin-viewport" ref={wrap}>
     <div className="twin-drag" data-hit={!!hovered} {...handlers}>
-      <MapGround {...{geometry,view,base}} onStatus={reportTiles}/>
+      {base==='CARTO'?<CartoGround key={baseRevision} {...{geometry,view}} onStatus={reportTiles}/>:
+        base==='Satelit'&&<MapGround key={baseRevision} {...{geometry,view,base}} onStatus={reportTiles}/>}
       <canvas ref={ground}/><canvas ref={people}/><canvas ref={roofs}/>
       <svg className="twin-overlay" width="100%" height="100%" viewBox={'0 0 '+width+' '+height} preserveAspectRatio="none" aria-hidden="true">
         {labels.map(({x,y,left,top,width,z})=><g key={z.index}>
           <line x1={x} y1={y} x2={clamp(x,left+9,left+width-9)} y2={top+14} stroke="#ffffffb0" strokeWidth="1"/>
-          {z.density!=null&&z.v>=80&&mode!==2?
+          {z.density!=null&&z.v>=80?
             <circle cx={x} cy={y} r="15" stroke={zoneColor(z.v)} strokeWidth="2" fill={zoneColor(z.v)} fillOpacity=".22"/>:
             z.index===notice?.zone&&<circle cx={x} cy={y} r="11" stroke="var(--signal)" strokeWidth="2" fill="none"/>}
-          <circle cx={x} cy={y} r={z.index===focus?6:3.6} fill={mode===2?'#f5d6e8':zoneColor(z.v)} stroke="#fff" strokeWidth="1.3"/>
+          <circle cx={x} cy={y} r={z.index===focus?6:3.6} fill={zoneColor(z.v)} stroke="#fff" strokeWidth="1.3"/>
         </g>)}
       </svg>
     </div>
-    <PlaceLayer stages={layout?.graph?.stages} {...{track,result,places,projected,visits,selected,hovered,view,labels,select,open,close,filter,change,showParking}}
-      schedule={motion?.railSchedule} rail={showRail?mark:null} parking={camera.parking} minute={frame.instant??frame.minute}/>
+    <PlaceLayer stages={layout?.graph?.stages} {...{track,result,places,projected,visits,selected,hovered,view,labels,select,close,filter,change}}
+      schedule={motion?.railSchedule} rail={showRail?mark:null} back={lastSearch.current?backToList:null} minute={frame.instant??frame.minute}/>
     {labels.map(({z,left,top,width,extra})=>{
       const announced=notice?.zone===z.index||notice?.kind==='entry'&&z.gate!=null
       const soon=upcoming.find(n=>n.zone===z.index)
       const live=z.show&&z.show.start<=frame.minute&&z.show.end>frame.minute
       const Icon=announced?noticeIcons[notice.kind]:icons[z.index]
-      return <button className="twin-pin" data-announced={announced} key={z.index} style={{left,top,width,'--pin':zoneColor(z.v)}} title={z.name+' · '+fmt(z.n)+' persoane'+(z.density!=null?' · '+z.density.toFixed(2)+' pers./m²':' din '+fmt(z.cap))} aria-pressed={z.index===focus} onClick={()=>onFocus(z.index)}>
+      return <button className="twin-pin" data-stage={z.index<3} data-announced={announced} key={z.index} style={{left,top,width,'--pin':z.v>=100?'var(--sim-danger)':z.v>=80?'var(--sim-busy)':'var(--sim-safe)'}} title={z.name+' · '+fmt(z.n)+' persoane'+(z.density!=null?' · '+z.density.toFixed(2)+' pers./m²':' din '+fmt(z.cap))} aria-pressed={z.index===focus} onClick={()=>onFocus(z.index)}>
         {announced&&extra>0&&<span className="twin-tag">{notice.title.replace(/^(Headliner|Moment artistic) · /,'')}</span>}
         {!announced&&extra>0&&(soon||live)&&<span className="twin-tag twin-now" title={soon?.title??z.show?.name}>{soon?soon.title.replace(/^Headliner · /,''):'Live · '+z.show.name}</span>}
-        <Icon size={14}/><span>{z.name}</span>{mode!==2&&<b>{z.v}%</b>}
+        <Icon size={14}/><span>{z.name}</span><b>{z.v}%</b>
       </button>
     })}
     {showRail&&<button className="crossing-pin" data-danger={!!danger} aria-pressed={focus===railFocus} onClick={()=>onFocus(railFocus)}
@@ -445,10 +453,8 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
       {(danger||focus===railFocus)&&<span>{danger?'Barieră coborâtă':'Barieră ridicată'}{waitingAtRail>0&&<small>{fmt(waitingAtRail)} în așteptare</small>}</span>}
     </button>}
     {danger&&!showRail&&<button className="crossing-edge" onClick={()=>onFocus(railFocus)}><AlertTriangle size={15}/>Traversare blocată</button>}
-    <div className="twin-layers">{['Densitate','Fluxuri','Plan'].map((l,i)=><button key={l} aria-pressed={mode===i} onClick={()=>setMode(i)}>{l}</button>)}</div>
-    {base!=='Plan'&&(tilesOk===false?<span className="map-credit">{base} indisponibil · Plan local</span>:<Credit base={base}/>)}
     <div className="twin-orbit">
-      {!minimal&&<BackgroundPicker/>}
+      {!minimal&&<BackgroundPicker failed={tilesOk===false}/>}
       <MapButton icon={minimal?Eye:EyeOff} label={minimal?'Arată interfața':'Ascunde interfața'} onClick={()=>{resetPlaces();setMinimal(!minimal)}}/>
       <button title="Schimbă perspectiva" aria-label={camera.flat?'Vezi în 3D':'Vezi în 2D'} onClick={()=>transform({flat:!camera.flat})}>{camera.flat?'2D':'3D'}</button>
       <MapButton label="Rotește terenul" icon={RotateCw} onClick={()=>transform({angle:camera.angle+Math.PI/6})}/>
@@ -456,18 +462,15 @@ export function TwinMap({result,frame,clock,focus,onFocus,playing,pause,twin,hol
     <div className="twin-tools">
       <MapButton icon={Plus} label="Apropie" disabled={camera.zoom>=16} onClick={()=>scale(1.35)}/>
       <MapButton icon={Minus} label="Depărtează" disabled={camera.zoom<=.48} onClick={()=>scale(1/1.35)}/>
-      <MapButton icon={Maximize} label={zoomLabel} onClick={()=>{resetPlaces();overview.current=null;if(focus>=0)onFocus(focus);setCamera({...camera,parking:false,all:!camera.all,dx:0,dy:0,zoom:1})}}/>
+      <MapButton icon={Maximize} label={zoomLabel} onClick={()=>{resetPlaces();overview.current=null;if(focus>=0)onFocus(focus);setCamera({...camera,all:!camera.all,dx:0,dy:0,zoom:1})}}/>
       <MapButton icon={Focus} label="Restabilește vederea" onClick={()=>{resetPlaces();if(focus>=0)onFocus(focus);overview.current=null;setCamera(cameraHome)}}/>
-    </div>
-    <div className="twin-legend">
-      {mode===0&&view.scale<3.8&&<span className="twin-sizes" title="Selectează o siluetă pentru detalii despre grup"><UsersRound size={14}/> Grupuri</span>}
-      {mode===0?['Liber','Aglomerat','Dens','În exterior'].map((t,i)=><span key={t}><i style={{background:densityColors[i]||'#e3f5ff'}}/>{t}</span>):mode===1?
-        <span>{stage>=0&&activity?fmt(activity.areas[stage].incoming)+' spre scenă · '+fmt(activity.areas[stage].outgoing)+' dinspre scenă':fmt(activity?.walking||0)+' persoane în mișcare'}</span>:<span>Plan GIS · {plan.name}</span>}
     </div>
     <div className="twin-north" aria-hidden="true">N<svg width="20" height="22" viewBox="0 0 20 22" style={{transform:'rotate('+camera.angle+'rad)'}}><path fill="#fff" d="M10 1L18 21L10 16L2 21Z"/><path fill="#927f99" d="M10 1L18 21L10 16Z"/></svg></div>
     {!playing&&group?.motion===motion&&motion&&Math.floor(group.minute)===frame.minute&&<GroupInfo {...{group,motion,view,zones}} close={()=>inspect(null)}/>}
     </div>
-    {warning&&notice&&<div className="twin-warning">{warning}</div>}
-    <MapNotice {...{notices,index,step,onFocus,warning,hold,resume}}/>
+    <div className="twin-feedback">
+      <MapNotice {...{banners,hints,index,step,onFocus,warning,hold,resume,dismiss}}/>
+      {base!=='Plan'&&(tilesOk===false?<span className="map-credit">{base} indisponibil · Plan local</span>:<Credit base={base}/>)}
+    </div>
   </div>
 }

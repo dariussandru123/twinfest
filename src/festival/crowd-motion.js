@@ -262,7 +262,8 @@ export function crowdMotion(result,layout){
     return i<3&&floor.length?floor:cloud
   })
   places.push(layout.common.length?layout.common:places[PATH].length?places[PATH]:places[GATE])
-  const size=Math.max(1,result.attendance/4800)
+  // A later weather change must not regroup the people already on site.
+  const size=Math.max(1,(result.plannedAttendance??result.attendance)/4800)
   // First reserve provisional opening visits, then replace these estimates
   // with actual start and departure times as full itineraries are assigned.
   const dayLayout={...layout,barProgram:barProgram(layout,result.acts),demand:serviceDemand()}

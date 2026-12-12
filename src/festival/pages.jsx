@@ -82,7 +82,7 @@ function LookupBanner(){
  {!running&&failed>0&&<p className="red">{error}</p>}</div>
 }
 export function Lineup(){
- const {shows:sets,setSets,open,compare,stages,event,lookup,enrich,notify,can,simulate,simDay:day,setSimDay:setDay}=useUI()
+ const {shows:sets,setSets,open,stages,event,lookup,enrich,notify,can,simulate,simDay:day,setSimDay:setDay}=useUI()
  const edit=can('editProgram'),[tab,setTab]=useState(0)
  const people=React.useMemo(()=>attendance(event),[event])
  const crowd=React.useMemo(()=>crowds(sets,people),[sets,people]),count=r=>crowd.get(r.id)?.count??0
@@ -135,7 +135,7 @@ export function Lineup(){
  {(waiting.length>0||!!moving&&placed(moving))&&<div ref={waitingZone} className={target?.kind==='waiting'?'drop-here':undefined}><Panel title={'Neprogramați · '+waiting.length} sub={movable?'Trage un artist pe o scenă ca să-l programezi, sau un concert aici ca să-l scoți din program.':'Artiști fără zi, scenă sau oră.'}>
  <div className="tablelist five"><div className="tablerow head" aria-hidden="true"><span>Artist</span><span>Zi</span><span>Gen</span><span>Popularitate</span><span/></div>{waiting.map(r=><button className={'tablerow'+(movable?' movable':'')+(moving?.id===r.id?' dragging':'')} key={r.id} onPointerDown={e=>start(e,r)} onDragStart={e=>e.preventDefault()} onClick={()=>pick(r)}><div className="row"><Avatar set={r} size={36}/><strong>{r.name}</strong></div><span>{r.day!=null?dayNames[r.day]:'Fără zi'}</span><span className="muted">{r.genre||'—'}</span><span className="muted">{pop(r)}</span><ChevronRight size={17}/></button>)}</div></Panel></div>}
  {drag&&target?.kind!=='lane'&&<div className="drag-chip" aria-hidden="true" style={pinned(anchor.current,drag.x,drag.y)}>{drag.set.name}{target?.kind==='waiting'&&placed(drag.set)?' · scoate din program':''}</div>}
- <Panel title="Verificări de program" action={can('simulare')&&<button className="link" onClick={compare}>Compară scenarii</button>}>
+ <Panel title="Verificări de program">
  {crowded.map(r=><button key={r.id} className="alert" onClick={()=>open('artist',r)}><span className="symbol" style={{'--tone':colors[4]}}><AlertTriangle size={18}/></span><div className="grow"><strong>{r.name} · {stages[r.s]}</strong><p>{crowd.get(r.id)?.headliner?'Headlinerul zilei atrage aproape toți cei '+fmt(people[day])+' de participanți. Zona are '+fmt(capacities[r.s])+' de locuri.':'Publicul estimat ('+fmt(count(r))+') depășește capacitatea zonei la '+time(r.start)+'.'}</p></div><Tag c={colors[4]}>{Math.round(count(r)/capacities[r.s]*100)}%</Tag></button>)}
  {endings.slice(0,3).map(([a,b])=><button key={a.id+b.id} className="alert" disabled={!can('simulare')} onClick={()=>simulate(day,Math.min(a.end,b.end))}><span className="symbol" style={{'--tone':colors[2]}}><Clock size={18}/></span><div className="grow"><strong>Finaluri apropiate · {time(a.end)} și {time(b.end)}</strong><p>{a.name} ({stages[a.s]}) și {b.name} ({stages[b.s]}) termină aproape simultan. Publicul se mută în același timp.</p></div><ChevronRight size={17}/></button>)}
  {unknown.length>0&&<div className="alert"><span className="symbol" style={{'--tone':colors[3]}}><Search size={18}/></span><div className="grow"><strong>Date negăsite pentru {unknown.length} artiști</strong><p>{unknown.slice(0,5).map(r=>r.name).join(', ')}{unknown.length>5?'…':''}. Atracția lor este setată manual.</p></div></div>}

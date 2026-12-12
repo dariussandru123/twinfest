@@ -1,8 +1,8 @@
 import {bounds,rank,kind,id,center,title} from './geo'
 import {paint} from './layers'
 import {coastLayers} from './coast'
-import {backgrounds} from './basemap'
-const m=window.maplibregl
+import {backgrounds,cartoStyle} from './basemap'
+const m=globalThis.window?.maplibregl
 const collection=features=>({type:'FeatureCollection',features})
 export {backgrounds} from './basemap'
 export function camera(map,features,mode,all=false,instant=false){
@@ -32,9 +32,9 @@ export function toggleNames(map,visible){
  }
 }
 const baseRequests=new WeakMap()
-const credit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attribution/">CARTO</a>'
+const credit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> &copy; <a href="https://carto.com/attribution/">CARTO</a>'
 async function showStreets(map,signal){
- const resp=await fetch(backgrounds.CARTO.style,{signal})
+ const resp=await fetch(cartoStyle(),{signal,credentials:'omit',referrerPolicy:'no-referrer'})
  if(!resp.ok)throw Error('CARTO style unavailable')
  const style=await resp.json()
  if(signal.aborted)return
@@ -84,6 +84,42 @@ export function setBase(map,name){
  map.addSource('photo',{type:'raster',tileSize:256,maxzoom:19,...backgrounds[name]})
  map.addLayer({id:'photo',type:'raster',source:'photo',paint:{'raster-saturation':-.54,'raster-opacity':.63,'raster-contrast':.08}},'floor')
 }
+// Simulation uses an orthographic plan. Match its centre, rotation and
+// pixels per metre, then compress the map vertically with the same depth.
+export function twinBasemapCamera(geometry,view){
+ const center=geometry.unproject(view.ground([view.width/2,view.height/2]))
+ const metres=40075016.686*Math.cos(center[1]*Math.PI/180)
+ return {center,zoom:Math.max(0,Math.min(23,Math.log2(metres*view.scale/512))),bearing:-view.angle*180/Math.PI}
+}
+export function mountTwinBasemap(container,camera,notify){
+ const map=new m.Map({container,...camera,maxZoom:23,pitch:0,interactive:false,attributionControl:false,
+   trackResize:false,fadeDuration:0,pixelRatio:Math.min(2,window.devicePixelRatio||1),
+   style:{version:8,sources:{},layers:[{id:'floor',type:'background',paint:{'background-opacity':0}}]}})
+ let alive=true,shown=false
+ map.on('load',()=>{if(alive)setBase(map,'CARTO')})
+ map.on('sourcedata',e=>{
+   if(alive&&!shown&&e.sourceId?.startsWith('street-')&&e.sourceId!=='street-sea'&&e.tile?.state==='loaded'){
+     shown=true
+     notify(true)
+   }
+ })
+ map.on('error',e=>{
+   if(alive&&!shown&&e.sourceId?.startsWith('street-'))notify(false)
+ })
+ let width=container.clientWidth,height=container.clientHeight
+ return {
+   sync(next){
+     if(width!==container.clientWidth||height!==container.clientHeight){
+       width=container.clientWidth
+       height=container.clientHeight
+       map.resize()
+     }
+     map.jumpTo(next)
+   },
+   remove(){alive=false;baseRequests.get(map)?.abort();map.remove()}
+ }
+}
+
 export function update(map,features,selected,mode){
  if(map.local)return map.update(features,selected)
  const data=features.slice().sort((a,b)=>rank(a)-rank(b)).map(f=>{

@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {ChevronLeft,ChevronRight,Download,Maximize,Pause,Play,Square} from 'lucide-react'
 import {Atlas,Drone} from '../signs'
 import {Button,IconButton,Tabs,fmt,time,useUI} from './ui'
-import {weatherNames} from './conditions'
+import {weatherLabel} from './conditions'
 import {dronePhotoPath} from './drone-reference'
 import {replayInterval} from './camera-profile'
 import {dayCameraPlan} from './day-camera-plan'
@@ -35,7 +35,7 @@ function DayReadout({frame,first,last}){
  return <div className="day-readout">
   <div className="between wrap">
    <h3>{frame.time}{frame.minute>=1440&&<sup>+1</sup>}</h3>
-   <span>{weatherNames[weather.kind]} · {weather.temp} °C</span>
+   <span>{weatherLabel(weather)} · {weather.temp} °C</span>
   </div>
   <strong>{fmt(total)} persoane în festival</strong>
   <p>{first?'Deschiderea porților':last?'Închiderea festivalului':

@@ -4,7 +4,7 @@
 
 La prima deschidere alege un profil demonstrativ. Meniul lateral păstrează paginile festivalului în aceeași ordine. Apasă pe titlul **Simulare** sau **Timp real** ca să restrângi sau să extinzi separat fiecare grup. Pe telefon și când meniul este ascuns, poți comuta rapid între cele două moduri din bara de sus.
 
-- **Simulare** include **Configurare** pentru administratori și **Harta simulării**, unde poți compara scenariile.
+- **Simulare** include **Configurare** pentru administratori și **Harta simulării**, unde poți urmări publicul pe parcursul zilei.
 - **Timp real** reunește **Monitorizare live**, **Camere** și **Alerte**. Numărul alertelor active rămâne vizibil și când grupul este restrâns. Ceasul de monitorizare avansează independent de simulare. Datele sunt demonstrative.
 
 Panoul general, Teren GIS, Program artiști, Rapoarte și Echipă rămân accesibile în ambele moduri, în funcție de rol. Operatorii au acces doar la modul **Timp real** și la paginile comune permise. Poți folosi `#acasa` pentru Panou general, `#simulare` pentru simulare sau `#live` pentru monitorizare.
@@ -29,7 +29,6 @@ Modelul folosește algoritmul Dijkstra pentru rutele spre fiecare destinație. C
 - **Notificările de pe hartă** anunță artiștii principali cu până la 30 de minute înainte, concertele în desfășurare, momentele artistice și închiderea barierei feroviare. La fiecare scenă vezi câți spectatori au ajuns, câți se apropie și câți pleacă. Apasă un mesaj pentru a selecta zona sau folosește săgețile pentru a vedea evenimentele simultane.
 - **Fluxuri** evidențiază direcția grupurilor aflate în mers. Traseele ocolesc clădirile și zonele fără acces pietonal de pe hartă. Dacă două puncte nu sunt conectate pe plan, traseul lipsește. În **Plan** poți inspecta doar terenul, de sus sau în 3D.
 - Alege o zonă pentru a-i vedea graficul, capacitatea și ora de vârf. Când alegi o scenă, harta se apropie de public. Apasă din nou pentru a reveni la vederea anterioară și la total. În **Vârfuri de aglomerație** poți sări la un interval aglomerat.
-- Apasă **Scenarii** lângă zilele festivalului pentru a compara planul inițial cu un concert decalat, public suplimentar, ploaie sau acces eșalonat. **Vezi pe hartă** te duce la ora și zona cu cea mai mare diferență de ocupare. Poți alterna între plan și scenariu la același moment. Linkurile vechi către `#scenarii` deschid acest panou în **Simulare**.
 
 **Configurare → Acces și transport** include orarul demonstrativ al trecerilor feroviare. Trenurile trec fără oprire. Pentru fiecare tren setezi ora trecerii și durata de închidere înainte și după aceasta. Intervalele suprapuse se unesc. Orarul vechi păstrează orele introduse ca ore de trecere. În exemplu, 65% din fluxul exterior folosește traversarea aflată la trei minute de mers de poartă. La redeschidere, coada se eliberează treptat. Numărul zilnic de participanți rămâne același.
 
@@ -142,11 +141,12 @@ Programul demonstrativ folosește artiști reali într-un program inventat și p
 
 ## Chei API
 
-Cheile stau doar în fișierul `.env` din folderul proiectului. Git îl ignoră (`.env*` în `.gitignore`), doar serverul local îl citește și cheile nu ajung în browser sau în paginile generate. Serverul recitește fișierul la fiecare cerere, deci nu trebuie repornit.
+Serverul local citește cheile din `.env` la fiecare cerere. Pentru CARTO, `.env.local` are prioritate. Git ignoră aceste fișiere. Cheile rămân pe server.
 
 ```
 OPENROUTER_API_KEY=...   # asistentul GIS și Asistentul AI · https://openrouter.ai/settings/keys
 OPENROUTER_ASSISTANT_MODEL=...   # opțional, modelul implicit al Asistentului AI (altfel openai/gpt-5.4-mini)
+CARTO_API_KEY=...        # fundalul hărții · https://carto.com/basemaps/apikey/
 LASTFM_API_KEY=...       # opțional, ascultători și genuri · https://www.last.fm/api/account/create
 ```
 
@@ -160,7 +160,7 @@ Arhiva include `dist/`. Poți rula `npm start` pentru demo fără să instalezi 
 
 Pentru prezentarea offline, deschide Festival-Twin.html în Chrome sau Edge și selectează Plan. Pe un dispozitiv fără WebGL 2 se folosește un plan local cu proiecție ortografică și volume simplificate.
 
-Fundalurile Satelit și Străzi necesită internet și WebGL 2. Străzi folosește datele vectoriale CARTO în MapLibre, cu un stil personalizat pentru litoral. Fundalul vectorial se încarcă fără cheie. Planul și etichetele festivalului rămân independente de harta de fundal.
+Fundalul implicit este CARTO. GIS și simularea folosesc același stil vectorial CARTO prin MapLibre. Fără WebGL 2 rămân disponibile planul local și fundalul Satelit. Implicit, serverul local adaugă cheia CARTO Basemaps. Butonul cu cheia de lângă CARTO indică starea conexiunii. Dacă serverul nu are acces la CARTO, poți introduce o cheie pentru browser. Aplicația verifică stilul și o porțiune de hartă la CARTO, apoi încarcă fundalul vectorial direct în GIS și simulare. Cheia introdusă manual rămâne în memoria paginii până la reîncărcare sau până alegi „Folosește serverul”. Fără conexiune rămâne planul local al festivalului. Poți alege și Satelit din selectorul hărții.
 
 Pentru demo, apasă Zonă pentru a vedea localitățile și drumurile, Teren pentru a încadra parcările și campingul, apoi Festival pentru a reveni la scene în 3D. Poți apăsa și pe reperul NIBIRU din vederea de ansamblu. Clădirile din fundal sunt extrudate când datele CARTO conțin o înălțime. Dimensiunile elementelor din festival vin din GeoJSON.
 

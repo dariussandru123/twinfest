@@ -71,7 +71,11 @@ assert.equal(at('20:00').weather.kind,'rain')
 assert.equal(at('22:00').weather.kind,'cloudy')
 const clear=run({forecasts:[[{minute:960,kind:'clear',temp:23}]]})
 assert.deepEqual(at('20:00',clear).weather,{kind:'clear',temp:23})
-assert.notEqual(at('20:00',clear).entering,at('20:00').entering)
+// The 20:00 sample covers arrivals from 19:40 to 20:00. Rain starts at
+// 20:00, so the first camera interval affected by it ends at 20:20.
+assert.equal(at('20:00',clear).entering,at('20:00').entering)
+assert.notEqual(at('20:20',clear).entering,at('20:20').entering)
+assert.ok(Math.abs(at('20:20').entering/at('20:20',clear).entering-1)<.05)
 
 assert.deepEqual(at('16:40').trains,[{name:trains[0].name,minute:995,start:993,end:996}])
 assert.equal(at('02:00').trains[0].minute,1545)

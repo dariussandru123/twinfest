@@ -38,9 +38,18 @@ export function collectPlaces(geometry,facilities){
       period,counters:period?servingPositions(kind,ring):0})
     names.set(name,(names.get(name)||0)+1)
   }
+  const landmarks=geometry.shapes.filter(s=>s.type==='stage'||s.type==='exit')
   for(const p of places){
-    p.label=names.get(p.name)>1?p.name+' · '+p.id:p.name
-    p.text=normalizeName([p.name,p.id,placeKinds[p.kind]].join(' '))
+    if(names.get(p.name)>1){
+      let nearest,distance=Infinity
+      for(const s of landmarks){
+        const d=Math.hypot(s.base[0]-p.center[0],s.base[1]-p.center[1])
+        if(d<distance){nearest=s;distance=d}
+      }
+      if(nearest)p.nearby=Math.round(distance)+' m de '+nearest.name
+    }
+    p.label=p.nearby?p.name+' · '+p.nearby:p.name
+    p.text=normalizeName([p.label,placeKinds[p.kind]].join(' '))
   }
   return places.sort((a,b)=>a.label.localeCompare(b.label,'ro',{numeric:true}))
 }
