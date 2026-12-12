@@ -1,8 +1,9 @@
 import {Message as MessageSquare} from '../signs'
 import React,{useEffect,useRef,useState} from 'react'
-import {Send,Square,Loader2,RotateCcw,ChevronDown} from 'lucide-react'
+import {Send,Square,Loader2,RotateCcw,ChevronDown,Check,CheckCircle2,AlertTriangle,Sparkles} from 'lucide-react'
 import {useUI,Button,IconButton,colors,dayNames,now,liveDay} from './ui'
-import {roles} from './access'
+import {roles,saveMembers} from './access'
+import {saveTrains} from './trains.js'
 import {crowds,attendance,placed,planningScore,isEvent,clockText} from './lineup'
 import {capacities,clock,historyFor} from './monitoring'
 import {anchors} from './plan'
@@ -10,6 +11,7 @@ import {center,kind,names,title} from '../geo'
 import {setupFields,setupSections} from './pages'
 import {presets} from './scenario-panel'
 import {weatherNames} from './conditions'
+import {TEAMS,allowedTools,stateOf,runActions,prepareMaps,summary} from './actions'
 
 // What the general AI assistant knows: a JSON snapshot of the app, rebuilt for every question so the answer
 // follows the live clock, the latest lineup edits and alert states. Keys are Romanian, like the answers.
@@ -50,7 +52,7 @@ export function assistantContext(ui){
   const people=attendance(event,dayNames.length),crowd=crowds(sets,people)
   const minute=now+Math.floor(monitor.at/60)
   const row=set=>{
-    const c=crowd.get(set.id),out={nume:set.name,tip:isEvent(set)?'moment special':'artist'}
+    const c=crowd.get(set.id),out={id:set.id,nume:set.name,tip:isEvent(set)?'moment special':'artist'}
     if(set.genre)out.gen=set.genre
     out.popularitate=planningScore(set)
     out.sursaPopularitate=source(set)
@@ -83,14 +85,17 @@ export function assistantContext(ui){
   const options=[...presets,...variants]
   return {
     utilizator:{nume:user.name,rol:roles[user.role].name,descriereRol:roles[user.role].description,paginaCurenta:page,
-      pages:sections.map(([id,text])=>({id,titlu:text}))},
+      pages:sections.map(([id,text])=>({id,titlu:text})),
+      poateModifica:allowedTools(ui.can).length?allowedTools(ui.can):'nimic, doar consultă datele'},
     eveniment:{nume:event.name,loc:event.place,perioada:event.dates,deschidere:event.open,inchidere:event.close,
+      nota:'Seturile trebuie să înceapă după deschidere și să se termine înainte de închidere; orele de după miezul nopții aparțin aceleiași nopți.',
       participantiUniciTotal:event.total,participantiPeZi:dayNames.map((d,i)=>({zi:d,participanti:people[i]}))},
     configurare:{[setupSections[4]]:setup(4),[setupSections[6]]:setup(6)},
     teren:{nume:plan.name,elemente:plan.features.length,peTip:counts,
       notaPozitii:'Pozițiile reperelor sunt aproximative, în metri față de centrul '+title(origin)+' (E/V, N/S).',repere:landmarks},
     program:{
       nota:'Publicul estimat vine din modelul de popularitate: headlinerul zilei atrage 90% din participanții zilei, ceilalți proporțional cu rădăcina pătrată a raportului de public; la suprapuneri, cel mai popular își păstrează publicul. Estimare, nu măsurătoare.',
+      zile:dayNames.map((d,i)=>({zi:i+1,nume:d})),
       scene:stages.map((name,i)=>({nume:name,capacitate:capacities[i]??null})),
       seturi:placedSets.map(row),
       neprogramati:sets.filter(s=>!placed(s)).map(row),
@@ -109,7 +114,8 @@ export function assistantContext(ui){
       evolutie:{'5 min':trend(monitor,5),'15 min':trend(monitor,15),'60 min':trend(monitor,60)},
       zone:monitor.zones.map(z=>({nume:z.name,rol:zoneRoles[z.index],persoane:z.n,capacitate:z.cap,ocuparePct:z.v,
         surseOnline:z.sources.filter(s=>s.online).length+' din '+z.sources.length,...(z.n==null?{faraSemnal:true}:{})}))},
-    alerte:issues.map(a=>({titlu:a.title,loc:a.site,ora:a.when,nivel:a.level,descriere:a.desc,
+    echipeAlerte:TEAMS,
+    alerte:issues.map(a=>({id:a.id,titlu:a.title,loc:a.site,ora:a.when,nivel:a.level,descriere:a.desc,
       stare:status[a.id]?.state||'Nouă',echipa:status[a.id]?.team||a.team})),
     scenarii:{nota:'Comparația plan inițial / scenariu se calculează în Harta simulării → Compară scenarii.',
       variante:options.map((o,i)=>({index:i,nume:o.name,descriere:o.description})),selectat:options[scenario]?.name??null,
@@ -117,23 +123,24 @@ export function assistantContext(ui){
     trecereCaleFerata:{nota:'Trenurile trec fără oprire. Bariera se închide cu câteva minute înainte și după fiecare trecere.',
       trenuri:trains.map(t=>({id:t.id,zi:dayName(t.day),tren:t.name,ora:t.time,inchisInainteMin:t.before,inchisDupaMin:t.after}))},
     meteo:forecasts.map((hours,d)=>({zi:dayName(d),...weather(hours)})),
-    echipa:members.map(m=>({nume:m.name,rol:roles[m.role]?.name}))
+    echipa:members.map(m=>({id:m.id,nume:m.name,rol:m.role,rolNume:roles[m.role]?.name,...(m.id===user.id?{tu:true}:{})})),
+    roluri:Object.fromEntries(Object.entries(roles).map(([k,r])=>[k,r.name+': '+r.description]))
   }
 }
 
 const serverHint='Pornește aplicația cu npm run dev sau Porneste-Festival-Twin.cmd.'
 // Sends the conversation and the snapshot, then reads the NDJSON stream from /api/assistant.
-export async function askAssistant({messages,context,model,signal,onText}){
+export async function askAssistant({messages,context,model,tools=[],signal,onText}){
   if(globalThis.location?.protocol==='file:')throw Error('Asistentul AI necesită serverul local. '+serverHint)
   let res
-  try{res=await fetch('/api/assistant',{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,context,...(model?{model}:{})})})}
+  try{res=await fetch('/api/assistant',{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,context,tools,...(model?{model}:{})})})}
   catch(e){if(signal?.aborted)throw e;throw Error('Serverul local nu răspunde. '+serverHint)}
   if(!res.ok){
     const body=await res.json().catch(()=>null)
     throw Error(typeof body?.error==='string'?body.error:res.status===404?'Ruta asistentului lipsește. Repornește serverul local.':'Eroare '+res.status+' la serverul local.')
   }
   const reader=res.body.getReader(),decoder=new TextDecoder()
-  let buffer='',text='',done=null
+  let buffer='',text='',done=null,actions=[]
   const fail=message=>{const error=Error(message);error.partial=text;throw error}
   for(;;){
     const {value,done:closed}=await reader.read()
@@ -147,12 +154,13 @@ export async function askAssistant({messages,context,model,signal,onText}){
       let message
       try{message=JSON.parse(line)}catch{continue}
       if(typeof message.delta==='string'){text+=message.delta;onText(text)}
+      if(Array.isArray(message.actions))actions=message.actions
       if(typeof message.error==='string')fail(message.error)
       if(message.done)done=message
     }
   }
   if(!done)fail('Răspunsul s-a întrerupt. Încearcă din nou.')
-  return {text,truncated:!!done.truncated,model:done.model,usage:done.usage??null}
+  return {text,actions,truncated:!!done.truncated,model:done.model,usage:done.usage??null}
 }
 
 // A small Markdown subset for the answers: paragraphs, "-" and numbered lists, **bold** and links to app pages
@@ -183,6 +191,22 @@ function Markdown({text}){
     React.createElement(b.tag,{key:i},b.items.map((t,j)=><li key={j}><Inline text={t}/></li>)))
 }
 
+const uid=()=>globalThis.crypto?.randomUUID?.()??String(Date.now()+Math.random())
+const env=(ui,maps)=>({stages:ui.stages,can:ui.can,user:ui.user,issues:ui.issues,maps})
+function Proposal({p,onApply,onDismiss,onUndo}){
+  const ok=p.items.filter(i=>i.ok).length
+  return <div className="proposal stack sm">
+    <strong className="row"><Sparkles size={15}/>Modificări propuse</strong>
+    {p.status==='preparing'?<p className="row muted"><Loader2 size={15} className="spin"/>Pregătesc modificarea hărții…</p>:
+     <ul>{p.items.map((item,i)=><li key={i} className={item.ok?'':'red'}>{item.ok?<Check size={14}/>:<AlertTriangle size={14}/>}<span>{item.text}</span></li>)}</ul>}
+    {p.status==='pending'&&<div className="row wrap"><Button variant="primary" icon={Check} onClick={onApply}>{ok>1?'Aplică '+ok+' modificări':'Aplică'}</Button><Button onClick={onDismiss}>Renunță</Button></div>}
+    {p.status==='failed'&&<p className="muted">Nicio modificare nu se poate aplica. Reformulează cererea.</p>}
+    {p.status==='applied'&&<p className="row"><CheckCircle2 size={16} color={colors[1]}/>Aplicat.<button className="link" onClick={onUndo}>Anulează</button></p>}
+    {p.status==='undone'&&<p className="muted">Modificările au fost anulate.</p>}
+    {p.status==='locked'&&<p className="muted">Între timp s-au făcut alte modificări în aceleași date, așa că anularea nu mai este sigură. Modifică manual sau cere asistentului.</p>}
+    {p.status==='dismissed'&&<p className="muted">Propunere respinsă.</p>}
+  </div>
+}
 const starters=['Care sunt cele mai importante trei riscuri acum?','Cât public este acum și unde e cel mai aglomerat?','Ce concerte depășesc capacitatea scenei?']
 // The model is picked from OpenRouter's catalogue and remembered in this browser. Empty means the server default.
 const modelKey='festival-twin:assistant-model'
@@ -225,17 +249,26 @@ export function Chat({ask:initial}){
   async function send(value,base=chat){
     const text=value.trim()
     if(!text||busy)return
-    // Earlier turns that got a full answer, then the new question. The snapshot is rebuilt now.
-    const history=base.flatMap((m,i)=>m.role==='user'&&base[i+1]?.content&&!base[i+1].error?[{role:'user',content:m.content},{role:'assistant',content:base[i+1].content}]:[])
+    // Earlier turns that got a full answer, with what was proposed and whether it was applied. The snapshot is rebuilt now.
+    const said=m=>[m.content,m.proposal?.items?.length?summary(m.proposal.items,m.proposal.status):''].filter(Boolean).join('\n\n')
+    const history=base.flatMap((m,i)=>m.role==='user'&&said(base[i+1]??{})&&!base[i+1].error?[{role:'user',content:m.content},{role:'assistant',content:said(base[i+1]).slice(0,4000)}]:[])
     const messages=[...history.slice(-10),{role:'user',content:text}]
-    setChat([...base,{role:'user',content:text},{role:'assistant',content:'',pending:true,model}])
+    setChat([...base,{role:'user',content:text},{role:'assistant',id:uid(),content:'',pending:true,model}])
     setQ('');setBusy(true)
     const controller=new AbortController()
     abort.current=controller
     const update=patch=>setChat(list=>[...list.slice(0,-1),{...list.at(-1),...patch}])
     try{
-      const answer=await askAssistant({messages,context:assistantContext(ui),model:choice,signal:controller.signal,onText:content=>update({content})})
+      const answer=await askAssistant({messages,context:assistantContext(ui),model:choice,tools:allowedTools(ui.can),signal:controller.signal,onText:content=>update({content})})
       update({content:answer.text,pending:false,truncated:answer.truncated,model:answer.model||model,usage:answer.usage})
+      // Tool calls become a checked proposal. Map edits first go through the GIS assistant.
+      if(answer.actions.length){
+        const actions=answer.actions,mapping=actions.some(a=>a.name==='edit_map')
+        if(mapping)update({proposal:{status:'preparing',items:[]}})
+        const maps=mapping?await prepareMaps(actions,ui.plan,{model,signal:controller.signal}):new Map()
+        const {items}=runActions(actions,stateOf(ui),env(ui,maps))
+        update({proposal:{status:items.some(i=>i.ok)?'pending':'failed',items,actions,maps}})
+      }
     }catch(e){
       update(controller.signal.aborted?{pending:false,stopped:true}:{pending:false,error:e.message,content:e.partial||''})
     }finally{
@@ -244,6 +277,36 @@ export function Chat({ask:initial}){
     }
   }
   useEffect(()=>{if(initial&&!asked.current){asked.current=true;send(initial)}},[])
+  const patch=(id,next)=>setChat(list=>list.map(m=>m.id===id?{...m,proposal:{...m.proposal,...next}}:m))
+  // Writes one changed slice of the app state, the same way the pages do.
+  function commit(slice,value){
+    if(slice==='sets')ui.setSets(value)
+    else if(slice==='event')ui.setEvent(value)
+    else if(slice==='details')ui.setConfig(prev=>({...prev,details:value}))
+    else if(slice==='status')ui.setStatus(value)
+    else if(slice==='members'){saveMembers(value);ui.setMembers(value)}
+    else if(slice==='trains'){saveTrains(value);ui.setTrains(value)}
+    else if(slice==='variants')ui.setVariants(value)
+    else if(slice==='scenario')ui.setScenario(value)
+    else if(slice==='plan')ui.applyPlan(value)
+  }
+  // The checks run again on the current state, so anything changed since the proposal is taken into account.
+  function apply(m){
+    const before=stateOf(ui),result=runActions(m.proposal.actions,before,env(ui,m.proposal.maps))
+    if(!result.touched.length){patch(m.id,{status:'failed',items:result.items});return}
+    const undo={},after={}
+    for(const k of result.touched){undo[k]=before[k];after[k]=result.state[k];commit(k,result.state[k])}
+    if(result.enrich.length)ui.enrich(result.enrich)
+    patch(m.id,{status:'applied',items:result.items,undo,after})
+    ui.notify('Modificările propuse de asistent au fost aplicate')
+  }
+  function undo(m){
+    const now=stateOf(ui),{undo:previous,after}=m.proposal
+    if(Object.keys(after).some(k=>now[k]!==after[k])){patch(m.id,{status:'locked'});return}
+    for(const [k,v] of Object.entries(previous))commit(k,v)
+    patch(m.id,{status:'undone'})
+    ui.notify('Modificările au fost anulate')
+  }
   const retry=()=>{const question=chat.at(-2);if(question?.role==='user')send(question.content,chat.slice(0,-2))}
   const problem=server?.offline?'Serverul local nu răspunde. '+serverHint:server?.outdated?'Serverul pornit nu are încă ruta asistentului. Oprește-l (Ctrl+C) și pornește-l din nou cu npm run dev.':
     server&&!server.configured?'Adaugă OPENROUTER_API_KEY în fișierul .env din folderul proiectului.':''
@@ -263,6 +326,7 @@ export function Chat({ask:initial}){
   <div className="conversation stack">
    {!chat.length&&<><h2>Cu ce te pot ajuta?</h2>
     <p>La fiecare întrebare citesc datele curente pentru {event.name}: programul și publicul estimat, harta, monitorizarea, alertele, scenariile și echipa.</p>
+    {allowedTools(ui.can).length>0&&<p>Pot și modifica: muta concerte, schimba harta, setările evenimentului, alertele, trenurile sau echipa, în limita rolului tău. Îți arăt întâi ce schimb, iar tu apeși Aplică.</p>}
     {starters.map(t=><button key={t} className="choice" disabled={!!problem} onClick={()=>send(t)}>{t}</button>)}</>}
    {chat.map((m,i)=>m.role==='user'?<div className="bubble" key={i}>{m.content}</div>:
     <div key={i} className="answer stack sm" aria-live={i===chat.length-1?'polite':undefined}>
@@ -272,6 +336,7 @@ export function Chat({ask:initial}){
      {m.error&&i===chat.length-1&&!busy&&<Button icon={RotateCcw} onClick={retry}>Încearcă din nou</Button>}
      {m.stopped&&<p className="muted">Răspuns oprit.</p>}
      {m.truncated&&<p className="muted">Răspunsul a atins limita de lungime.</p>}
+     {m.proposal&&<Proposal p={m.proposal} onApply={()=>apply(m)} onDismiss={()=>patch(m.id,{status:'dismissed'})} onUndo={()=>undo(m)}/>}
      {m.usage&&<p className="muted usage">{count(m.usage.input)} + {count(m.usage.output)} tokeni{m.usage.cost!=null?' · '+money(m.usage.cost):''}</p>}
     </div>)}
    <div ref={end}/></div>

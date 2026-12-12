@@ -15,7 +15,8 @@ import {SourceWizard} from './preview'
 import {ArtistForm,MomentForm,ImportProgram,lookupMany} from './program'
 import {fromDemo,loadLineup,saveLineup,withProfile,isEvent} from './lineup'
 import MapEditor from '../app'
-import {restore} from '../geo'
+import {restore,key as planKey} from '../geo'
+import {TEAMS} from './actions'
 import {stageNames,zoneNames,anchors} from './plan'
 import {Dashboard,CameraDetail,Method} from './monitor'
 import {STEP,snapshot,clock,capacities} from './monitoring'
@@ -172,6 +173,12 @@ export function App({initialPage}={}){
    if(next.name!==plan.name)setEvent(e=>({...e,name:next.name}))
    setPlan(next)
  },[plan.name])
+ // A plan changed outside the GIS editor (the AI assistant): save it like the editor does and remount the editor on it.
+ const [mapVersion,setMapVersion]=useState(0)
+ const applyPlan=React.useCallback(next=>{
+   try{localStorage.setItem(planKey,JSON.stringify(next))}catch{}
+   savePlan(next);setMapVersion(v=>v+1)
+ },[savePlan])
  useEffect(()=>{if(inMap)setVisitedMap(true)},[inMap])
  // The lineup is saved in this browser, like the plan.
  useEffect(()=>{saveLineup(sets)},[sets])
@@ -287,7 +294,7 @@ export function App({initialPage}={}){
    login(id)
  }
  const sections=pages.filter(([id])=>can(id)).map(([id,text])=>[id,text])
- const ui={user,can,sections,page:title,logout,switchProfile,monitor,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
+ const ui={user,can,sections,page:title,applyPlan,logout,switchProfile,monitor,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
    mode,compare,compareOpen,setCompareOpen,simDay,setSimDay,simMinute,setSimMinute,simulate,trains,setTrains,forecasts,setForecasts,slots,captures,photoData}
  const mapActive=inMap&&!modal&&!mobile
  const liveMinute=now+Math.floor(monitor.at/60)
@@ -300,7 +307,7 @@ export function App({initialPage}={}){
    return result
  },[plan,sets,liveMinute])
  // Monitoring updates do not need to re-render the GIS editor.
- const editor=React.useMemo(()=><MapEditor starting={plan} menu={trigger} onSave={savePlan} active={mapActive} live={live} photoData={photoData} onLive={set=>open('artist',set)}/>,[plan,savePlan,mapActive,trigger,live,photoData])
+ const editor=React.useMemo(()=><MapEditor key={mapVersion} starting={plan} menu={trigger} onSave={savePlan} active={mapActive} live={live} photoData={photoData} onLive={set=>open('artist',set)}/>,[plan,savePlan,mapActive,trigger,live,photoData,mapVersion])
  if(!user)return <Login {...{members,login,dark}} theme={<ThemeSwitch dark={dark} onToggle={toggleTheme}/>}/>
  return <UI.Provider value={ui}><div className="festival" data-theme={dark?'dark':'light'}><div className={'shell'+(expanded&&!compact?' with-rail':'')}>
  <FestivalNav {...{page,expanded,toggle,compact,dark,toggleTheme}}/>
@@ -335,7 +342,7 @@ function Overlay({type,data}){
  {type==='notifications'&&<><p>Ziua 2 · 17 iulie, {clock(monitor.at)}</p><Alerts data={active} compact/><Button onClick={()=>go('alerte')}>Vezi toate alertele</Button></>}
  {type==='help'&&<><Tag c={colors[1]}>Festival Twin</Tag><p>{roles[user.role].description}</p>
   {can('teren')&&<p>În Teren GIS poți importa și edita planul. Asistentul GIS folosește OpenRouter prin serverul local.</p>}
-  <p>Asistentul AI din bara de sus trimite întrebarea și datele curente ale festivalului (program, hartă, monitorizare, alerte, scenarii) către OpenRouter, prin serverul local. Profilurile sunt simulate, fără parole sau bază de date.</p>
+  <p>Asistentul AI din bara de sus trimite întrebarea și datele curente ale festivalului (program, hartă, monitorizare, alerte, scenarii) către OpenRouter, prin serverul local. Poate propune modificări în program, hartă, setări, alerte, trenuri și echipă, pe care le aplici tu. Profilurile sunt simulate, fără parole sau bază de date.</p>
   <p>Programul artiștilor se salvează în acest browser. Căutarea artiștilor folosește Deezer și, cu o cheie, Last.fm, prin serverul local. Pe grilă, concertele se mută prin tragere. Simulările și indicatorii sunt exemple.</p>
   {can('teren')&&<Button variant="primary" onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</>}
  {type==='profile'&&<>
@@ -368,7 +375,7 @@ function Overlay({type,data}){
 }
 function Detail({id}){
  const {go,status,setStatus,close,notify,issues,open,can}=useUI()
- const a=issues.find(item=>item.id===id),teams=['Coordonare teren','Echipă acces','Echipă tehnică','Dispecerat']
+ const a=issues.find(item=>item.id===id),teams=TEAMS
  const [team,setTeam]=useState(teams.indexOf(status[id]?.team||a?.team))
  if(!a)return <p>Alerta nu mai este activă.</p>
  function update(state){setStatus({...status,[id]:{state,team:teams[team]}});close();notify('Alertă actualizată în demo')}

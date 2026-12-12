@@ -836,7 +836,8 @@ try{
   export {snapshot} from "./src/festival/monitoring"
   export {zoneNames,stageNames} from "./src/festival/plan"
   export {initial} from "./src/geo"
-  export {accounts} from "./src/festival/access"
+  export {accounts,allows} from "./src/festival/access"
+  export {runActions,stateOf,allowedTools} from "./src/festival/actions"
  `)
  const monitor=A.snapshot(300,A.zoneNames(A.initial))
  const ctx=A.assistantContext({user:A.accounts[0],sections:[['acasa','Panou general']],page:'Panou general',
@@ -874,11 +875,39 @@ try{
   assert.ok(JSON.parse(await (await ask(question)).text()).error.includes('OpenRouter'))
   global.fetch=async()=>new Response(null,{status:402})
   assert.equal((await ask(question)).status,402)
-  console.log('OK: assistant snapshot of the demo, streamed answer, provider error mid-stream and before it')
+  // Tool calls arrive in pieces and only the tools the page allows come back as actions.
+  global.fetch=async(url,options)=>{
+   sent=JSON.parse(options.body)
+   return stream(['data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"change_lineup","arguments":"{\\"operations\\":[{\\"action\\":"}}]}}]}',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"remove\\",\\"name\\":\\"Golan\\"}]}"}}]}}]}',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":1,"function":{"name":"manage_team","arguments":"{}"}}]},"finish_reason":"tool_calls"}]}','data: [DONE]'])
+  }
+  const called=(await (await ask({...question,tools:['change_lineup','unknown']})).text()).trim().split('\n').map(l=>JSON.parse(l))
+  assert.deepEqual(sent.tools.map(t=>t.function.name),['change_lineup'])
+  assert.deepEqual(called[0].actions,[{name:'change_lineup',args:{operations:[{action:'remove',name:'Golan'}]}}])
+  assert.equal(called.at(-1).done,true)
+  console.log('OK: assistant snapshot of the demo, streamed answer, tool calls, provider error mid-stream and before it')
  }finally{
   global.fetch=originalFetch
   server.close()
  }
+ // Proposed changes are checked against the lineup, the festival hours, the roles and the team rules.
+ const admin=A.accounts[0],sets=A.fromDemo(A.demoLineup),garrix=sets.find(s=>s.name==='Martin Garrix')
+ const state=A.stateOf({shows:sets,event:{open:'16:00',close:'05:00',day2:'82000'},config:{details:{}},status:{},members:A.accounts,trains:[],variants:[],scenario:0,plan:A.initial})
+ const env={stages:A.stageNames(A.initial),can:g=>A.allows(admin,g),user:admin,issues:A.demoIssues(monitor)}
+ const run=A.runActions([{name:'change_lineup',args:{operations:[{action:'move',id:garrix.id,start:'21:30'},
+   {action:'add',name:'Coldplay',day:2,stage:'Center Stage',start:'04:00',end:'05:15'},{action:'remove',name:'Golan'}]}},
+  {name:'update_event',args:{close:'05:30',day2:90000}},{name:'manage_team',args:{operations:[{action:'remove',id:admin.id}]}},
+  {name:'update_alerts',args:{changes:[{id:0,team:'Echipă acces'}]}}],state,env)
+ assert.deepEqual(run.items.map(i=>i.ok),[true,true,false,true,true,false,true])
+ assert.match(run.items[2].text,/Show de drone/)
+ assert.equal(run.state.event.close,'05:30')
+ assert.equal(run.state.sets.find(s=>s.name==='Coldplay').end,1755)
+ assert.equal(run.state.sets.some(s=>s.name==='Golan'),false)
+ assert.deepEqual(run.state.status[0],{state:'În lucru',team:'Echipă acces'})
+ assert.equal(state.sets,sets)
+ assert.deepEqual(A.allowedTools(g=>A.allows(A.accounts.find(a=>a.role==='operator'),g)),['update_alerts'])
+ console.log('OK: assistant actions checked for overlaps, hours, roles and team rules, without touching the state')
 }
 
 // Lineup: CSV import, days and stages, overlaps, round trip, popularity, crowd estimates, demo lineup.

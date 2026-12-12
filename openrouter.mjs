@@ -93,11 +93,13 @@ export async function aiRoute(req,res,loadConfig=config){
     let request
     try {request=JSON.parse(Buffer.concat(chunks).toString())}catch{return fail(400,'Cerere invalidă.')}
     const {prompt,catalog,selected}=request??{}
+    // The AI assistant sends map edits with the model picked in its chat; the GIS page uses the configured one.
+    const chosen=typeof request?.model==='string'&&request.model.length<=120&&/^[a-z0-9][\w.-]*\/[\w.:-]+$/i.test(request.model)?request.model:model
     if(typeof prompt!=='string'||!prompt.trim()||prompt.length>1200||!Array.isArray(catalog)||!catalog.length||catalog.length>1500||
        !catalog.every(row=>Array.isArray(row)&&row.length===8&&Number.isInteger(row[0])&&typeof row[1]==='string'&&typeof row[2]==='string'&&row.slice(3).every(Number.isFinite)))
        return fail(400,'Verifică instrucțiunea și datele GIS.')
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(45000)])
-    const out=await structured({key,model,name:'festival_edits',schema,instructions,signal,payload:{
+    const out=await structured({key,model:chosen,name:'festival_edits',schema,instructions,signal,payload:{
       kinds:'stage venue exit bar medical toilet parking camping bus_stop service obstacle zone food walkable walkable_slow railway',
       catalog,selected,prompt}})
     if(out.error)return fail(out.status,out.error)

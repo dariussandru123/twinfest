@@ -108,6 +108,12 @@ button.choice:hover,.zones button:hover{background:#fff0f8}
 .model-select{flex:1;min-width:0;max-width:none}
 .model-select select{width:100%;text-overflow:ellipsis}
 .answer .usage{font-size:.76rem}
+.proposal{border:1px solid var(--line);border-radius:10px;padding:12px 14px;gap:9px}
+.proposal ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.proposal li{display:flex;gap:7px;align-items:flex-start;font-size:.86rem;line-height:1.45}
+.proposal li svg{margin-top:3px;flex:none}
+.proposal li.red span{color:var(--red)}
+.proposal .row{gap:8px}
 .chat-input .iconbtn{height:42px;width:42px}
 .toast{position:fixed;z-index:20;bottom:25px;left:50%;transform:translateX(-50%);padding:14px 21px;border-radius:11px;background:#222127;box-shadow:0 4px 30px #0006;border:1px solid #353137;color:#eeeef5;font-size:.91rem;min-width:min(320px,90vw);justify-content:center}
 .toast svg{color:#8edbc2}

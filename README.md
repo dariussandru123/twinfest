@@ -107,11 +107,23 @@ OpenRouter primește instrucțiunea, selecția și un catalog cu denumiri, tipur
 
 ## Asistent AI
 
-Butonul Asistent AI din bara de sus deschide o conversație cu un model din OpenRouter. Modelul se alege din lista de sus a conversației, cu toate modelele de text din OpenRouter și prețul lor per 1M tokeni (intrare / ieșire). Alegerea se păstrează în browser. Implicit este openai/gpt-5.4-mini; îl poți schimba pentru toți prin OPENROUTER_ASSISTANT_MODEL în `.env`. Asistentul GIS folosește în continuare OPENROUTER_MODEL. La fiecare întrebare, pagina trimite serverului local datele curente: evenimentul și participanții pe zile, reperele terenului cu poziții aproximative față de scena principală, programul cu publicul estimat și verificările lui, ce cântă acum față de ce citesc camerele, monitorizarea, alertele cu starea lor, scenariile, echipa și rolul tău. Se trimit și ultimele cinci schimburi din conversație. Răspunsul apare pe măsură ce este scris și se poate opri.
+Butonul Asistent AI din bara de sus deschide o conversație cu un model din OpenRouter. Modelul se alege din lista de sus a conversației, cu modelele OpenRouter care pot apela instrumente și prețul lor per 1M tokeni (intrare / ieșire). Alegerea se păstrează în browser. Implicit este openai/gpt-5.4-mini; îl poți schimba pentru toți prin OPENROUTER_ASSISTANT_MODEL în `.env`.
 
-Asistentul nu modifică nimic. Când recomandă o schimbare, trimite la pagina potrivită printr-un link. Primește instrucțiunea să marcheze estimările și datele simulate și să nu inventeze cifre. În Configurare, „Verifică planul cu AI” cere cele mai importante trei riscuri, fiecare cu o recomandare.
+La fiecare întrebare, pagina trimite serverului local datele curente: evenimentul și participanții pe zile, setările de acces și alerte, reperele terenului cu poziții aproximative față de scena principală, programul cu publicul estimat și verificările lui, ce cântă acum față de ce citesc camerele, monitorizarea, alertele, scenariile, trecerile trenurilor, vremea, echipa și rolul tău. Se trimit și ultimele cinci schimburi din conversație. Răspunsul apare pe măsură ce este scris și se poate opri.
 
-Conversația se păstrează până la deconectare sau reîncărcare. Fiecare întrebare consumă credit OpenRouter: se trimit aproximativ 9.000 de tokeni. Sub fiecare răspuns apar modelul, tokenii folosiți și costul raportat de OpenRouter. Repornește serverul după ce actualizezi codul.
+**Modificări.** Asistentul poate schimba aplicația, în limita rolului tău:
+
+- **Program:** mută un concert (zi, scenă, ore), adaugă un artist sau un moment special, șterge un set sau îl trece la Neprogramați. Artiștii noi sunt căutați apoi pe Deezer.
+- **Hartă:** mută, adaugă, copiază, redenumește, redimensionează, rotește sau șterge elemente. Cererea trece prin Asistentul GIS, cu aceleași verificări ale terenului, folosind modelul ales în conversație.
+- **Eveniment:** nume, loc, perioadă, ore, participanți pe zile, setările din Acces și transport și Limite și alerte.
+- **Alerte:** atribuire unei echipe și stare.
+- **Trenuri:** ora trecerii și minutele de închidere a barierei, trenuri noi sau șterse.
+- **Echipă:** membri noi, nume, rol sau ștergere. Propriul profil nu se modifică, iar echipa păstrează cel puțin un administrator.
+- **Scenarii:** alegerea scenariului de comparat sau o variantă nouă cu nume.
+
+Nimic nu se schimbă direct. Fiecare cerere apare ca listă de modificări verificate: suprapuneri pe aceeași scenă, ore în afara programului, scene, alerte sau membri inexistenți. Modificările respinse sunt marcate cu motivul. **Aplică** le verifică din nou pe datele curente și le salvează ca paginile obișnuite. **Anulează** readuce starea dinainte, cât timp aceleași date nu au fost schimbate între timp. O modificare a hărții redeschide editorul Teren GIS pe planul nou; modificările nesalvate din editor se pierd.
+
+Conversația se păstrează până la deconectare sau reîncărcare. Fiecare întrebare consumă credit OpenRouter: se trimit aproximativ 10.000 de tokeni, iar o modificare de hartă face încă o cerere. Sub fiecare răspuns apar modelul, tokenii folosiți și costul raportat de OpenRouter. Repornește serverul după ce actualizezi codul.
 
 ## Program artiști
 
@@ -164,7 +176,7 @@ Pentru demo, apasă Zonă pentru a vedea localitățile și drumurile, Teren pen
 Cu Node.js instalat, rulează `npm install` în proiectul extras, apoi `npm run dev`. Adresa implicită este http://localhost:5173/. Reîncarcă pagina după modificări. Pentru verificare rapidă rulează `npm run check`. Comanda `npm run build` generează dist/ și documentul autonom Festival-Twin.html.
 
 - src/app.jsx gestionează interfața, selecția și istoricul.
-- src/festival/assistant.jsx construiește contextul Asistentului AI și afișează conversația; assistant.mjs este ruta /api/assistant.
+- src/festival/assistant.jsx construiește contextul Asistentului AI și afișează conversația; src/festival/actions.js verifică și aplică modificările propuse; assistant.mjs este ruta /api/assistant cu instrumentele modelului.
 - src/geo.js gestionează geometria și validarea.
 - src/map.js și src/plan.js gestionează afișarea MapLibre și planul local.
 - public/data/site.geojson conține cele 380 de elemente furnizate. Referința vizuală este [harta NIBIRU](https://nibiru.net/harta).
