@@ -215,6 +215,19 @@ export function runActions(actions,base,{stages,can,user,issues,maps=new Map()})
   return {state:st,items,touched:[...touched],enrich:env.enrich}
 }
 
+// Where to look at the result: the page of the first applied action, in the order the model gave them.
+// For the event settings, the Configurare section that changed (0 event, 1 participants, 4 access, 6 limits).
+const pages={change_lineup:'program',edit_map:'teren',update_event:'configurare',change_trains:'configurare',update_alerts:'alerte',manage_team:'echipa',scenarios:'simulare'}
+export function destination(actions,result,before){
+  const touched=new Set(result.touched),first=actions.find(a=>slices[a.name]?.some(k=>touched.has(k)))
+  if(!first)return null
+  const after=result.state,moved=keys=>keys.some(k=>before.event[k]!==after.event[k])
+  const section=keys=>keys.some(([,k])=>before.details[k]!==after.details[k])
+  const step=first.name==='change_trains'?4:first.name!=='update_event'?null:moved(['name','place','dates','open','close'])?0:
+    moved(['total','day1','day2','day3'])?1:section(setupFields[4])?4:section(setupFields[6])?6:0
+  return {page:pages[first.name],step}
+}
+
 // Map edits go through the GIS assistant (its own model call, perimeter checks and proposal), one after another.
 export async function prepareMaps(actions,plan,{model,signal}={}){
   const maps=new Map()

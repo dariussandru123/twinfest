@@ -11,7 +11,7 @@ import {center,kind,names,title} from '../geo'
 import {setupFields,setupSections} from './pages'
 import {presets} from './scenario-panel'
 import {weatherNames} from './conditions'
-import {TEAMS,allowedTools,stateOf,runActions,prepareMaps,summary} from './actions'
+import {TEAMS,allowedTools,stateOf,runActions,prepareMaps,summary,destination} from './actions'
 
 // What the general AI assistant knows: a JSON snapshot of the app, rebuilt for every question so the answer
 // follows the live clock, the latest lineup edits and alert states. Keys are Romanian, like the answers.
@@ -299,6 +299,12 @@ export function Chat({ask:initial}){
     if(result.enrich.length)ui.enrich(result.enrich)
     patch(m.id,{status:'applied',items:result.items,undo,after})
     ui.notify('Modificările propuse de asistent au fost aplicate')
+    // Show the result: open the page that changed. The conversation stays in the chat, with "Anulează".
+    const target=destination(m.proposal.actions,result,before)
+    if(!target||!ui.can(target.page))return
+    if(target.step!=null)ui.setConfig(prev=>({...prev,step:target.step}))
+    if(target.page==='simulare')ui.compare?.()
+    else ui.go(target.page)
   }
   function undo(m){
     const now=stateOf(ui),{undo:previous,after}=m.proposal
