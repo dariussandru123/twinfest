@@ -8,4 +8,5 @@ import './festival/settings.css'
 import './festival/access.css'
 import './festival/nibiru.css'
 import './festival/theme.css'
+import './festival/program.css'
 createRoot(document.getElementById('root')).render(<App/>)

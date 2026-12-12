@@ -1,9 +1,11 @@
 import {roles,initials} from './access'
 import {Lineup as CalendarDays,Crew as Users,Bus,Stage as Music,Camera as Video,Alert as Bell,ImportFile as Upload,Command,Atlas as Map} from '../signs'
 import React,{useState} from 'react'
-import {Plus,MapPin,Check,CheckCircle2,Save,CalendarClock,CloudRain,Clock,UserPlus,Settings,AlertTriangle,ChevronRight} from 'lucide-react'
+import {Plus,MapPin,Check,CheckCircle2,Save,CalendarClock,CloudRain,Clock,UserPlus,Settings,AlertTriangle,ChevronRight,Download,Eraser,Search,Loader2,X} from 'lucide-react'
 import {clock,capacities} from './monitoring'
-import {useUI,Photo,Panel,Button,Tabs,Head,Tag,Alerts,Bar,colors,dayNames,artists,now,fmt,time} from './ui'
+import {useUI,Photo,Panel,Button,Tabs,Head,Tag,Alerts,Bar,Avatar,colors,dayNames,artists,now,liveDay,fmt,time} from './ui'
+import {placed,estimate,planningScore,toCSV} from './lineup'
+import {download} from './program'
 export function Field({label,...props}){return <label className="field">{label}<input {...props}/></label>}
 const setupSections=['Eveniment','Participanți','Teren','Program și artiști','Acces și transport','Camere și dronă','Limite și alerte','Echipă']
 const config=[
@@ -52,25 +54,52 @@ export function Setup(){
    <aside className="event-print"><div><strong>{event.name}</strong><span>{event.place}</span><span>{event.dates}</span></div></aside>
  </div></div>
 }
+function LookupBanner(){
+ const {lookup,setLookup}=useUI()
+ if(!lookup)return null
+ const {running,done,total,found,missing,failed,error}=lookup
+ return <div className="lookup panel">{running?<><div className="between"><span className="row"><Loader2 size={16} className="spin"/>Caut datele artiștilor pe Deezer și Last.fm</span><b>{done} / {total}</b></div><Bar val={done/total*100}/></>:
+ <div className="between"><span className="row"><Search size={16}/>Date găsite pentru {found} din {total} artiști{missing?' · '+missing+' negăsiți':''}{failed?' · '+failed+' erori':''}</span><button className="iconbtn" aria-label="Închide" onClick={()=>setLookup(null)}><X size={16}/></button></div>}
+ {!running&&failed>0&&<p className="red">{error}</p>}</div>
+}
 export function Lineup(){
- const {shows,open,go,stages,can}=useUI(),[day,setDay]=useState(1),[tab,setTab]=useState(0)
- const rows=shows.map(r=>({...r,a:r.a>=8?r.a:r.a+[8,0,16][day]})).sort((a,b)=>a.start-b.start)
- return <><Head title="Programul festivalului" sub={rows.length+' concerte · 3 scene · '+dayNames[day]}>
- {can('editProgram')&&<><Button icon={Upload} onClick={()=>open('form',{title:'Importă programul',wizard:'program'})}>Importă</Button>
+ const {shows:sets,setSets,open,go,stages,event,lookup,enrich,notify,can}=useUI(),edit=can('editProgram'),[day,setDay]=useState(liveDay),[tab,setTab]=useState(0)
+ const total=event.total
+ const rows=sets.filter(r=>r.day===day&&placed(r)).sort((a,b)=>a.start-b.start)
+ const waiting=sets.filter(r=>!placed(r)),scheduled=sets.length-waiting.length
+ // The grid covers 18:00–03:00 and widens to fit sets outside it.
+ const from=Math.min(1080,...rows.map(r=>Math.floor(r.start/60)*60)),to=Math.max(1620,...rows.map(r=>Math.ceil(r.end/60)*60)),span=to-from,hours=span/60
+ const crowded=rows.filter(r=>estimate(r,total)>capacities[r.s])
+ const endings=rows.flatMap(a=>rows.filter(b=>b.s>a.s&&Math.abs(a.end-b.end)<=15).map(b=>[a,b]))
+ const unknown=sets.filter(r=>r.pop&&!r.pop.found),unchecked=sets.filter(r=>!r.pop&&r.source!=='demo')
+ const pop=r=>r.pop?.found?r.pop.score:r.pop?'negăsit':planningScore(r)!=null?planningScore(r)+' (manual)':'—'
+ return <><Head title="Programul festivalului" sub={scheduled+' concerte programate'+(waiting.length?' · '+waiting.length+' neprogramați':'')+' · '+stages.length+' scene · '+dayNames[day]}>
+ {edit&&<Button icon={Upload} onClick={()=>open('form',{title:'Importă programul (CSV)',wizard:'program'})}>Importă CSV</Button>}
+ <Button icon={Download} disabled={!sets.length} onClick={()=>download(event.name+'-program.csv',toCSV(sets,{stages}))}>Exportă</Button>
+ {edit&&<><Button icon={Command} variant="ai" disabled={!sets.length} onClick={()=>open('suggest')}>Sugestie AI</Button>
  <Button variant="primary" icon={Plus} onClick={()=>open('artist')}>Adaugă artist</Button></>}</Head>
+ <LookupBanner/>
+ {edit&&!lookup?.running&&unchecked.length>0&&<div className="lookup panel between"><span className="row"><Search size={16}/>{unchecked.length} artiști fără date de popularitate.</span><Button onClick={()=>enrich(unchecked.map(r=>({id:r.id,name:r.name})))}>Caută datele</Button></div>}
  <div className="between wrap"><Tabs values={dayNames} value={day} onChange={setDay}/><Tabs values={['Grilă','Listă']} value={tab} onChange={setTab}/></div>
- {!tab?<div className="panel timeline"><div className="horizontal"><div className="schedule">
- <div className="slots"><h4>Scenă</h4>{Array.from({length:9},(_,i)=><span key={i}>{time(1080+i*60)}</span>)}</div>
- {stages.map((s,i)=><div className="lane" key={s}><div className="scenename"><div className="row"><i style={{background:colors[i]}}/>{s}</div><p>{fmt(capacities[i])} locuri</p></div>
- <div className="tracks">{rows.filter(f=>f.s===i).map(r=><button key={r.id} className="show" onClick={()=>open('artist',r)} style={{'--tone':r.count>capacities[i]?colors[4]:colors[i],left:(r.start-1080)/5.4+'%',width:'calc('+(r.end-r.start)/5.4+'% - 5px)'}}>
- <Photo i={r.a%8} size={29} className="portrait"/><strong>{artists[r.a]||r.name}</strong><small>{time(r.start)} – {time(r.end)}</small>
+ {!rows.length?<Panel><div className="empty stack sm"><strong>Nicio reprezentație programată {dayNames[day].split(',')[0].toLowerCase()}.</strong><p>Adaugă un artist, importă un CSV sau cere o sugestie AI pentru artiștii neprogramați.</p></div></Panel>:
+ !tab?<div className="panel timeline"><div className="horizontal"><div className="schedule">
+ <div className="slots" style={{gridTemplateColumns:'var(--lane) repeat('+hours+',1fr)'}}><h4>Scenă</h4>{Array.from({length:hours},(_,i)=><span key={i}>{time(from+i*60)}</span>)}</div>
+ {stages.map((s,i)=><div className="lane" key={s+i}><div className="scenename"><div className="row"><i style={{background:colors[i]}}/>{s}</div><p>{fmt(capacities[i])} locuri</p></div>
+ <div className="tracks" style={{backgroundSize:100/hours+'% 100%'}}>{rows.filter(f=>f.s===i).map(r=><button key={r.id} className="show" title={r.name+' · '+time(r.start)+' – '+time(r.end)} onClick={()=>open('artist',r)} style={{'--tone':estimate(r,total)>capacities[i]?colors[4]:colors[i],left:(r.start-from)/span*100+'%',width:'calc('+(r.end-r.start)/span*100+'% - 5px)'}}>
+ <Avatar set={r} size={29}/><strong>{r.name}</strong><small>{time(r.start)} – {time(r.end)}</small>
  </button>)}</div></div>)}
- {day===1&&<div className="nowline"><span>22:30</span></div>}</div></div></div>:
- <Panel><div className="tablelist">{rows.map(r=><button className="tablerow" key={r.id} onClick={()=>open('artist',r)}><div className="row"><Photo i={r.a%8} size={36} className="portrait"/><strong>{artists[r.a]||r.name}</strong></div><span>{stages[r.s]}</span><span>{time(r.start)} – {time(r.end)}</span><strong>{fmt(r.count)} pers.</strong></button>)}</div></Panel>}
+ {day===liveDay&&now>=from&&now<=to&&<div className="nowline" style={{left:'calc(var(--lane) + (100% - var(--lane)) * '+(now-from)/span+')'}}><span>{time(now)}</span></div>}</div></div></div>:
+ <Panel><div className="tablelist five"><div className="tablerow head" aria-hidden="true"><span>Artist</span><span>Scenă</span><span>Ora</span><span>Popularitate</span><span>Public estimat</span></div>{rows.map(r=><button className="tablerow" key={r.id} onClick={()=>open('artist',r)}><div className="row"><Avatar set={r} size={36}/><strong>{r.name}</strong>{r.pop?.approx&&<AlertTriangle size={15} color={colors[2]} aria-label="Potrivire aproximativă"/>}</div><span>{stages[r.s]}</span><span>{time(r.start)} – {time(r.end)}</span><span className="muted">{pop(r)}</span><strong>{fmt(estimate(r,total))} pers.</strong></button>)}</div></Panel>}
+ {waiting.length>0&&<Panel title={'Neprogramați · '+waiting.length} sub="Artiști fără zi, scenă sau oră. Editează-i sau lasă AI să-i plaseze." action={edit&&<button className="link" onClick={()=>open('suggest')}>Plasează cu AI</button>}>
+ <div className="tablelist five"><div className="tablerow head" aria-hidden="true"><span>Artist</span><span>Zi</span><span>Gen</span><span>Popularitate</span><span/></div>{waiting.map(r=><button className="tablerow" key={r.id} onClick={()=>open('artist',r)}><div className="row"><Avatar set={r} size={36}/><strong>{r.name}</strong></div><span>{r.day!=null?dayNames[r.day]:'Fără zi'}</span><span className="muted">{r.genre||'—'}</span><span className="muted">{pop(r)}</span><ChevronRight size={17}/></button>)}</div></Panel>}
  <Panel title="Verificări de program" action={can('scenarii')&&<button className="link" onClick={()=>go('scenarii')}>Compară scenarii</button>}>
- {rows.filter(r=>r.count>capacities[r.s]).map(r=><button key={r.id} className="alert" onClick={()=>open('artist',r)}><span className="symbol" style={{'--tone':colors[4]}}><AlertTriangle size={18}/></span><div className="grow"><strong>{artists[r.a]||r.name} · {stages[r.s]}</strong><p>Publicul estimat depășește capacitatea zonei la {time(r.start)}.</p></div><Tag c={colors[4]}>{Math.round(r.count/capacities[r.s]*100)}%</Tag></button>)}
- {can('simulare')&&<button className="alert" onClick={()=>go('simulare')}><span className="symbol" style={{'--tone':colors[2]}}><Clock size={18}/></span><div className="grow"><strong>Finaluri apropiate · 23:00 și 23:15</strong><p>Vezi cum se schimbă distribuția publicului între concerte.</p></div><ChevronRight size={17}/></button>}
- </Panel></>
+ {crowded.map(r=><button key={r.id} className="alert" onClick={()=>open('artist',r)}><span className="symbol" style={{'--tone':colors[4]}}><AlertTriangle size={18}/></span><div className="grow"><strong>{r.name} · {stages[r.s]}</strong><p>Publicul estimat din popularitate depășește capacitatea zonei la {time(r.start)}.</p></div><Tag c={colors[4]}>{Math.round(estimate(r,total)/capacities[r.s]*100)}%</Tag></button>)}
+ {endings.slice(0,3).map(([a,b])=><button key={a.id+b.id} className="alert" disabled={!can('simulare')} onClick={()=>go('simulare')}><span className="symbol" style={{'--tone':colors[2]}}><Clock size={18}/></span><div className="grow"><strong>Finaluri apropiate · {time(a.end)} și {time(b.end)}</strong><p>{a.name} ({stages[a.s]}) și {b.name} ({stages[b.s]}) termină aproape simultan. Publicul se mută în același timp.</p></div><ChevronRight size={17}/></button>)}
+ {unknown.length>0&&<div className="alert"><span className="symbol" style={{'--tone':colors[3]}}><Search size={18}/></span><div className="grow"><strong>Date negăsite pentru {unknown.length} artiști</strong><p>{unknown.slice(0,5).map(r=>r.name).join(', ')}{unknown.length>5?'…':''}. Atracția lor este setată manual.</p></div></div>}
+ {!crowded.length&&!endings.length&&!unknown.length&&<div className="empty row"><CheckCircle2 size={20}/>Nicio problemă găsită în această zi.</div>}
+ </Panel>
+ {edit&&sets.length>0&&<div className="row wrap"><Button icon={Eraser} onClick={()=>open('confirm',{require:'editProgram',title:'Golești programul?',text:'Toți cei '+sets.length+' artiști vor fi scoși din program. Exportă CSV înainte dacă vrei o copie.',label:'Golește programul',action:()=>{setSets([]);notify('Program golit')}})}>Golește programul</Button></div>}
+ </>
 }
 const tests=[
  [CalendarClock,'Decalarea programului','Mută un concert cu 15 minute și păstrează ora headlinerului.',[92,7,1,0]],

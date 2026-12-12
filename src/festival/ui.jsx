@@ -14,6 +14,8 @@ export const shows=[
  [5,2,1080,1170,3900],[7,2,1185,1305,8360],[2,2,1320,1410,8640],[0,2,1425,1530,13300],[1,2,1545,1620,6890]
 ].map(([a,s,start,end,count],id)=>({id,a,s,start,end,count}))
 export const now=1350
+// The demo clock runs on day 2 (Saturday) from 22:30; live views use this day.
+export const liveDay=1
 export const dayNames=['Vineri, 16 iulie','Sâmbătă, 17 iulie','Duminică, 18 iulie']
 export function demoIssues(monitor){
  const result=[]
@@ -31,6 +33,14 @@ export function demoIssues(monitor){
 }
 export function Photo({i,className='',size,style}){
  return <span aria-hidden="true" className={'photo '+className} style={{width:size,height:size,'--x':i%4*100/3+'%','--y':Math.floor(i/4)*100/3+'%',...style}}/>
+}
+const initials=name=>String(name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()
+// Deezer picture when the artist was found, the demo portrait for demo artists, otherwise initials.
+export function Avatar({set,size=36,className=''}){
+ const picture=set?.pop?.deezer?.picture
+ if(picture)return <img className={'portrait avatar '+className} src={picture} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" style={{width:size,height:size}}/>
+ if(Number.isInteger(set?.photo))return <Photo i={set.photo} size={size} className={'portrait '+className}/>
+ return <span aria-hidden="true" className={'portrait avatar initials '+className} style={{width:size,height:size,fontSize:Math.round(size*.36)}}>{initials(set?.name)}</span>
 }
 export function Button({children,icon:Icon,variant='',className='',...rest}){
  return <button className={'btn '+variant+' '+className} {...rest}>{Icon&&<Icon size={17}/>}{children}</button>
@@ -64,16 +74,16 @@ export function Stages({compact=false,poster=false}){
  const {open,shows:all,stages,monitor}=useUI()
  return <div className="stages">{stages.map((s,i)=>{
  const minute=now+Math.floor(monitor.at/60)
- const sh=all.find(f=>f.s===i&&f.start<=minute&&f.end>minute)
+ const sh=all.find(f=>f.day===liveDay&&f.s===i&&f.start!=null&&f.start<=minute&&f.end>minute)
  const observation=monitor.covered.find(z=>z.index===i)
  if(!sh)return <div key={s} className="stage">{s} · Pauză</div>
  if(poster)return <button className="stage-poster" key={i} onClick={()=>open('artist',sh)}>
-  <Photo i={sh.a%8} className="performer"/>
-  <span>{s}</span><strong>{artists[sh.a]||sh.name}</strong><span>{time(sh.start)} – {time(sh.end)}{observation?'  ·  ≈ '+fmt(observation.n):''}</span>
+  {sh.pop?.deezer?.picture?<img className="performer" src={sh.pop.deezer.picture} alt="" loading="lazy" referrerPolicy="no-referrer" style={{objectFit:'cover'}}/>:Number.isInteger(sh.photo)&&<Photo i={sh.photo} className="performer"/>}
+  <span>{s}</span><strong>{sh.name}</strong><span>{time(sh.start)} – {time(sh.end)}{observation?'  ·  ≈ '+fmt(observation.n):''}</span>
  </button>
  return <button className="stage" key={i} onClick={()=>open('artist',sh)}>
- <Photo i={sh.a%8} size={44} className="portrait"/>
- <div className="grow"><div className="between"><strong>{artists[sh.a]||sh.name}</strong><span className="mini row"><Users size={14}/>{observation?'≈ '+fmt(observation.n):'—'}</span></div>
+ <Avatar set={sh} size={44}/>
+ <div className="grow"><div className="between"><strong>{sh.name}</strong><span className="mini row"><Users size={14}/>{observation?'≈ '+fmt(observation.n):'—'}</span></div>
  <div className="between muted"><span>{s}</span><span>{time(sh.start)} – {time(sh.end)}</span></div>
  {!compact&&<Bar c={colors[i]} val={(minute-sh.start)/(sh.end-sh.start)*100}/>}</div>
  </button>

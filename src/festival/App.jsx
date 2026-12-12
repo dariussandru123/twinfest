@@ -1,14 +1,16 @@
 import {Stage,Wristband,Atlas as Map,Lineup as LineupSign,Wave,Scenarios as ScenariosSign,Broadcast as Radio,Camera as Video,Alert as Bell,Report,Pass,Message as MessageSquare,Crew as Users} from '../signs'
 import React,{useEffect,useState,useRef} from 'react'
 import {X,MapPin,Plus,Check,Send,CheckCircle2,Settings} from 'lucide-react'
-import {UI,useUI,demoIssues,colors,shows,fmt,artists,time,Button,IconButton,Tag,Wordmark,Photo,Bar,Select,Alerts} from './ui'
+import {UI,useUI,demoIssues,colors,shows,fmt,artists,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Bar,Select,Alerts} from './ui'
 import {roles,allows,initials,readMembers,readId,saveId,Login,MemberForm} from './access'
 import {Setup,Lineup,Scenarios,Reports,AlertPage,Cameras,Team,Field} from './pages'
 import {Simulation,Live} from './terrain'
-import {SourceWizard,ProgramPreview} from './preview'
+import {SourceWizard} from './preview'
+import {ArtistForm,ImportProgram,Suggestion,lookupMany} from './program'
+import {fromDemo,loadLineup,saveLineup,withProfile} from './lineup'
 import MapEditor from '../app'
 import {restore} from '../geo'
-import {stageNames,zoneNames} from './plan'
+import {stageNames,zoneNames,anchors} from './plan'
 import {Dashboard,CameraDetail,Method} from './monitor'
 import {STEP,snapshot,clock,capacities} from './monitoring'
 
@@ -98,7 +100,7 @@ export function App({initialPage}={}){
  const [requested,setPage]=useState(()=>pages.find(p=>p[0]===initialPage)||current()),[mobile,setMobile]=useState(false)
  const [page,title,,Page]=can(requested[0])?requested:pages[0]
  const [plan,setPlan]=useState(restore)
- const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(shows),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
+ const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(()=>loadLineup(fromDemo(shows,artists))),[lookup,setLookup]=useState(null),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
  const [config,setConfig]=useState({step:0,details:{}})
  const [compact,setCompact]=useState(()=>globalThis.matchMedia?.(narrow).matches??false)
  const [closed,setClosed]=useState(()=>{try{return localStorage.getItem(sideKey)==='true'}catch{return false}})
@@ -123,6 +125,13 @@ export function App({initialPage}={}){
    setPlan(next)
  },[plan.name])
  useEffect(()=>{if(inMap)setVisitedMap(true)},[inMap])
+ // The lineup is saved in this browser, like the plan.
+ useEffect(()=>{saveLineup(sets)},[sets])
+ const total=event.total
+ const enrich=React.useCallback(targets=>{
+   if(!targets.length)return
+   lookupMany(targets,{progress:setLookup,update:(id,profile)=>setSets(list=>list.map(s=>s.id===id?withProfile(s,profile,total):s))})
+ },[total])
  const [scenario,setScenario]=useState(0),[zone,setZone]=useState(-1),[chat,setChat]=useState([])
  const slots=React.useMemo(()=>zoneNames(plan),[plan])
  const [start]=useState(Date.now),[elapsed,setElapsed]=useState(0)
@@ -139,7 +148,7 @@ export function App({initialPage}={}){
  function notify(value){clearTimeout(timer.current);setNotice(value);timer.current=setTimeout(()=>setNotice(''),3100)}
  function close(){setModal(null)}
  function open(type,data){
-   const required=({newEvent:'configurare',member:'echipa',scenario:'scenarii'})[type]
+   const required=({newEvent:'configurare',member:'echipa',scenario:'scenarii',suggest:'editProgram'})[type]||(type==='confirm'?data?.require:null)
      ||(type==='artist'&&!data?'editProgram':null)
      ||(type==='form'?(data?.wizard==='camera'?'editCameras':data?.wizard==='program'?'editProgram':data?.fields?'configurare':null):null)
    if(required&&!can(required))return
@@ -177,10 +186,19 @@ export function App({initialPage}={}){
    logout()
    login(id)
  }
- const ui={user,can,logout,switchProfile,monitor,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved}
+ const ui={user,can,logout,switchProfile,monitor,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved}
  const mapActive=inMap&&!modal&&!mobile
+ const liveMinute=now+Math.floor(monitor.at/60)
+ const live=React.useMemo(()=>{
+   const result={}
+   anchors(plan).slice(0,3).forEach((f,i)=>{
+     const set=f&&sets.find(r=>r.day===liveDay&&r.s===i&&r.start!=null&&r.start<=liveMinute&&r.end>liveMinute)
+     if(set)result[f.properties.id]={name:set.name,when:time(set.start)+' – '+time(set.end),set}
+   })
+   return result
+ },[plan,sets,liveMinute])
  // Monitoring updates do not need to re-render the GIS editor.
- const editor=React.useMemo(()=><MapEditor starting={plan} menu={trigger} onSave={savePlan} active={mapActive}/>,[plan,savePlan,mapActive,trigger])
+ const editor=React.useMemo(()=><MapEditor starting={plan} menu={trigger} onSave={savePlan} active={mapActive} live={live} onLive={set=>open('artist',set)}/>,[plan,savePlan,mapActive,trigger,live])
  if(!user)return <Login {...{members,login,dark}} theme={<ThemeSwitch dark={dark} onToggle={toggleTheme}/>}/>
  return <UI.Provider value={ui}><div className="festival" data-theme={dark?'dark':'light'}><div className={'shell'+(expanded&&!compact?' with-rail':'')}>
  <FestivalNav {...{page,expanded,toggle,compact,dark,toggleTheme}}/>
@@ -203,7 +221,7 @@ export function App({initialPage}={}){
 function Overlay({type,data}){
  const {go,open,close,active,event,setEvent,notify,monitor,user,can,logout,switchProfile,members}=useUI()
  const drawer=['chat','notifications','alert'].includes(type)
- const title=({chat:'Asistent AI',artist:data?.id!=null?'Detalii artist':'Adaugă artist',alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',scenario:'Scenariu nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
+ const title=({chat:'Asistent AI',artist:data?.id!=null?'Detalii artist':'Adaugă artist',suggest:'Sugestie AI pentru program',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',scenario:'Scenariu nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
  const dialog=useRef()
  const [chosen,setChosen]=useState(user.id)
  useEffect(()=>{const prev=document.activeElement;dialog.current.focus();return()=>prev?.focus()},[])
@@ -215,7 +233,7 @@ function Overlay({type,data}){
  {type==='help'&&<><Tag c={colors[1]}>Festival Twin</Tag><p>{roles[user.role].description}</p>
   {can('teren')&&<p>În Teren GIS poți importa și edita planul. Asistentul GIS folosește OpenRouter prin serverul local.</p>}
   <p>Asistentul din panoul general afișează răspunsuri demonstrative. Profilurile sunt simulate, fără parole sau bază de date.</p>
-  <p>Programul, simulările și indicatorii sunt exemple. Modificările din aceste pagini se păstrează până la reîncărcare.</p>
+  <p>Programul artiștilor se salvează în acest browser. Căutarea artiștilor folosește Deezer și, cu o cheie, Last.fm, prin serverul local. Sugestia AI propune ziua, scena și ordinea. Simulările și indicatorii sunt exemple.</p>
   {can('teren')&&<Button variant="primary" onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</>}
  {type==='profile'&&<>
   <div className="row"><span className="demo-avatar">{initials(user.name)}</span><div><h3>{user.name}</h3><p>{roles[user.role].name} · {event.name}</p></div></div>
@@ -235,41 +253,16 @@ function Overlay({type,data}){
  {type==='newEvent'&&<form className="stack" onSubmit={e=>{e.preventDefault();setEvent({...event,...Object.fromEntries(new FormData(e.target))});go('configurare');notify('Schiță deschisă cu datele exemplu')}}>
  <Field label="Denumire" name="name" required maxLength={32}/><Field name="place" required label="Localitate"/><Field name="dates" label="Perioada" placeholder="16 – 18 iulie 2027" required/><p>Pornești de la modelul NIBIRU. Programul și datele demonstrative se păstrează.</p><Button variant="primary">Deschide schița</Button></form>}
  {type==='form'&&data?.wizard==='camera'&&<SourceWizard/>}
- {type==='form'&&data?.wizard==='program'&&<ProgramPreview/>}
- {type==='artist'&&<Artist item={data}/>}
+ {type==='form'&&data?.wizard==='program'&&<ImportProgram/>}
+ {type==='artist'&&<ArtistForm item={data}/>}
+ {type==='suggest'&&<Suggestion/>}
+ {type==='confirm'&&<><p>{data.text}</p><div className="between"><Button onClick={close}>Renunță</Button><Button variant="danger" onClick={()=>{data.action();close()}}>{data.label}</Button></div></>}
  {type==='alert'&&<Detail id={data}/>}
  {type==='camera'&&<CameraDetail {...data}/>}
  {type==='method'&&<Method/>}
  {type==='form'&&!data?.wizard&&<><p>{data.text}</p>{data.fields?<form className="stack" onSubmit={e=>{e.preventDefault();data.save?.(Object.fromEntries(new FormData(e.target)));close();notify(data.done||'Previzualizare actualizată')}}>{data.fields.map(([label,value],i)=><Field key={label} name={String(i)} required label={label} defaultValue={value}/>)}<Button variant="primary">{data.submit||'Salvează în demo'}</Button></form>:<Button onClick={close}>Închide</Button>}</>}
  {type==='scenario'&&<form className="stack" onSubmit={e=>{e.preventDefault();data.add(e.target.test.value);close()}}><Field label="Ce vrei să testezi?" required name="test" defaultValue="Headlinerul întârzie 45 de minute"/><p>Previzualizarea folosește comparația demonstrativă a programului.</p><Button icon={MessageSquare} variant="primary">Previzualizează</Button></form>}
  </div>}</div></div>
-}
-function Artist({item}){
- const {setSets,shows:all,notify,close,go,stages,can}=useUI()
- const [s,setS]=useState(item?.s||0),[score,setScore]=useState(item?.score??(item?.count>20000?5:4)),[warning,setWarning]=useState('')
- const capacity=capacities[s],count=item?.count||9200
- if(!can('editProgram'))return item&&<>
-  <div className="row"><Photo i={item.a%8} size={62} className="portrait"/><div><h2>{artists[item.a]||item.name}</h2><p>{stages[item.s]} · {time(item.start)} – {time(item.end)}</p></div></div>
-  <p>Public estimat în plan · {fmt(count)} din {fmt(capacity)} locuri</p>
-  {can('simulare')&&<Button onClick={()=>go('simulare',item.s)}>Vezi simularea</Button>}
- </>
- return <form className="stack" onSubmit={e=>{
- e.preventDefault();const form=Object.fromEntries(new FormData(e.target))
- const minutes=t=>{let [h,m]=t.split(':').map(Number);return (h<6?h+24:h)*60+m}
- const start=minutes(form.start),end=minutes(form.end)
- if(end<=start||start<1080||end>1620)return setWarning('Alege un interval între 18:00 și 03:00.')
- if(all.some(r=>r.id!==item?.id&&r.s===s&&r.start<end&&r.end>start))return setWarning('Se suprapune cu alt artist pe aceeași scenă.')
- const updated={id:item?.id??all.length,a:item?.a??24,name:form.name||item?.name,s,start,end,count,score}
- setSets([...all.filter(r=>r.id!==updated.id),updated].sort((a,b)=>a.start-b.start));close();notify('Program actualizat în demo')
- }}>
- {item?<div className="row"><Photo i={item.a%8} size={62} className="portrait"/><div><h2>{artists[item.a]||item.name}</h2><p>{stages[item.s]} · {time(item.start)} – {time(item.end)}</p></div></div>:<Field label="Artist" required name="name"/>}
- <div className="stack sm"><label>Scenă</label><Select label="Scenă" options={stages} value={s} onChange={v=>setS(+v)}/></div>
- <div className="pair"><Field type="time" label="Început" name="start" defaultValue={time(item?.start??1155)} required/><Field type="time" label="Sfârșit" name="end" defaultValue={time(item?.end??1170)} required/></div>
- <div className="between"><label>Atracția artistului</label><div className="scale">{[1,2,3,4,5].map(i=><button type="button" className={score>=i?'chosen':''} key={i} onClick={()=>setScore(i)}>{i}</button>)}</div></div>
- <div className="summary"><p>Public estimat în plan <b>{fmt(count)} / {fmt(capacity)}</b></p><Bar val={count/capacity*100} c={count>capacity?colors[4]:colors[1]}/><p>{count>capacity?'Peste capacitatea zonei':'În limita configurată'} <b>{Math.round(count/capacity*100)}%</b></p></div>
- {warning&&<p className="red">{warning}</p>}
- <div className="row wrap"><Button type="button" onClick={()=>go('simulare',+s)}>Vezi simularea</Button><Button variant="primary">Salvează</Button></div>
- </form>
 }
 function Detail({id}){
  const {go,status,setStatus,close,notify,issues,open,can}=useUI()

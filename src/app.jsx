@@ -1,4 +1,4 @@
-import {Surface as Layers,Structure as Box,Atlas as Fold,Controls as SlidersHorizontal,ImportFile as Upload,Help as HelpCircle,Focus as Scan,Command} from './signs'
+import {Surface as Layers,Structure as Box,Atlas as Fold,Controls as SlidersHorizontal,ImportFile as Upload,Help as HelpCircle,Focus as Scan,Command,Broadcast as Radio} from './signs'
 import React,{useEffect,useRef,useState,useMemo} from 'react'
 import {Search,MapPin,Eye,EyeOff,Plus,Minus,Maximize,Minimize,Undo2,Redo2,Download,RotateCcw,Check,X,Move,Trash2,Copy,PanelLeftClose,PanelLeftOpen,LocateFixed,ChevronRight,Type,RotateCw,ArrowLeft,MousePointer2,Save} from 'lucide-react'
 import {names,kind,id,title,create,initial,restore,key,transform,reshape,center} from './geo'
@@ -16,20 +16,21 @@ const queue=['stage','exit','bar','food','medical','toilet','venue','service','o
 function Btn({label,children,...rest}){return <button title={label} aria-label={label} {...rest}>{children}</button>}
 function Badge({k}){return <span className="badge" style={{'--tint':color(k)}}><Icon k={k}/></span>}
 const brand=<div className="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path fill="#ad91ff" d="M1 11 18 2l17 9-17 9z"/><path fill="#8760ff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/><path fill="#6747dc" d="m1 25 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/></svg><span>Festival <b>Twin</b></span></div>
-export default function MapEditor({starting,menu=brand,active=true,onSave}){
+// live: {stageFeatureId: {name, when, set}} for the stages with a set on now; onLive(set) opens it.
+export default function MapEditor({starting,menu=brand,active=true,onSave,live,onLive}){
  const [page,setPage]=useState({setup:true,plan:starting})
  function enter(plan){
    onSave?.(plan)
    setPage({plan,setup:false})
  }
- return page.setup?<Setup brand={menu} starting={page.plan} open={enter} activePage={active}/>:<Workspace menu={menu} activePage={active} onSave={onSave} starting={page.plan} configure={plan=>setPage({plan,setup:true})}/>
+ return page.setup?<Setup brand={menu} starting={page.plan} open={enter} activePage={active}/>:<Workspace menu={menu} activePage={active} onSave={onSave} live={live} onLive={onLive} starting={page.plan} configure={plan=>setPage({plan,setup:true})}/>
 }
-function Workspace({starting,configure,menu,activePage,onSave}){
+function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
  const [plan,setPlan]=useState(starting||restore),history=useRef([]),future=useRef([]),baseline=useRef(plan)
  const [edit,setEdit]=useState(false),[selected,setSelected]=useState(null),[tool,setTool]=useState(''),[mode,setMode]=useState(true)
  const [base,setBackground]=useState('Străzi'),[bad,setBad]=useState(false),[ready,setReady]=useState(false),[fail,setFail]=useState(false)
  const [area,setArea]=useState('Festival')
- const [aside,setAside]=useState(window.innerWidth>740),[hidden,setHidden]=useState([]),[labels,setLabels]=useState(true),[pins,setPins]=useState([])
+ const [aside,setAside]=useState(window.innerWidth>740),[hidden,setHidden]=useState([]),[labels,setLabels]=useState(true),[pins,setPins]=useState([]),[spots,setSpots]=useState([])
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(null),[popup,setPopup]=useState(''),[msg,setMsg]=useState(''),[expanded,setExpanded]=useState(false)
  const view=useRef(),map=useRef(),cb=useRef(),tip=useRef(),compass=useRef(),timer=useRef(),input=useRef(),file=useRef()
  const features=plan.features,active=features.find(f=>id(f)===selected),dirty=baseline.current!==plan
@@ -109,6 +110,9 @@ function Workspace({starting,configure,menu,activePage,onSave}){
    const z=m.getZoom()
    setArea(z<13.7?'Zonă':z<15.3?'Teren':'Festival')
    setPins(labels?layout(m,shown,selected):[])
+   // Screen positions of the stages, for the LIVE badges; shown even with labels off.
+   const {clientWidth:w,clientHeight:h}=m.getContainer()
+   setSpots(shown.filter(f=>kind(f)==='stage').map(f=>{const p=m.project(center(f));return {id:id(f),x:p.x,y:p.y}}).filter(({x,y})=>x>=0&&y>=0&&x<=w&&y<=h))
  }
  function frame(name){
    select(null)
@@ -216,7 +220,8 @@ function Workspace({starting,configure,menu,activePage,onSave}){
  <div ref={view} className="map"/>{base==='Plan'&&<div className="grid"/>}
  <div className="markers" style={{visibility:tool?"hidden":"visible"}}>{pins.map(({f,x,y,full,overview})=>overview?
   <button className="event-pin" key="overview" style={{left:x,top:y}} title="Apropie festivalul" onClick={()=>frame('Festival')}><MapPin size={16}/><span>{plan.name}</span><ChevronRight size={14}/></button>:
-  <button className={'pin '+kind(f)+' '+(id(f)===selected?'selected ':'')+(full?'':'compact')} style={{left:x,top:y,'--tint':color(kind(f))}} key={id(f)} title={title(f)} onClick={()=>choose(id(f),center(f))}><Icon k={kind(f)} size={15}/>{full&&<span>{title(f)}</span>}</button>)}</div>
+  <button className={'pin '+kind(f)+' '+(id(f)===selected?'selected ':'')+(full?'':'compact ')+(live?.[id(f)]?'airing':'')} style={{left:x,top:y,'--tint':color(kind(f))}} key={id(f)} title={title(f)} onClick={()=>choose(id(f),center(f))}><Icon k={kind(f)} size={15}/>{full&&<span>{title(f)}</span>}</button>)}
+  {live&&spots.map(({id:key,x,y})=>live[key]&&<button key={'live-'+key} className="live-badge" style={{left:x,top:y-78}} title={live[key].name+' · '+live[key].when} onClick={()=>onLive?.(live[key].set)}><Radio size={14}/><span className="live-badge-tag">LIVE</span><span className="live-badge-name">{live[key].name}</span></button>)}</div>
  {ready&&!edit&&<div className="float framing" role="group" aria-label="Încadrare hartă">
  {['Zonă','Teren','Festival'].map((name,i)=>{
    const Symbol=[Fold,Scan,LocateFixed][i]
