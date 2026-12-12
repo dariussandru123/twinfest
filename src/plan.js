@@ -1,11 +1,14 @@
 // Local plan for devices with WebGL 2 disabled. Mercator metres around the current centre.
 import {rank,kind,id} from './geo'
+import {rasterLayer} from './basemap'
 import {paint} from './layers'
 export function localPlan(container,cb){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
  container.appendChild(canvas)
  canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;cursor:var(--pointer,grab)'
  let w=0,h=0,zoom=16,pitch=46,bearing=14,origin=[28.6436,43.9646],items=[],selected,paths=[],start
+ let background='Plan'
+ const tiles=rasterLayer(draw,ok=>cb.current.tile(ok))
  const rad=Math.PI/180
  const unit=()=>512*2**zoom/40075017/Math.cos(origin[1]*rad)
  function project([x,y],z=0){
@@ -20,6 +23,10 @@ export function localPlan(container,cb){
  ctx.setTransform(1,0,0,1,0,0)
  ctx.clearRect(0,0,canvas.width,canvas.height)
  ctx.scale(devicePixelRatio,devicePixelRatio)
+ tiles.paint(ctx,background,{width:w,height:h,scale:unit(),unproject,project:p=>{
+  const {x,y}=project(p)
+  return [x,y]
+ }})
  paths=[]
  const sorted=items.slice().sort((a,b)=>rank(a)-rank(b))
  for(const f of sorted){
@@ -68,7 +75,8 @@ export function localPlan(container,cb){
  },
  resetNorth:()=>api.easeTo({bearing:0}),zoomIn:()=>api.easeTo({zoom:zoom+1}),zoomOut:()=>api.easeTo({zoom:zoom-1}),
  update(data,current){items=data;selected=current;draw()},
- remove(){observer.disconnect();canvas.remove()}
+ setBackground(name){background=name;draw()},
+ remove(){tiles.remove();observer.disconnect();canvas.remove()}
  }
  canvas.onwheel=e=>{e.preventDefault();api.easeTo({zoom:zoom-Math.sign(e.deltaY)*.35})}
  canvas.oncontextmenu=e=>e.preventDefault()

@@ -24,6 +24,10 @@ export function Reports(){
   </div>
   <div className="two">
    <Panel title="Acoperire video" action={<button className="link" onClick={()=>go('camere')}>Surse video</button>}>
+    <button className="alert" onClick={()=>open('camera',{id:monitor.drone.id,mode:'thermal'})}>
+     <div className="grow"><strong>Dronă · Întregul festival</strong><p>Vedere aeriană color și termică</p></div>
+     <span style={{color:colors[3]}}>Online</span>
+    </button>
     {zones.map(z=><button className="alert" key={z.index} onClick={()=>open('camera',{zone:z.index})}>
      <div className="grow"><strong>{z.name}</strong><p>{z.sources.filter(s=>s.online).length} din {z.sources.length} surse online</p></div>
      <span style={{color:z.n==null?colors[4]:colors[1]}}>{z.n==null?'Zonă exclusă':'Inclusă'}</span>

@@ -4,11 +4,14 @@ import {Search,MapPin,Eye,EyeOff,Plus,Minus,Maximize,Minimize,Undo2,Redo2,Downlo
 import {names,kind,id,title,create,initial,restore,key,transform,reshape,center} from './geo'
 import {groups,group,color,Icon} from './layers'
 import {mount,update,camera,layout,backgrounds,setBase,regionalCamera,toggleNames} from './map'
+import {densityColors,densityLabels,paintPhotoLayer} from './photo-layer'
 import './app.css'
+import './photo-layer.css'
 import Setup from './Setup'
 import {formats,readPlan} from './imports'
 import {perimeter} from './perimeter'
 
+import {BackgroundPicker,Credit,useBackground} from './map-background'
 import {localPlan} from './plan'
 const fmt=n=>n.toLocaleString('ro-RO',{maximumFractionDigits:2})
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
@@ -17,23 +20,25 @@ function Btn({label,children,...rest}){return <button title={label} aria-label={
 function Badge({k}){return <span className="badge" style={{'--tint':color(k)}}><Icon k={k}/></span>}
 const brand=<div className="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none"><path fill="#ad91ff" d="M1 11 18 2l17 9-17 9z"/><path fill="#8760ff" d="m1 18 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/><path fill="#6747dc" d="m1 25 5-2.7 12 6.4 12-6.4 5 2.7-17 9z"/></svg><span>Festival <b>Twin</b></span></div>
 // live: {stageFeatureId: {name, when, set}} for the stages with a set on now; onLive(set) opens it.
-export default function MapEditor({starting,menu=brand,active=true,onSave,live,onLive}){
+export default function MapEditor({starting,menu=brand,active=true,onSave,live,onLive,photoData}){
  const [page,setPage]=useState({setup:true,plan:starting})
  function enter(plan){
    onSave?.(plan)
    setPage({plan,setup:false})
  }
- return page.setup?<Setup brand={menu} starting={page.plan} open={enter} activePage={active}/>:<Workspace menu={menu} activePage={active} onSave={onSave} live={live} onLive={onLive} starting={page.plan} configure={plan=>setPage({plan,setup:true})}/>
+ return page.setup?<Setup brand={menu} starting={page.plan} open={enter} activePage={active}/>:<Workspace menu={menu} activePage={active} onSave={onSave} live={live} onLive={onLive} photoData={photoData} starting={page.plan} configure={plan=>setPage({plan,setup:true})}/>
 }
-function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
+function Workspace({starting,configure,menu,activePage,onSave,live,onLive,photoData}){
  const [plan,setPlan]=useState(starting||restore),history=useRef([]),future=useRef([]),baseline=useRef(plan)
  const [edit,setEdit]=useState(false),[selected,setSelected]=useState(null),[tool,setTool]=useState(''),[mode,setMode]=useState(true)
- const [base,setBackground]=useState('Străzi'),[bad,setBad]=useState(false),[ready,setReady]=useState(false),[fail,setFail]=useState(false)
+ const [base,setBackground]=useBackground(),[bad,setBad]=useState(false),[ready,setReady]=useState(false),[fail,setFail]=useState(false)
  const [area,setArea]=useState('Festival')
  const [aside,setAside]=useState(window.innerWidth>740),[hidden,setHidden]=useState([]),[labels,setLabels]=useState(true),[pins,setPins]=useState([]),[spots,setSpots]=useState([])
  const [query,setQuery]=useState(''),[filter,setFilter]=useState(null),[popup,setPopup]=useState(''),[msg,setMsg]=useState(''),[expanded,setExpanded]=useState(false)
  const view=useRef(),map=useRef(),cb=useRef(),tip=useRef(),compass=useRef(),timer=useRef(),input=useRef(),file=useRef()
  const features=plan.features,active=features.find(f=>id(f)===selected),dirty=baseline.current!==plan
+ const photoCanvas=useRef(),[showPhotos,setShowPhotos]=useState(true)
+ const samples=ready&&!edit&&!dirty&&photoData?.points?.length?photoData.points:null
  useEffect(()=>{if(activePage)document.title=plan.name+' · Festival Twin'},[plan.name,activePage])
  const shown=useMemo(()=>features.filter(f=>!hidden.includes(group(kind(f))[0])),[features,hidden])
  const flash=s=>{clearTimeout(timer.current);setMsg(s);timer.current=setTimeout(()=>setMsg(''),3400)}
@@ -106,6 +111,7 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
  }
  function angle(three){setMode(three);map.current.easeTo({pitch:three?52:0,bearing:three?14:0,duration:540})}
  function refresh(m){
+   if(photoCanvas.current&&samples)paintPhotoLayer(photoCanvas.current,m,samples)
    if(compass.current)compass.current.style.transform='rotate('+(-m.getBearing())+'deg)'
    const z=m.getZoom()
    setArea(z<13.7?'Zonă':z<15.3?'Teren':'Festival')
@@ -117,7 +123,6 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
  function frame(name){
    select(null)
    if(name==='Zonă'){
-     if(base==='Plan'&&!fail)setBackground('Străzi')
      setMode(false)
      regionalCamera(map.current,features)
    }else if(name==='Festival'){
@@ -141,13 +146,14 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
  catch(err){
  console.warn('WebGL indisponibil',err)
  view.current.replaceChildren()
- setFail(true);setBackground('Plan')
+ setFail(true)
  map.current=localPlan(view.current,cb)
  }
  return ()=>map.current?.remove()
  },[])
  useEffect(()=>{if(ready){update(map.current,shown,active,mode);refresh(map.current)}},[ready,shown,selected,mode])
- useEffect(()=>{if(ready){toggleNames(map.current,labels);refresh(map.current)}},[ready,labels])
+ useEffect(()=>{if(ready)toggleNames(map.current,labels)},[ready,labels])
+ useEffect(()=>{if(ready)refresh(map.current)},[ready,labels,samples,showPhotos,activePage])
  useEffect(()=>{if(ready){setBad(false);setBase(map.current,base)}},[base,ready])
  useEffect(()=>{tip.current.hidden=true;view.current.style.setProperty('--pointer',tool?'crosshair':'grab')},[tool,selected])
  useEffect(()=>{
@@ -212,12 +218,13 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
  <button className="toggle" onClick={()=>setLabels(!labels)}><Type/>Etichete pe hartă<i className={labels?'on':''}/></button>
  </div>}
  </>}
- <div className="basemaps"><h4>Fundal hartă</h4><div>{Object.keys(backgrounds).map((b,i)=><button key={b} disabled={fail&&b!=='Plan'} className={base===b?'current':''} onClick={()=>{
+ <div className="basemaps"><h4>Fundal hartă</h4><div>{Object.keys(backgrounds).map((b,i)=><button key={b} aria-pressed={base===b} className={base===b?'current':''} onClick={()=>{
    setBackground(b)
- }}><span className={'sample sample'+i}>{base===b&&<Check size={14}/>}</span>{b}</button>)}</div></div>
+ }}><span className={'sample sample'+i}>{base===b&&<Check size={14}/>}</span>{b==='Plan'?'Plan local':b}</button>)}</div></div>
  </aside>}
  <section className="workspace">
  <div ref={view} className="map"/>{base==='Plan'&&<div className="grid"/>}
+ {samples&&showPhotos&&<canvas ref={photoCanvas} className="photo-layer" aria-hidden="true"/>}
  <div className="markers" style={{visibility:tool?"hidden":"visible"}}>{pins.map(({f,x,y,full,overview})=>overview?
   <button className="event-pin" key="overview" style={{left:x,top:y}} title="Apropie festivalul" onClick={()=>frame('Festival')}><MapPin size={16}/><span>{plan.name}</span><ChevronRight size={14}/></button>:
   <button className={'pin '+kind(f)+' '+(id(f)===selected?'selected ':'')+(full?'':'compact ')+(live?.[id(f)]?'airing':'')} style={{left:x,top:y,'--tint':color(kind(f))}} key={id(f)} title={title(f)} onClick={()=>choose(id(f),center(f))}><Icon k={kind(f)} size={15}/>{full&&<span>{title(f)}</span>}</button>)}
@@ -228,6 +235,11 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
    return <button key={name} title={['Vezi împrejurimile','Vezi tot terenul','Vezi scenele în 3D'][i]} aria-pressed={name===area} onClick={()=>frame(name)}><Symbol size={15}/>{name}</button>
  })}
  </div>}
+ {samples&&<button className="float photo-legend" aria-pressed={showPhotos} onClick={()=>setShowPhotos(v=>!v)}
+  title={showPhotos?'Ascunde densitatea din imagini':'Arată densitatea din imagini'}>
+  <span>Densitate din imagini · simulare {showPhotos?<Eye size={16}/>:<EyeOff size={16}/>}</span>
+  {showPhotos&&<span className="photo-scale">{densityLabels.map((label,i)=><span key={label}><i style={{background:densityColors[i]}}/>{label}</span>)}</span>}
+ </button>}
  <span ref={tip} hidden className="tooltip"/>
  {!aside&&<Btn label="Deschide panoul" className="float opener" onClick={()=>setAside(true)}><PanelLeftOpen/></Btn>}
  <div className="float modes"><button className={!mode?'active':''} onClick={()=>angle(false)}><Fold/>2D</button><button className={mode?'active':''} onClick={()=>angle(true)}><Box/>3D</button></div>
@@ -239,7 +251,8 @@ function Workspace({starting,configure,menu,activePage,onSave,live,onLive}){
  <Btn className="float" label={expanded?'Ieși din ecran complet':'Ecran complet'} onClick={()=>{setExpanded(!expanded);setAside(expanded&&window.innerWidth>740)}}>{expanded?<Minimize/>:<Maximize/>}</Btn></div>
  {tool?<div className="float instruction"><MousePointer2/>{action}<Btn label="Anulează plasarea" onClick={()=>setTool('')}><X/></Btn></div>:edit&&<div className="float instruction"><MousePointer2/>Selectează un element sau adaugă unul din panou.</div>}
  {bad&&base!=='Plan'&&<button className="float offline" onClick={()=>setBackground('Plan')}>{bad} · Treci la plan</button>}
- {fail&&<div className="fallback">Plan local · Fundalurile online necesită WebGL 2</div>}
+ {!aside&&<BackgroundPicker/>}
+ {fail&&!bad&&<Credit base={base}/>}
  </section>
  </main>
  <input hidden ref={file} type="file" accept={formats} onChange={upload}/>

@@ -1,15 +1,37 @@
 @scope (.festival) to (.gis) {
- .festival-nav:not([hidden]){overflow:hidden}
- .festival-nav nav{overflow-y:auto;scrollbar-width:thin;min-height:0}
+ .work-modes{display:flex;flex:none;gap:3px;padding:3px;border-radius:10px;background:var(--hover,#ebe9eb)}
+ .work-modes button{flex:1;min-height:34px;padding:0 6px;border-radius:7px;white-space:nowrap;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:-.02em}
+ .work-modes button:hover{color:var(--light)}
+ .work-modes button[aria-pressed=true]{color:var(--bg);background:var(--light)}
+ .work-modes button:focus-visible{outline-offset:1px}
+ .event-line .work-modes{width:205px}
+ .event-line:has(.work-modes) .event-name{margin-left:4px}
+ @container(max-width:1020px){
+  .event-line:has(.work-modes)>span{display:none}
+ }
+ @container(max-width:810px){
+  .event-line:has(.work-modes){gap:10px}
+  .event-line:has(.work-modes) .event-name{display:none}
+ }
+ @container(max-width:560px){
+  .event-line:has(.work-modes) .session-time{display:none}
+  .event-line:has(.work-modes) .event-tools{margin-left:auto;border:0;padding:0}
+  .event-line .work-modes{width:174px}
+ }
+ @container(max-width:375px){
+  .event-line:has(.work-modes){padding-inline:6px;gap:4px}
+  .event-line .work-modes{width:154px}
+  .work-modes button{font-size:12px;padding-inline:4px}
+  .event-line:has(.work-modes) .event-tools{gap:0}
+  .event-line:has(.work-modes) .notice-button,.event-line:has(.work-modes) .side-trigger{width:30px}
+ }
  .theme-switch{display:flex;align-items:center;gap:9px;white-space:nowrap;flex:none;font-size:14px;font-weight:500;letter-spacing:-.02em;color:var(--light);padding:11px 9px;border-radius:8px;margin:6px 0 10px}
  .theme-switch svg{width:18px}
- .rail-profile{flex:none}
- @media(max-height:795px){
+ @media(max-height:820px){
   .rail-brand{min-height:56px}
-  .festival-nav nav{padding-bottom:8px}
-  .festival-nav nav section,.festival-nav nav section:first-child{margin-top:11px}
-  .festival-nav nav h2{margin-bottom:5px}
-  .festival-nav nav a{min-height:33px;padding-block:6px;margin-block:1px}
+  .festival-nav nav{--section-gap:clamp(9px,calc(5vh - 23px),14px);padding-block:4px}
+  .festival-nav nav h2{margin-bottom:2px}
+  .festival-nav nav a{min-height:clamp(34px,4.85vh,40px);padding-block:6px;margin-block:1px}
   .rail-profile{padding-block:11px}
   .theme-switch{margin:4px 0 8px}
  }
@@ -52,13 +74,14 @@
   main h1,.headline h2,.settings-section h2,.panel-title h3,.panel>h3,.feed-totals strong,.summary p b,
   .field,.dialog label,.link,.iconbtn,.select select,.choice,.tablerow>span,.settings-links button[aria-current],.settings-links button:hover{color:var(--light)}
   .festival-nav h2,.festival-nav a svg,.rail-brand .side-trigger,.event-line,.headcount span,.feed-totals button,
-  .metric-label,.metric-value small,.legend span,.compare-legend span,.gridline span,.xaxis span,.mini,
+  .metric-label,.metric-value small,.legend span,.gridline span,.xaxis span,.mini,
   .select>svg,.settings-links button,h4{color:var(--muted)}
   .festival-nav a:hover,.side-trigger:hover,.rail-profile:hover,.notice-button:hover,.theme-switch:hover,.ask-twin:hover,
   .btn:not(.primary):hover,.iconbtn:hover,.tabs button:hover,button.choice:hover,.zones button:hover,.cam:hover,button.metric:hover{background:var(--hover);color:var(--light);border-color:#46434c}
-  .festival-nav a[aria-current],.festival-nav a[aria-current] svg{background:var(--pink);color:#171217}
-  .festival-nav a b,.rail-profile span,.initials{background:#38333a;color:#ffcae5}
-  .festival-nav a[aria-current] b{color:#fff;background:#1f1b1f}
+  .festival-nav a[aria-current]{background:var(--soft-pink);color:#ffd7eb}
+  .festival-nav a[aria-current] svg{color:var(--pink)}
+  .festival-nav .alert-count{background:#502a31;color:#ffb6b9}
+  .rail-profile span,.initials{background:#38333a;color:#ffcae5}
   .rail-profile,.settings-links,.gridline,.dialog,.drawer .dialog,.choice,.summary,.btn:not(.primary),.tabs,.panel{border-color:var(--line)}
   .notice-button i{box-shadow:0 0 0 2px var(--bg)}
   .settings-section input,input,select,.select select,.dialog-body input,.dialog .select select,.chat-input input,select option{
@@ -109,7 +132,6 @@
   .primary:hover,.primary[aria-label]:hover,.modes button.active:hover,.framing button[aria-pressed=true]:hover{background:#ff84c4;color:black}
   .composer button:disabled{background:#3c3a41;color:#bbaeb6}
   .deck-title i.online{background:var(--green)}
-  .comparison span+span:before{border-color:var(--green)}
   :focus-visible{outline:2px solid var(--pink);outline-offset:1px}
  }
 }

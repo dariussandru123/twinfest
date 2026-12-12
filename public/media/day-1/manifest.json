@@ -1,0 +1,5978 @@
+{
+ "open": 960,
+ "close": 1740,
+ "frames": [
+  {
+   "minute": 960,
+   "time": "16:00",
+   "total": 0,
+   "entering": 0,
+   "leaving": 0,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 30
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 0,
+     "cap": 750,
+     "v": 0
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 0,
+     "cap": 2600,
+     "v": 0
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 0,
+     "cap": 3000,
+     "v": 0
+    }
+   ],
+   "acts": [],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 0,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 0,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 0,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 0,
+   "url": "media/day-1/16-00.webp"
+  },
+  {
+   "minute": 980,
+   "time": "16:20",
+   "total": 1757,
+   "entering": 1757,
+   "leaving": 0,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 30
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 13,
+     "cap": 750,
+     "v": 2
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 752,
+     "cap": 2600,
+     "v": 29
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 149,
+     "cap": 3000,
+     "v": 5
+    }
+   ],
+   "acts": [],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 13,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 752,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 149,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 1,
+   "url": "media/day-1/16-20.webp"
+  },
+  {
+   "minute": 1000,
+   "time": "16:40",
+   "total": 4413,
+   "entering": 2656,
+   "leaving": 0,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 30
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 33,
+     "cap": 750,
+     "v": 4
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1101,
+     "cap": 2600,
+     "v": 42
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 248,
+     "cap": 3000,
+     "v": 8
+    }
+   ],
+   "acts": [],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 33,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1101,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 248,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 2,
+   "url": "media/day-1/16-40.webp"
+  },
+  {
+   "minute": 1020,
+   "time": "17:00",
+   "total": 8626,
+   "entering": 4216,
+   "leaving": 3,
+   "railIn": 765,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 29
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 48,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 63,
+     "cap": 750,
+     "v": 8
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1723,
+     "cap": 2600,
+     "v": 66
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 413,
+     "cap": 3000,
+     "v": 14
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Ceremonia de deschidere",
+     "score": 50,
+     "start": 1060,
+     "end": 1080,
+     "kind": "event",
+     "phase": "soon"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T101 · București Nord",
+     "direction": "arrival",
+     "minute": 995,
+     "gateMinute": 1015,
+     "people": 820
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 48,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 63,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1723,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 413,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 3,
+   "url": "media/day-1/17-00.webp"
+  },
+  {
+   "minute": 1040,
+   "time": "17:20",
+   "total": 12517,
+   "entering": 3895,
+   "leaving": 4,
+   "railIn": 55,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 29
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 1409,
+     "cap": 50000,
+     "v": 3
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 78,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 95,
+     "cap": 750,
+     "v": 13
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1451,
+     "cap": 2600,
+     "v": 56
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 552,
+     "cap": 3000,
+     "v": 18
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Ceremonia de deschidere",
+     "score": 50,
+     "start": 1060,
+     "end": 1080,
+     "kind": "event",
+     "phase": "soon"
+    },
+    {
+     "stage": 0,
+     "name": "Irina Rimes",
+     "score": 30,
+     "start": 1080,
+     "end": 1155,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T101 · București Nord",
+     "direction": "arrival",
+     "minute": 995,
+     "gateMinute": 1015,
+     "people": 820
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 1409,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 78,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 95,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1451,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 552,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 4,
+   "url": "media/day-1/17-20.webp"
+  },
+  {
+   "minute": 1060,
+   "time": "17:40",
+   "total": 16213,
+   "entering": 3700,
+   "leaving": 4,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 29
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 3681,
+     "cap": 50000,
+     "v": 7
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 169,
+     "cap": 10000,
+     "v": 2
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 1893,
+     "cap": 16000,
+     "v": 12
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 132,
+     "cap": 750,
+     "v": 18
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1356,
+     "cap": 2600,
+     "v": 52
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 736,
+     "cap": 3000,
+     "v": 25
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Ceremonia de deschidere",
+     "score": 50,
+     "start": 1060,
+     "end": 1080,
+     "kind": "event",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Irina Rimes",
+     "score": 30,
+     "start": 1080,
+     "end": 1155,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 3681,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 169,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 1893,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 132,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1356,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 736,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 10,
+   "url": "media/day-1/17-40.webp"
+  },
+  {
+   "minute": 1080,
+   "time": "18:00",
+   "total": 19669,
+   "entering": 3459,
+   "leaving": 3,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 28
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 4571,
+     "cap": 50000,
+     "v": 9
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 1312,
+     "cap": 10000,
+     "v": 13
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 4573,
+     "cap": 16000,
+     "v": 29
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 147,
+     "cap": 750,
+     "v": 20
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1284,
+     "cap": 2600,
+     "v": 49
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 736,
+     "cap": 3000,
+     "v": 25
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Ceremonia de deschidere",
+     "score": 50,
+     "start": 1060,
+     "end": 1080,
+     "kind": "event",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "Irina Rimes",
+     "score": 30,
+     "start": 1080,
+     "end": 1155,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 4571,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 1312,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 4573,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 147,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1284,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 736,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 15,
+   "url": "media/day-1/18-00.webp"
+  },
+  {
+   "minute": 1100,
+   "time": "18:20",
+   "total": 23113,
+   "entering": 3444,
+   "leaving": 0,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 28
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 3608,
+     "cap": 50000,
+     "v": 7
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 2415,
+     "cap": 10000,
+     "v": 24
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 5608,
+     "cap": 16000,
+     "v": 35
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 155,
+     "cap": 750,
+     "v": 21
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1303,
+     "cap": 2600,
+     "v": 50
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 718,
+     "cap": 3000,
+     "v": 24
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Ceremonia de deschidere",
+     "score": 50,
+     "start": 1060,
+     "end": 1080,
+     "kind": "event",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "Irina Rimes",
+     "score": 30,
+     "start": 1080,
+     "end": 1155,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 3608,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 2415,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 5608,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 155,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1303,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 718,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 17,
+   "url": "media/day-1/18-20.webp"
+  },
+  {
+   "minute": 1120,
+   "time": "18:40",
+   "total": 27124,
+   "entering": 4011,
+   "leaving": 0,
+   "railIn": 413,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 28
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 4026,
+     "cap": 50000,
+     "v": 8
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 2819,
+     "cap": 10000,
+     "v": 28
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 6548,
+     "cap": 16000,
+     "v": 41
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 178,
+     "cap": 750,
+     "v": 24
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1676,
+     "cap": 2600,
+     "v": 64
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 831,
+     "cap": 3000,
+     "v": 28
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Irina Rimes",
+     "score": 30,
+     "start": 1080,
+     "end": 1155,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T103 · Constanța",
+     "direction": "arrival",
+     "minute": 1100,
+     "gateMinute": 1120,
+     "people": 590
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 4026,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 2819,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 6548,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 178,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1676,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 831,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 20,
+   "url": "media/day-1/18-40.webp"
+  },
+  {
+   "minute": 1140,
+   "time": "19:00",
+   "total": 31063,
+   "entering": 3939,
+   "leaving": 0,
+   "railIn": 177,
+   "railOut": 0,
+   "weather": {
+    "kind": "cloudy",
+    "temp": 25
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 5332,
+     "cap": 50000,
+     "v": 11
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 3289,
+     "cap": 10000,
+     "v": 33
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 7638,
+     "cap": 16000,
+     "v": 48
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 206,
+     "cap": 750,
+     "v": 27
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1421,
+     "cap": 2600,
+     "v": 55
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 920,
+     "cap": 3000,
+     "v": 31
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Irina Rimes",
+     "score": 30,
+     "start": 1080,
+     "end": 1155,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T103 · Constanța",
+     "direction": "arrival",
+     "minute": 1100,
+     "gateMinute": 1120,
+     "people": 590
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 5332,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 3289,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 7638,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 206,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1421,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 920,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 23,
+   "url": "media/day-1/19-00.webp"
+  },
+  {
+   "minute": 1160,
+   "time": "19:20",
+   "total": 34805,
+   "entering": 3742,
+   "leaving": 0,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "cloudy",
+    "temp": 25
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 7908,
+     "cap": 50000,
+     "v": 16
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 3758,
+     "cap": 10000,
+     "v": 38
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 8625,
+     "cap": 16000,
+     "v": 54
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 228,
+     "cap": 750,
+     "v": 30
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1390,
+     "cap": 2600,
+     "v": 53
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1015,
+     "cap": 3000,
+     "v": 34
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Irina Rimes",
+     "score": 30,
+     "start": 1080,
+     "end": 1155,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 7908,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 3758,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 8625,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 228,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1390,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1015,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 28,
+   "url": "media/day-1/19-20.webp"
+  },
+  {
+   "minute": 1180,
+   "time": "19:40",
+   "total": 38434,
+   "entering": 3629,
+   "leaving": 0,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "cloudy",
+    "temp": 25
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 9573,
+     "cap": 50000,
+     "v": 19
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5004,
+     "cap": 10000,
+     "v": 50
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 9573,
+     "cap": 16000,
+     "v": 60
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 246,
+     "cap": 750,
+     "v": 33
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1356,
+     "cap": 2600,
+     "v": 52
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1030,
+     "cap": 3000,
+     "v": 34
+    }
+   ],
+   "acts": [
+    {
+     "stage": 2,
+     "name": "Nane",
+     "score": 50,
+     "start": 1080,
+     "end": 1170,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 9573,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5004,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 9573,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 246,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1356,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1030,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 33,
+   "url": "media/day-1/19-40.webp"
+  },
+  {
+   "minute": 1200,
+   "time": "20:00",
+   "total": 41721,
+   "entering": 3438,
+   "leaving": 151,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "rain",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 9464,
+     "cap": 50000,
+     "v": 19
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5771,
+     "cap": 10000,
+     "v": 58
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 9464,
+     "cap": 16000,
+     "v": 59
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 326,
+     "cap": 750,
+     "v": 43
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1387,
+     "cap": 2600,
+     "v": 53
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1394,
+     "cap": 3000,
+     "v": 46
+    }
+   ],
+   "acts": [
+    {
+     "stage": 1,
+     "name": "Luna Amară",
+     "score": 10,
+     "start": 1095,
+     "end": 1185,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 9464,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5771,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 9464,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 326,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1387,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1394,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 34,
+   "url": "media/day-1/20-00.webp"
+  },
+  {
+   "minute": 1220,
+   "time": "20:20",
+   "total": 43977,
+   "entering": 2880,
+   "leaving": 624,
+   "railIn": 65,
+   "railOut": 0,
+   "weather": {
+    "kind": "rain",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 8640,
+     "cap": 50000,
+     "v": 17
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5313,
+     "cap": 10000,
+     "v": 53
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 8640,
+     "cap": 16000,
+     "v": 54
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 362,
+     "cap": 750,
+     "v": 48
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1603,
+     "cap": 2600,
+     "v": 62
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1149,
+     "cap": 3000,
+     "v": 38
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T105 · București Nord",
+     "direction": "arrival",
+     "minute": 1210,
+     "gateMinute": 1230,
+     "people": 980
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 8640,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5313,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 8640,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 362,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1603,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1149,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 31,
+   "url": "media/day-1/20-20.webp"
+  },
+  {
+   "minute": 1240,
+   "time": "20:40",
+   "total": 47892,
+   "entering": 4586,
+   "leaving": 671,
+   "railIn": 915,
+   "railOut": 0,
+   "weather": {
+    "kind": "rain",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 11485,
+     "cap": 50000,
+     "v": 23
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5611,
+     "cap": 10000,
+     "v": 56
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 9126,
+     "cap": 16000,
+     "v": 57
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 443,
+     "cap": 750,
+     "v": 59
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 2246,
+     "cap": 2600,
+     "v": 86
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1849,
+     "cap": 3000,
+     "v": 62
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T105 · București Nord",
+     "direction": "arrival",
+     "minute": 1210,
+     "gateMinute": 1230,
+     "people": 980
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 11485,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5611,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 9126,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 443,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 2246,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1849,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 37,
+   "url": "media/day-1/20-40.webp"
+  },
+  {
+   "minute": 1260,
+   "time": "21:00",
+   "total": 50839,
+   "entering": 3667,
+   "leaving": 720,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "rain",
+    "temp": 22
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 21023,
+     "cap": 50000,
+     "v": 42
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 4952,
+     "cap": 10000,
+     "v": 50
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 8053,
+     "cap": 16000,
+     "v": 50
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 473,
+     "cap": 750,
+     "v": 63
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1882,
+     "cap": 2600,
+     "v": 72
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1929,
+     "cap": 3000,
+     "v": 64
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 21023,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 4952,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 8053,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 473,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1882,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1929,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 47,
+   "url": "media/day-1/21-00.webp"
+  },
+  {
+   "minute": 1280,
+   "time": "21:20",
+   "total": 53111,
+   "entering": 3032,
+   "leaving": 760,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "rain",
+    "temp": 22
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 24465,
+     "cap": 50000,
+     "v": 49
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 4316,
+     "cap": 10000,
+     "v": 43
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 7019,
+     "cap": 16000,
+     "v": 44
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 454,
+     "cap": 750,
+     "v": 61
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1586,
+     "cap": 2600,
+     "v": 61
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1427,
+     "cap": 3000,
+     "v": 48
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Smiley",
+     "score": 50,
+     "start": 1170,
+     "end": 1260,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Robin and the Backstabbers",
+     "score": 30,
+     "start": 1305,
+     "end": 1380,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 24465,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 4316,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 7019,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 454,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1586,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1427,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 48,
+   "url": "media/day-1/21-20.webp"
+  },
+  {
+   "minute": 1300,
+   "time": "21:40",
+   "total": 54643,
+   "entering": 2324,
+   "leaving": 792,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "rain",
+    "temp": 22
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 25326,
+     "cap": 50000,
+     "v": 51
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 4468,
+     "cap": 10000,
+     "v": 45
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 7266,
+     "cap": 16000,
+     "v": 45
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 464,
+     "cap": 750,
+     "v": 62
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1303,
+     "cap": 2600,
+     "v": 50
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1370,
+     "cap": 3000,
+     "v": 46
+    }
+   ],
+   "acts": [
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Vița de Vie",
+     "score": 30,
+     "start": 1200,
+     "end": 1290,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Robin and the Backstabbers",
+     "score": 30,
+     "start": 1305,
+     "end": 1380,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 25326,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 4468,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 7266,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 464,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1303,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1370,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 49,
+   "url": "media/day-1/21-40.webp"
+  },
+  {
+   "minute": 1320,
+   "time": "22:00",
+   "total": 56005,
+   "entering": 1982,
+   "leaving": 620,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "cloudy",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 31835,
+     "cap": 50000,
+     "v": 64
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5616,
+     "cap": 10000,
+     "v": 56
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 5281,
+     "cap": 16000,
+     "v": 33
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 519,
+     "cap": 750,
+     "v": 69
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 998,
+     "cap": 2600,
+     "v": 38
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 2472,
+     "cap": 3000,
+     "v": 82
+    }
+   ],
+   "acts": [
+    {
+     "stage": 2,
+     "name": "Grasu XXL",
+     "score": 50,
+     "start": 1185,
+     "end": 1305,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Robin and the Backstabbers",
+     "score": 30,
+     "start": 1305,
+     "end": 1380,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 31835,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5616,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 5281,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 519,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 998,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 2472,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 57,
+   "url": "media/day-1/22-00.webp"
+  },
+  {
+   "minute": 1340,
+   "time": "22:20",
+   "total": 58189,
+   "entering": 2258,
+   "leaving": 74,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "cloudy",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 38954,
+     "cap": 50000,
+     "v": 78
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 6872,
+     "cap": 10000,
+     "v": 69
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 4812,
+     "cap": 16000,
+     "v": 30
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 379,
+     "cap": 750,
+     "v": 51
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 907,
+     "cap": 2600,
+     "v": 35
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1362,
+     "cap": 3000,
+     "v": 45
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Robin and the Backstabbers",
+     "score": 30,
+     "start": 1305,
+     "end": 1380,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 38954,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 6872,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 4812,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 379,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 907,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1362,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 65,
+   "url": "media/day-1/22-20.webp"
+  },
+  {
+   "minute": 1360,
+   "time": "22:40",
+   "total": 59889,
+   "entering": 1987,
+   "leaving": 287,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "cloudy",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 40777,
+     "cap": 50000,
+     "v": 82
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 7194,
+     "cap": 10000,
+     "v": 72
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 5037,
+     "cap": 16000,
+     "v": 31
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 367,
+     "cap": 750,
+     "v": 49
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 854,
+     "cap": 2600,
+     "v": 33
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1227,
+     "cap": 3000,
+     "v": 41
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Robin and the Backstabbers",
+     "score": 30,
+     "start": 1305,
+     "end": 1380,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 0,
+     "name": "Foc de artificii",
+     "score": 70,
+     "start": 1395,
+     "end": 1410,
+     "kind": "event",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 40777,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 7194,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 5037,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 367,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 854,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1227,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 67,
+   "url": "media/day-1/22-40.webp"
+  },
+  {
+   "minute": 1380,
+   "time": "23:00",
+   "total": 60735,
+   "entering": 1738,
+   "leaving": 892,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 24
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 41434,
+     "cap": 50000,
+     "v": 83
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 7147,
+     "cap": 10000,
+     "v": 71
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 5119,
+     "cap": 16000,
+     "v": 32
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 370,
+     "cap": 750,
+     "v": 49
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1049,
+     "cap": 2600,
+     "v": 40
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1260,
+     "cap": 3000,
+     "v": 42
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Robin and the Backstabbers",
+     "score": 30,
+     "start": 1305,
+     "end": 1380,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 0,
+     "name": "Foc de artificii",
+     "score": 70,
+     "start": 1395,
+     "end": 1410,
+     "kind": "event",
+     "phase": "soon"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 41434,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 7147,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 5119,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 370,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1049,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1260,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 68,
+   "url": "media/day-1/23-00.webp"
+  },
+  {
+   "minute": 1400,
+   "time": "23:20",
+   "total": 60111,
+   "entering": 1311,
+   "leaving": 1935,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 24
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 36626,
+     "cap": 50000,
+     "v": 73
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5335,
+     "cap": 10000,
+     "v": 53
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 10979,
+     "cap": 16000,
+     "v": 69
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 456,
+     "cap": 750,
+     "v": 61
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1285,
+     "cap": 2600,
+     "v": 49
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 2285,
+     "cap": 3000,
+     "v": 76
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "David Guetta",
+     "score": 90,
+     "start": 1275,
+     "end": 1395,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 1,
+     "name": "Robin and the Backstabbers",
+     "score": 30,
+     "start": 1305,
+     "end": 1380,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Foc de artificii",
+     "score": 70,
+     "start": 1395,
+     "end": 1410,
+     "kind": "event",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 36626,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5335,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 10979,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 456,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1285,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 2285,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 69,
+   "url": "media/day-1/23-20.webp"
+  },
+  {
+   "minute": 1420,
+   "time": "23:40",
+   "total": 58043,
+   "entering": 786,
+   "leaving": 2854,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 24
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 23619,
+     "cap": 50000,
+     "v": 47
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5636,
+     "cap": 10000,
+     "v": 56
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 21749,
+     "cap": 16000,
+     "v": 136
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 393,
+     "cap": 750,
+     "v": 52
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1370,
+     "cap": 2600,
+     "v": 53
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1698,
+     "cap": 3000,
+     "v": 57
+    }
+   ],
+   "acts": [
+    {
+     "stage": 2,
+     "name": "Șatra B.E.N.Z.",
+     "score": 10,
+     "start": 1320,
+     "end": 1410,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Foc de artificii",
+     "score": 70,
+     "start": 1395,
+     "end": 1410,
+     "kind": "event",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 23619,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5636,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 21749,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 393,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1370,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1698,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 66,
+   "url": "media/day-1/23-40.webp"
+  },
+  {
+   "minute": 1440,
+   "time": "00:00",
+   "total": 55533,
+   "entering": 372,
+   "leaving": 2882,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 21872,
+     "cap": 50000,
+     "v": 44
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5219,
+     "cap": 10000,
+     "v": 52
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 21872,
+     "cap": 16000,
+     "v": 137
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 342,
+     "cap": 750,
+     "v": 46
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1128,
+     "cap": 2600,
+     "v": 43
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1205,
+     "cap": 3000,
+     "v": 40
+    }
+   ],
+   "acts": [
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 21872,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5219,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 21872,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 342,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1128,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1205,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 63,
+   "url": "media/day-1/00-00.webp"
+  },
+  {
+   "minute": 1460,
+   "time": "00:20",
+   "total": 53519,
+   "entering": 138,
+   "leaving": 2152,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 21211,
+     "cap": 50000,
+     "v": 42
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 5061,
+     "cap": 10000,
+     "v": 51
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 21211,
+     "cap": 16000,
+     "v": 133
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 327,
+     "cap": 750,
+     "v": 44
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 758,
+     "cap": 2600,
+     "v": 29
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1088,
+     "cap": 3000,
+     "v": 36
+    }
+   ],
+   "acts": [
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 21211,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 5061,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 21211,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 327,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 758,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1088,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 60,
+   "url": "media/day-1/00-20.webp"
+  },
+  {
+   "minute": 1480,
+   "time": "00:40",
+   "total": 51809,
+   "entering": 41,
+   "leaving": 1751,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 23
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 20553,
+     "cap": 50000,
+     "v": 41
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 4904,
+     "cap": 10000,
+     "v": 49
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 20553,
+     "cap": 16000,
+     "v": 128
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 319,
+     "cap": 750,
+     "v": 43
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 685,
+     "cap": 2600,
+     "v": 26
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1074,
+     "cap": 3000,
+     "v": 36
+    }
+   ],
+   "acts": [
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 20553,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 4904,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 20553,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 319,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 685,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1074,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 58,
+   "url": "media/day-1/00-40.webp"
+  },
+  {
+   "minute": 1500,
+   "time": "01:00",
+   "total": 49325,
+   "entering": 9,
+   "leaving": 2493,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 22
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 18858,
+     "cap": 50000,
+     "v": 38
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 4731,
+     "cap": 10000,
+     "v": 47
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 19826,
+     "cap": 16000,
+     "v": 124
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 314,
+     "cap": 750,
+     "v": 42
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1085,
+     "cap": 2600,
+     "v": 42
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1209,
+     "cap": 3000,
+     "v": 40
+    }
+   ],
+   "acts": [
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "soon"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 18858,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 4731,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 19826,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 314,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1085,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1209,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 56,
+   "url": "media/day-1/01-00.webp"
+  },
+  {
+   "minute": 1520,
+   "time": "01:20",
+   "total": 44846,
+   "entering": 2,
+   "leaving": 4481,
+   "railIn": 0,
+   "railOut": 429,
+   "weather": {
+    "kind": "clear",
+    "temp": 22
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 7796,
+     "cap": 50000,
+     "v": 16
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 4775,
+     "cap": 10000,
+     "v": 48
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 20012,
+     "cap": 16000,
+     "v": 125
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 333,
+     "cap": 750,
+     "v": 44
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1896,
+     "cap": 2600,
+     "v": 73
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1768,
+     "cap": 3000,
+     "v": 59
+    }
+   ],
+   "acts": [
+    {
+     "stage": 1,
+     "name": "Coma",
+     "score": 10,
+     "start": 1395,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "Timmy Trumpet",
+     "score": 70,
+     "start": 1410,
+     "end": 1500,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Golan",
+     "score": 10,
+     "start": 1545,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T106 · Constanța",
+     "direction": "departure",
+     "minute": 1545,
+     "gateMinute": 1515,
+     "people": 460
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 7796,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 4775,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 20012,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 333,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1896,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1768,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 44,
+   "url": "media/day-1/01-20.webp"
+  },
+  {
+   "minute": 1540,
+   "time": "01:40",
+   "total": 39500,
+   "entering": 1,
+   "leaving": 5347,
+   "railIn": 0,
+   "railOut": 31,
+   "weather": {
+    "kind": "clear",
+    "temp": 22
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 5942,
+     "cap": 50000,
+     "v": 12
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 4161,
+     "cap": 10000,
+     "v": 42
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 10799,
+     "cap": 16000,
+     "v": 67
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 311,
+     "cap": 750,
+     "v": 41
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 2076,
+     "cap": 2600,
+     "v": 79
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 1818,
+     "cap": 3000,
+     "v": 61
+    }
+   ],
+   "acts": [
+    {
+     "stage": 2,
+     "name": "Boris Brejcha",
+     "score": 70,
+     "start": 1425,
+     "end": 1530,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Golan",
+     "score": 10,
+     "start": 1545,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "soon"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T106 · Constanța",
+     "direction": "departure",
+     "minute": 1545,
+     "gateMinute": 1515,
+     "people": 460
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 5942,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 4161,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 10799,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 311,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 2076,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 1818,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 30,
+   "url": "media/day-1/01-40.webp"
+  },
+  {
+   "minute": 1560,
+   "time": "02:00",
+   "total": 33956,
+   "entering": 0,
+   "leaving": 5544,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 21
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 5066,
+     "cap": 50000,
+     "v": 10
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 3548,
+     "cap": 10000,
+     "v": 35
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 3548,
+     "cap": 16000,
+     "v": 22
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 213,
+     "cap": 750,
+     "v": 28
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 2045,
+     "cap": 2600,
+     "v": 79
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 989,
+     "cap": 3000,
+     "v": 33
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Golan",
+     "score": 10,
+     "start": 1545,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 5066,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 3548,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 3548,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 213,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 2045,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 989,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 19,
+   "url": "media/day-1/02-00.webp"
+  },
+  {
+   "minute": 1580,
+   "time": "02:20",
+   "total": 28905,
+   "entering": 0,
+   "leaving": 5051,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 21
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 4298,
+     "cap": 50000,
+     "v": 9
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 3010,
+     "cap": 10000,
+     "v": 30
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 3010,
+     "cap": 16000,
+     "v": 19
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 181,
+     "cap": 750,
+     "v": 24
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1834,
+     "cap": 2600,
+     "v": 71
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 859,
+     "cap": 3000,
+     "v": 29
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Golan",
+     "score": 10,
+     "start": 1545,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 4298,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 3010,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 3010,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 181,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1834,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 859,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 16,
+   "url": "media/day-1/02-20.webp"
+  },
+  {
+   "minute": 1600,
+   "time": "02:40",
+   "total": 24164,
+   "entering": 0,
+   "leaving": 4741,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 21
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 3553,
+     "cap": 50000,
+     "v": 7
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 2488,
+     "cap": 10000,
+     "v": 25
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 2488,
+     "cap": 16000,
+     "v": 16
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 153,
+     "cap": 750,
+     "v": 20
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1782,
+     "cap": 2600,
+     "v": 69
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 777,
+     "cap": 3000,
+     "v": 26
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    },
+    {
+     "stage": 2,
+     "name": "Golan",
+     "score": 10,
+     "start": 1545,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "live"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 3553,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 2488,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 2488,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 153,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1782,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 777,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 14,
+   "url": "media/day-1/02-40.webp"
+  },
+  {
+   "minute": 1620,
+   "time": "03:00",
+   "total": 19132,
+   "entering": 0,
+   "leaving": 5032,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 20
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 2527,
+     "cap": 50000,
+     "v": 5
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 1769,
+     "cap": 10000,
+     "v": 18
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 1769,
+     "cap": 16000,
+     "v": 11
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 133,
+     "cap": 750,
+     "v": 18
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1941,
+     "cap": 2600,
+     "v": 75
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 825,
+     "cap": 3000,
+     "v": 28
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Golan",
+     "score": 10,
+     "start": 1545,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "ended"
+    }
+   ],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 2527,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 1769,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 1769,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 133,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1941,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 825,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 11,
+   "url": "media/day-1/03-00.webp"
+  },
+  {
+   "minute": 1640,
+   "time": "03:20",
+   "total": 12907,
+   "entering": 0,
+   "leaving": 6225,
+   "railIn": 0,
+   "railOut": 859,
+   "weather": {
+    "kind": "clear",
+    "temp": 20
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 123,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 86,
+     "cap": 10000,
+     "v": 1
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 86,
+     "cap": 16000,
+     "v": 1
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 93,
+     "cap": 750,
+     "v": 12
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 2413,
+     "cap": 2600,
+     "v": 93
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 754,
+     "cap": 3000,
+     "v": 25
+    }
+   ],
+   "acts": [
+    {
+     "stage": 0,
+     "name": "Morandi",
+     "score": 30,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 1,
+     "name": "Dirty Shirt",
+     "score": 10,
+     "start": 1515,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "ended"
+    },
+    {
+     "stage": 2,
+     "name": "Golan",
+     "score": 10,
+     "start": 1545,
+     "end": 1620,
+     "kind": "artist",
+     "phase": "ended"
+    }
+   ],
+   "trains": [
+    {
+     "name": "T108 · București Nord",
+     "direction": "departure",
+     "minute": 1665,
+     "gateMinute": 1635,
+     "people": 920
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 123,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 86,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 86,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 93,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 2413,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 754,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 4,
+   "url": "media/day-1/03-20.webp"
+  },
+  {
+   "minute": 1660,
+   "time": "03:40",
+   "total": 7930,
+   "entering": 0,
+   "leaving": 4977,
+   "railIn": 0,
+   "railOut": 61,
+   "weather": {
+    "kind": "clear",
+    "temp": 20
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 48,
+     "cap": 750,
+     "v": 6
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1736,
+     "cap": 2600,
+     "v": 67
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 395,
+     "cap": 3000,
+     "v": 13
+    }
+   ],
+   "acts": [],
+   "trains": [
+    {
+     "name": "T108 · București Nord",
+     "direction": "departure",
+     "minute": 1665,
+     "gateMinute": 1635,
+     "people": 920
+    }
+   ],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 48,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1736,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 395,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 3,
+   "url": "media/day-1/03-40.webp"
+  },
+  {
+   "minute": 1680,
+   "time": "04:00",
+   "total": 4272,
+   "entering": 0,
+   "leaving": 3658,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 20
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 26,
+     "cap": 750,
+     "v": 3
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 1213,
+     "cap": 2600,
+     "v": 47
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 252,
+     "cap": 3000,
+     "v": 8
+    }
+   ],
+   "acts": [],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 26,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 1213,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 252,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 2,
+   "url": "media/day-1/04-00.webp"
+  },
+  {
+   "minute": 1700,
+   "time": "04:20",
+   "total": 1982,
+   "entering": 0,
+   "leaving": 2290,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 20
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 12,
+     "cap": 750,
+     "v": 2
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 728,
+     "cap": 2600,
+     "v": 28
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 140,
+     "cap": 3000,
+     "v": 5
+    }
+   ],
+   "acts": [],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 12,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 728,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 140,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 1,
+   "url": "media/day-1/04-20.webp"
+  },
+  {
+   "minute": 1720,
+   "time": "04:40",
+   "total": 688,
+   "entering": 0,
+   "leaving": 1294,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 20
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 4,
+     "cap": 750,
+     "v": 1
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 402,
+     "cap": 2600,
+     "v": 15
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 70,
+     "cap": 3000,
+     "v": 2
+    }
+   ],
+   "acts": [],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 4,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 402,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 70,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 1,
+   "url": "media/day-1/04-40.webp"
+  },
+  {
+   "minute": 1740,
+   "time": "05:00",
+   "total": 0,
+   "entering": 0,
+   "leaving": 688,
+   "railIn": 0,
+   "railOut": 0,
+   "weather": {
+    "kind": "clear",
+    "temp": 19
+   },
+   "zones": [
+    {
+     "index": 0,
+     "name": "Center Stage",
+     "n": 0,
+     "cap": 50000,
+     "v": 0
+    },
+    {
+     "index": 1,
+     "name": "Scena 01",
+     "n": 0,
+     "cap": 10000,
+     "v": 0
+    },
+    {
+     "index": 2,
+     "name": "Scena 02",
+     "n": 0,
+     "cap": 16000,
+     "v": 0
+    },
+    {
+     "index": 3,
+     "name": "BAR 09",
+     "n": 0,
+     "cap": 750,
+     "v": 0
+    },
+    {
+     "index": 4,
+     "name": "Poarta Acces 1",
+     "n": 0,
+     "cap": 2600,
+     "v": 0
+    },
+    {
+     "index": 5,
+     "name": "Aleea centrală",
+     "n": 0,
+     "cap": 3000,
+     "v": 0
+    }
+   ],
+   "acts": [],
+   "trains": [],
+   "areas": [
+    {
+     "name": "Center Stage",
+     "people": 0,
+     "capacity": 50000,
+     "position": [
+      409.1,
+      -99.7
+     ]
+    },
+    {
+     "name": "Scena 01",
+     "people": 0,
+     "capacity": 10000,
+     "position": [
+      27.8,
+      -4.6
+     ]
+    },
+    {
+     "name": "Scena 02",
+     "people": 0,
+     "capacity": 16000,
+     "position": [
+      160.1,
+      -301
+     ]
+    },
+    {
+     "name": "BAR 09",
+     "people": 0,
+     "capacity": 750,
+     "position": [
+      358.7,
+      -87.7
+     ]
+    },
+    {
+     "name": "Poarta Acces 1",
+     "people": 0,
+     "capacity": 2600,
+     "position": [
+      84.7,
+      48.1
+     ]
+    },
+    {
+     "name": "Aleea centrală",
+     "people": 0,
+     "capacity": 3000,
+     "position": [
+      155.1,
+      -159.6
+     ]
+    }
+   ],
+   "occupancy": 0,
+   "url": "media/day-1/05-00.webp"
+  }
+ ],
+ "attendance": 69000
+}

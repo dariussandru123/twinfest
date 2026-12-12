@@ -1,0 +1,30 @@
+@scope (.festival) to (.gis) {
+ .transport-settings .settings-section .setup-fields{grid-template-columns:1fr;gap:15px}
+ .transport-settings .settings-actions{margin-top:22px;padding-top:18px}
+ .transport-settings .settings-actions .btn{padding-inline:13px}
+ .transport-settings .train-schedule{display:grid;gap:16px;container-type:inline-size}
+ .settings-section.train-schedule h2{margin-bottom:0}
+ .train-schedule table{width:100%;font-size:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+ .train-schedule th{color:var(--muted);font-size:13px;text-align:left;font-weight:500;padding-bottom:7px}
+ .train-schedule td{border-block:1px solid var(--line);padding:10px 0}
+ .train-schedule :is(th,td):not(:last-child){padding-right:10px}
+ .train-schedule td:first-child{font-weight:600}
+ .train-schedule td:nth-child(2){width:100%;overflow-wrap:anywhere}
+ .train-schedule :is(td,th):nth-child(4){text-align:right}
+ .train-schedule td small{display:block}
+ .train-schedule td small span{display:none}
+ .train-schedule :is(th,td):nth-child(3){white-space:nowrap}
+ .train-schedule time{white-space:nowrap}
+ .train-schedule .gate-preview{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding-block:4px}
+ .train-schedule .gate-preview:hover{text-decoration-thickness:2px}
+ .train-schedule sup{font-size:10px;color:var(--accent);margin-left:2px}
+ .train-schedule td .row{gap:0}
+ .train-schedule td .iconbtn svg{width:16px;height:16px}
+ .train-schedule .train-form select{appearance:auto;min-height:47px;font-size:16px;font-weight:400}
+ @container(max-width:455px){
+  .train-schedule :is(th,td):nth-child(3){display:none}
+  .train-schedule td small span{display:inline}
+  .train-schedule :is(th,td):not(:last-child){padding-right:6px}
+  .train-schedule .train-form .pair{grid-template-columns:1fr;gap:12px}
+ }
+}

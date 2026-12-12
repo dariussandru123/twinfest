@@ -2,7 +2,7 @@ import React,{useState} from 'react'
 import {useUI,Wordmark,Button} from './ui'
 
 const common=['acasa','program','live','camere','alerte','raport']
-const planning=['simulare','scenarii']
+const planning=['simulare']
 export const roles={
  admin:{name:'Administrator',description:'Acces complet, inclusiv configurarea evenimentului și gestionarea echipei.',grants:[...common,...planning,'configurare','teren','echipa','editProgram','editAlerts','editCameras']},
  coordinator:{name:'Coordonator teren',description:'Editează harta și programul, testează scenarii și gestionează alertele.',grants:[...common,...planning,'teren','editProgram','editAlerts']},

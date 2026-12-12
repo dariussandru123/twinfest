@@ -2,23 +2,92 @@
 
 ## Navigare
 
-Festival Twin se deschide în Teren GIS. În același meniu găsești Panou general, Configurare, Program artiști, Simulare, Scenarii, Monitorizare live, Camere, Alerte, Rapoarte și Echipă. Pe telefon, deschide meniul din colțul de sus. Pentru prezentare poți intra direct în Panou general adăugând `#acasa` la adresa aplicației.
+La prima deschidere alege un profil demonstrativ. Meniul lateral păstrează paginile festivalului în aceeași ordine. Apasă pe titlul **Simulare** sau **Timp real** ca să restrângi sau să extinzi separat fiecare grup. Pe telefon și când meniul este ascuns, poți comuta rapid între cele două moduri din bara de sus.
+
+- **Simulare** include **Configurare** pentru administratori și **Harta simulării**, unde poți compara scenariile.
+- **Timp real** reunește **Monitorizare live**, **Camere** și **Alerte**. Numărul alertelor active rămâne vizibil și când grupul este restrâns. Ceasul de monitorizare avansează independent de simulare. Datele sunt demonstrative.
+
+Panoul general, Teren GIS, Program artiști, Rapoarte și Echipă rămân accesibile în ambele moduri, în funcție de rol. Operatorii au acces doar la modul **Timp real** și la paginile comune permise. Poți folosi `#acasa` pentru Panou general, `#simulare` pentru simulare sau `#live` pentru monitorizare.
 
 Poți schimba pagina și reveni la editor fără să pierzi sesiunea. Confirmă planul prin „Deschide harta” sau „Salvează” în editor. Simularea și monitorizarea preiau geometria salvată. Programul demonstrativ folosește trei scene. Dacă imporți alt teren, primele trei scene primesc datele exemplu.
 
-Asistentul GIS și Asistentul AI folosesc OpenRouter prin serverul local. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
+Asistentul GIS, Asistentul AI și generarea de imagini folosesc OpenRouter prin serverul local. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
+
+## Simularea publicului
+
+**Simulare** se deschide în prima zi, la ora de acces configurată. La Nibiru, harta pornește aproape de poarta principală și se retrage treptat în primele șase minute simulate. Punctele mov reprezintă grupurile care urmează să intre în următoarele 90 de secunde. Aceste persoane intră în total doar când trec de poartă. Apasă **Redă** pentru a parcurge zilele în ordine. La viteza inițială de 0,5× trece un minut de festival pe secundă. La 0,1× poți urmări mai ușor grupurile. Butonul cu săgeată circulară revine la începutul festivalului.
+
+Cursorul permite alegerea oricărui minut, inclusiv după miezul nopții. Graficul arată publicul prezent, iar banda de sub el marchează intervalele cu cel puțin o zonă aglomerată. Modelul calculează cererea la fiecare 5 minute. Între estimări, harta urmărește grupuri de mărimi diferite. Un cerc mare se poate împărți în mai multe grupuri mici, care pleacă din același loc. Numărul de persoane se păstrează la fiecare separare. Selectează un cerc pentru a opri redarea și a vedea detaliile grupului.
+
+Grupurile intră în paralel, se pot împărți la prima intersecție și se opresc la puncte de întâlnire din afara culoarelor principale. Pentru tranzit folosesc rețeaua de alei. La capetele traseelor pot părăsi culoarul ca să ajungă în public, la un bar, la mâncare sau la toalete. Spectatorii ocupă întâi locurile din fața scenei și rămân acolo pe durata vizitei. La final, rândurile din spate încep să plece. La concerte consecutive, o parte din public rămâne pentru următorul artist.
+
+În **Configurare → Acces și transport → Editează traseele** poți selecta sau desena o alee, modifica punctele, lățimea și sensul de mers sau schimba regimul porților. Pentru o alee nouă, pornește și termină pe puncte ale rețelei. Poarta Acces 2 este închisă inițial. La salvare se verifică suprafața pietonală și legăturile spre scene și ieșiri. Traseele sunt memorate în browser pentru geometria planului. Planurile importate fără rețea folosesc suprafețele pietonale din GIS.
+
+Modelul folosește algoritmul Dijkstra pentru rutele spre fiecare destinație. Costul unui segment depinde de lungime, lățime și traficul repartizat în intervalul de cinci minute. Traseul ales pentru o deplasare rămâne stabil la derulare. Vremea și aglomerația influențează durata mersului. Modelul lucrează cu grupuri și lățimi estimate pentru demonstrație. Nu simulează coliziunile dintre persoane.
+
+- **Densitate** colorează culoarele și punctele de la turcoaz la galben și roșu în funcție de aglomerarea locală. La zoom apar membrii grupurilor. Numărătorile și procentele din Simulare folosesc pozițiile grupurilor de pe hartă. În dreptul porților sunt numărate grupurile de pe culoarele de acces. Când sunt deschise ambele porți, contorul le cumulează.
+- **Notificările de pe hartă** anunță artiștii principali cu până la 30 de minute înainte, concertele în desfășurare, momentele artistice și închiderea barierei feroviare. La fiecare scenă vezi câți spectatori au ajuns, câți se apropie și câți pleacă. Apasă un mesaj pentru a selecta zona sau folosește săgețile pentru a vedea evenimentele simultane.
+- **Fluxuri** evidențiază direcția grupurilor aflate în mers. Traseele ocolesc clădirile și zonele fără acces pietonal de pe hartă. Dacă două puncte nu sunt conectate pe plan, traseul lipsește. În **Plan** poți inspecta doar terenul, de sus sau în 3D.
+- Alege o zonă pentru a-i vedea graficul, capacitatea și ora de vârf. Când alegi o scenă, harta se apropie de public. Apasă din nou pentru a reveni la vederea anterioară și la total. În **Vârfuri de aglomerație** poți sări la un interval aglomerat.
+- Apasă **Scenarii** lângă zilele festivalului pentru a compara planul inițial cu un concert decalat, public suplimentar, ploaie sau acces eșalonat. **Vezi pe hartă** te duce la ora și zona cu cea mai mare diferență de ocupare. Poți alterna între plan și scenariu la același moment. Linkurile vechi către `#scenarii` deschid acest panou în **Simulare**.
+
+**Configurare → Acces și transport** include orarul demonstrativ al trecerilor feroviare. Trenurile trec fără oprire. Pentru fiecare tren setezi ora trecerii și durata de închidere înainte și după aceasta. Intervalele suprapuse se unesc. Orarul vechi păstrează orele introduse ca ore de trecere. În exemplu, 65% din fluxul exterior folosește traversarea aflată la trei minute de mers de poartă. La redeschidere, coada se eliberează treptat. Numărul zilnic de participanți rămâne același.
+
+**Ecran complet** păstrează ceasul, prognoza, orarul și comenzile de redare. Alege un tren pentru a vedea trecerea la nivel. Simularea face pauze de patru secunde la evenimente, la schimbarea barierei, la alerte meteo și la aglomerație. Poți continua imediat sau poți opri definitiv reluarea cu butonul Pauză. Jurnalul se raportează la ora simulată și rămâne separat de monitorizarea live.
+
+**Meteo aleatoriu** schimbă prognoza pe ore doar pentru ziua selectată, până la reîncărcare. Ploaia și căldura pot amâna sosirile, pot grăbi plecările și modifică distribuția între scene, servire și alei.
+
+Simularea folosește participanții fiecărei zile și artiștii programați pe scenele din plan. Popularitatea măsurată sau atracția manuală influențează alegerea scenei. Publicul începe să se adune cu până la 45 de minute înainte și se dispersează timp de 25 de minute după spectacol. Concertele simultane concurează pentru aceiași spectatori. În Program vezi potențialul unui concert, iar Simulare ține cont și de publicul efectiv prezent la ora aleasă. Capacitățile, duratele și reacția la vreme sunt ipoteze demonstrative. Estimarea este separată de monitorizarea video.
 
 ## Monitorizare video în demo
 
 În Panou general poți urmări evoluția publicului pe 5, 15 sau 60 de minute. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
 
-Exemplul NIBIRU simulează 30 de camere fixe cu un cadru la 5 secunde și două drone cu un cadru la 10 secunde. Fotografiile sunt ilustrative. Aplicația generează numărători demonstrative și nu prelucrează imagini reale. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
+Exemplul NIBIRU simulează 30 de camere fixe și o singură dronă. Camerele fixe actualizează numărătorile la 5 secunde. CAM 30 simulează o pierdere de semnal. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
+
+În **Camere → Dronă** vezi tot terenul în același cadru, inclusiv scenele, intrările, campingul și parcările. Drona se deschide în modul **Color**. Când există o fotografie etalon, ea apare înainte de primul cadru generat, fără oră de captură simulată. Poți compara imaginea cu **GIS 3D** sau comuta pe **Termoviziune**. Previzualizarea GIS funcționează local, inclusiv offline, fără consum de credit. Din **Monitorizare live** poți deschide direct vederea termică.
+
+Altitudinea virtuală și orientarea se adaptează automat limitelor planului salvat. Drona afișează totalul din zonele cu citiri valide de la camerele fixe, fără a dubla numărătoarea. Dacă planul importat nu are camere fixe, panorama rămâne disponibilă fără estimarea publicului.
 
 Se folosesc până la trei observații recente pe sursă, cu o vechime maximă de 15 secunde. Mediana reduce efectul unei citiri izolate. Observațiile suprapuse se combină prin medie, iar estimările din sectoare distincte se însumează. Când un sector rămâne fără acoperire, zona sa dispare din total pentru întreaga fereastră comparată. Publicul estimat se referă doar la persoanele prezente în zonele acoperite.
 
+## Ziua 1 din dronă
+
+În **Camere → Dronă 01 · Ziua 1** găsești 40 de cadre color și 40 de cadre termice la 1672 × 941 px, de la 16:00 până la 05:00 inclusiv. Trecerea între **Color** și **Termoviziune** păstrează ora festivalului. Redarea avansează cu 20 de minute la fiecare 3 secunde. Poți derula, salva imaginea afișată sau deschide simularea GIS la ora aleasă. Ambele serii sunt incluse și în fișierul HTML offline. Deschiderea, redarea și descărcarea nu folosesc credit.
+
+Seriile folosesc fotografia etalon NIBIRU, două referințe create cu AI și o simulare locală a publicului și parcărilor. Scenariul inițial ia în calcul programul demonstrativ, popularitatea inițială a artiștilor, vremea pe ore și vechiul model de transport. Seria inclusă este o înregistrare a scenariului inițial. Simulările noi folosesc trecerile feroviare. Termoviziunea folosește alb pentru suprafețele mai calde. Contrastul simulat variază cu aglomerația, echipamentele active, răcirea terenului și ploaia. Temperatura în °C provine din prognoza simulată. Cadrele nu conțin măsurători termice. Numărul de persoane afișat provine din simulare. Imaginile din arhivă nu intră în fluxul de măsurători live.
+
+Dacă modifici configurația, datele fiecărei fotografii rămân cele de la salvare. Un administrator poate alege **Adaptează gratuit** pentru planul NIBIRU original. Browserul înlocuiește albumul **Seria mea** din IndexedDB doar după ce a pregătit ambele moduri. Albumele color mai vechi rămân accesibile. Dacă ștergi datele browserului, păstrezi accesul la seriile incluse. Pentru refacerea fișierelor demonstrative din `public/media/day-1` și `public/media/day-1-thermal`, rulează `npm run render:day` și apoi `npm run build`. Pentru refacerea exclusivă a imaginilor termice, folosește `npm run render:day -- --thermal` înainte de compilare.
+
+**Versiune AI opțională** cere confirmare separată pentru fiecare mod. Generează doar cadrele AI lipsă din modul ales, în ordine. Serverul păstrează cadrele color în `camera-archive/day-1`, iar pe cele termice în subfolderul `thermal`. Redeschiderea aplicației nu pornește și nu reia generarea. Dacă părăsești pagina, serverul termină cadrul solicitat. Un interval pentru care plata este incertă rămâne rezervat. Verifică arhiva și istoricul furnizorului înainte de orice intervenție manuală asupra acelor fișiere.
+
+## Cadre AI pentru camerele fixe și dronă
+
+Pornește serverul local prin `Porneste-Festival-Twin.cmd`. Dacă era deja pornit la actualizarea codului, oprește-l cu Ctrl+C și deschide din nou lansatorul. Fișierul HTML deschis direct funcționează doar pentru vizualizarea demo. Serverul folosește aceeași cheie `OPENROUTER_API_KEY` ca asistentul GIS. Setările de generare a imaginilor rămân pe server.
+
+În profilul Administrator deschide **Camere → Simulează cadre AI**. Alege sursa și o serie de 10 până la 15 cadre. Camerele pe stâlp oferă doar imagini color. Drona are serii separate pentru Color și Termoviziune. Cu **Generează seria** pornești pregătirea imaginilor pentru sursa și modul alese. Fiecare imagine generată consumă credit OpenRouter.
+
+Pentru planul NIBIRU, fiecare cerere descrie festivalul Beach, Please! din stațiunea NIBIRU, Costinești, pe litoralul Mării Negre. Camerele fixe folosesc estimări pentru sectorul și zona urmărite. Drona folosește proiecția întregului plan, pozițiile zonelor și estimările disponibile pentru fiecare. Alte planuri importate folosesc propriile date geografice.
+
+Generarea pornește doar la cererea administratorului. Primul cadru se cere imediat dacă sursa este disponibilă, apoi trec **cel puțin 20 de minute între două cereri pentru aceeași sursă**. Cele două moduri ale dronei împart acest interval. Cu stocarea locală activă, intervalul se păstrează și între filele deschise la aceeași adresă în același browser.
+
+În **Camere → Deschide drona → Etalon** vezi fotografia NIBIRU de 1672 × 941 px din `public/media/nibirudroneimg.png`. Serverul o include automat, la rezoluția originală, la fiecare generare color sau termică. Pentru a schimba fotografia, înlocuiește fișierul, rulează `npm run build` și repornește serverul.
+
+La fiecare generare a dronei trimitem proiecția GIS pentru poziții și fotografia etalon pentru texturi, lumină și scară. Comparăm pozițiile celor două parcări și ale campingului cu încadrarea etalonului. Când planul se schimbă, geometria salvată are prioritate. Un cadru anterior acceptat poate ajuta la continuitate. Camerele fixe și planurile altor festivaluri nu primesc fotografia NIBIRU.
+
+Analiza imaginilor se taxează separat. Folosește cadrul generat original și, pentru dronă, o copie cu celule numerotate și proiecția GIS. Fotografia etalon și numărătorile demo rămân în afara analizei. Imaginile dronei sub 1280 × 720 px, cu încadrare greșită, repere deplasate sau aspect artificial sunt excluse. **Arată punctele** suprapune celulele acceptate pe cadru. Sunt afișate doar estimările cu un scor de încredere de cel puțin 70%.
+
+**Monitorizare live → Imagini AI** și **Teren GIS** afișează densitatea relativă imediat după analiză. Fiecare sursă contribuie cu cel mai recent cadru valid, timp de 20 de minute de la primire. Redarea unei serii nu reînnoiește punctele. O zonă fără puncte nu are date suficiente. Rezultatele sunt simulări, fără efect asupra numărătorilor, alertelor sau geometriei salvate.
+
+O serie de 10 cadre durează aproximativ 3 ore, iar una de 15 cadre durează 4 ore și 40 de minute, plus timpul necesar ultimului răspuns. Poți vedea fiecare cadru imediat ce sosește. Lasă fila deschisă pentru ca seria să continue. Poți închide dialogul și poți opri generarea din Camere sau din bara afișată pe celelalte pagini. Poți pregăti serii pentru maximum trei surse simultan. Cadrul deja solicitat poate fi taxat.
+
+După finalizare, redarea locală pornește în buclă cu 3 secunde pentru fiecare imagine și nu consumă credit. Poți pune pauză sau alege o miniatură. Când stocarea locală este disponibilă, fiecare cadru se salvează în browser. După reîncărcare, seriile incomplete rămân în pauză până când apeși **Continuă generarea**. Se încarcă doar seriile compatibile cu planul GIS, intervalul și setările curente.
+
+Termoviziunea imită aspectul unei camere în infraroșu și nu măsoară temperaturi. Numărătorile demo ghidează densitatea din imagine. Aplicația nu numără persoane din pixeli.
+
 ## Configurare
 
-Prima pagină afișează planul salvat în browser sau demonstrația NIBIRU. Schimbă numele, importă un fișier sau continuă cu harta existentă. „Deschide harta” păstrează în browser versiunea modificată. „Configurare AI” te aduce înapoi din editor.
+Teren GIS afișează planul salvat în browser sau demonstrația NIBIRU. Schimbă numele, importă un fișier sau continuă cu harta existentă. „Deschide harta” păstrează în browser versiunea modificată. „Configurare AI” te aduce înapoi din editor.
 
 Importul acceptă GeoJSON (.geojson sau .json), KML (Placemark), GPX (puncte, rute și trasee) și CSV în WGS84. Pentru CSV folosește coloanele lat și lon, opțional name, kind și height_m. Pagina include un model descărcabil. Poți separa coloanele cu virgulă sau punct și virgulă. Aplicația transformă punctele în amprente estimate și descompune geometriile multiple. Exportul păstrează geometria rezultată în GeoJSON.
 

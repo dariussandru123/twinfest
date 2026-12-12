@@ -2,6 +2,23 @@ import esbuild from 'esbuild'
 import {strict as assert} from 'node:assert'
 import fs from 'node:fs'
 import {createRequire} from 'node:module'
+import './check-camera.mjs'
+import './check-day-camera-plan.mjs'
+import './check-day-archive.mjs'
+import './check-day-client.mjs'
+import './check-day-local.mjs'
+import './check-day-assets.mjs'
+import './check-vision.mjs'
+import './check-photo-geo.mjs'
+import './check-photo-live.mjs'
+import './check-forecast.mjs'
+import './check-pedestrians.mjs'
+import './check-notices.mjs'
+import './check-simulation-events.mjs'
+import './check-motion.mjs'
+import './check-entrance.mjs'
+import './check-render-crowd.mjs'
+import {cameraRevision} from './src/festival/camera-profile.js'
 const require=createRequire(import.meta.url)
 function bundle(entry){
 const {outputFiles}=esbuild.buildSync({stdin:{contents:entry,resolveDir:process.cwd(),loader:'jsx'},platform:'node',bundle:true,loader:{'.geojson':'json','.css':'empty'},write:false,packages:'external',format:'cjs'})
@@ -125,30 +142,409 @@ const video=bundle('export * from "./src/festival/monitoring"')
 const reading=(id,t,count,sector=0)=>({id,t,count,zone:0,sector})
 const estimates=video.aggregate([
   reading('pole',0,98),reading('pole',5,900),reading('pole',10,100),
-  reading('pole',10,100),reading('drone',10,110),
-  reading('next',5,52,1),reading('expired',-6,500,2),reading('future',11,30,3)
+  reading('pole',10,100),reading('overlap',10,110),
+  reading('next',5,52,1),reading('expired',9-video.MAX_AGE,500,2),reading('future',11,30,3)
 ],10)
 assert.equal(estimates.get('0/0'),105)
 assert.equal(estimates.get('0/1'),52)
 assert.equal(estimates.size,2)
 const areaNames=['A','B','C','D','E','F']
 const liveSample=video.snapshot(0,areaNames)
-assert.equal(liveSample.online,31)
+const overview=liveSample.drone
+assert.equal(liveSample.sources.length,31)
+assert.equal(liveSample.online,30)
+assert.deepEqual(liveSample.sources.filter(s=>s.drone).map(s=>s.id),['Dronă 01'])
+assert.equal(overview.id,'Dronă 01')
+assert.equal(overview.zone,null)
+assert.equal(overview.sector,null)
+assert.equal(overview.count,liveSample.total)
+assert.equal(overview.online,true)
+assert.ok(liveSample.zones.every(z=>z.sources.every(s=>!s.drone)))
+assert.ok(video.observations(0,areaNames).every(f=>f.id!==overview.id))
 assert.equal(liveSample.zones[5].n,null)
 assert.equal(liveSample.total,liveSample.covered.reduce((n,z)=>n+z.n,0))
 assert.equal(video.snapshot(0,[null,null,null,null,null,'F']).total,null)
-assert.equal(video.snapshot(5,areaNames).sources[0].t,5)
-assert.equal(video.snapshot(5,areaNames).sources.find(d=>d.drone).t,0)
-assert.equal(video.snapshot(10,areaNames).sources.find(d=>d.drone).t,10)
-assert.notEqual(liveSample.total,video.snapshot(5,areaNames).total)
+assert.equal(video.STEP,5)
+assert.equal(video.MAX_AGE,15)
+assert.equal(video.snapshot(video.STEP-1,areaNames).sources[0].t,0)
+assert.equal(video.snapshot(1199,areaNames).drone.t,0)
+assert.equal(video.snapshot(1200,areaNames).drone.t,1200)
+assert.equal(video.snapshot(video.STEP,areaNames).sources[0].t,video.STEP)
+assert.notEqual(liveSample.total,video.snapshot(video.STEP,areaNames).total)
 assert.equal(video.historyFor(liveSample,15,0).at(-1).total,liveSample.zones[0].n)
 assert.equal(video.historyFor(liveSample,5,5).length,0)
 for(const duration of [5,15,60]){
   const series=video.historyFor(liveSample,duration)
+  assert.equal(series.length,61)
   assert.equal(series.at(-1).total,liveSample.total)
   assert.equal(series[0].total,video.snapshot(-duration*60,areaNames.slice(0,5)).total)
 }
 console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage, comparable history')
+// Feed the same saved plan into the real camera selector and frame scheduler.
+// The provider and the clock are local fixtures. Never make a billable call.
+{
+ const {createStudio,frameKey,cameraScene,cameraProjection,overviewShapes,zoneNames,UI,CameraDetail}=bundle(`
+   export * from "./src/festival/frame-stream"
+   export * from "./src/festival/camera-scene"
+   export * from "./src/festival/plan"
+   export {UI} from "./src/festival/ui"
+   export {CameraDetail} from "./src/festival/camera-view"
+ `)
+ const slots=zoneNames(input)
+ const scenes=liveSample.sources.map(s=>cameraScene(input,s))
+ assert.equal(new Set(scenes.map(x=>JSON.stringify(x.camera.position))).size,31)
+ assert.ok(scenes.every(x=>x.camera.position[2]>0))
+ assert.ok(scenes.filter(x=>x.camera.mount==='pole').every(x=>JSON.stringify(x).length<12000))
+ assert.ok(scenes[0].target.footprint.length>2)
+ assert.ok(scenes[0].target.height_m>0&&scenes[0].nearby.length>0)
+ assert.equal(scenes[0].target.name,'Center Stage')
+ assert.equal(scenes[0].site.mainStage,true)
+ assert.ok(scenes.every(scene=>scene.site.nibiru))
+ assert.ok(scenes.every(scene=>scene.nearby.filter(item=>item.kind==='venue').every(item=>item.height_m===0)))
+ const customStage=structuredClone(input.features.find(f=>f.properties.id==='nib-350'))
+ customStage.properties.id='stage-custom'
+ assert.equal(cameraScene({name:'Other site',features:[customStage]},liveSample.sources[0]).site.nibiru,false)
+ const panorama=cameraScene(input,overview)
+ assert.equal(panorama.camera.mount,'drone')
+ assert.equal(panorama.site.overview,true)
+ assert.equal(panorama.target.kind,'festival')
+ assert.equal(panorama.target.name,'Întregul festival')
+ assert.ok(panorama.target.footprint.length>=4)
+ assert.equal(panorama.nearby.filter(f=>f.kind==='stage').length,3)
+ assert.equal(panorama.nearby.length,input.features.length)
+ // Check the actual guide, including rooftops and every vertex omitted from the compact API geometry.
+ function checkOverview(plan,scene){
+  assert.ok(Buffer.byteLength(JSON.stringify(scene))<=64*1024)
+  assert.equal(scene.camera.aspect,'16:9')
+  const project=cameraProjection(scene.camera,1024,576),shapes=overviewShapes(scene)
+  assert.equal(shapes.length,plan.features.length)
+  let vertices=0
+  for(const shape of shapes)for(const ring of [shape.footprint||shape.path,...(shape.holes||[])]){
+   vertices+=ring.length
+   for(const point of ring)for(const height of [0,shape.height_m]){
+    const [x,y]=project(point,height)
+    assert.ok(x>=0&&x<=1024&&y>=0&&y<=576,'Drone crops '+shape.kind)
+   }
+  }
+  const size=({geometry:g})=>g.type==='Polygon'?g.coordinates.flat().length:g.coordinates.length
+  assert.equal(vertices,plan.features.reduce((n,f)=>n+size(f),0))
+ }
+ checkOverview(input,panorama)
+ checkOverview(csv.plan,cameraScene(csv.plan,overview))
+ // A hallucinated stage must not light up an empty field. On the site,
+ // allow texture while retaining the geometry and the sensor's palette.
+ const {blendSite}=bundle('export {blendSite} from "./src/festival/drone-render"')
+ const pixels=new Uint8ClampedArray([0,0,0,0,24,24,24,255,90,90,90,255])
+ blendSite(pixels,[255,0,210,255,255,0,210,255,110,110,110,255],false)
+ assert.deepEqual([...pixels.slice(0,4)],[0,0,0,0])
+ assert.ok(pixels[4]<65&&pixels[6]<65)
+ assert.ok(pixels[8]>90&&pixels[8]<110)
+ const heat=new Uint8ClampedArray([65,65,65,255])
+ blendSite(heat,[255,0,210,255],true)
+ assert.equal(heat[0],heat[1])
+ assert.equal(heat[0],heat[2])
+ const boundary=create('zone',[25,45],1)
+ boundary.properties.site_boundary=true
+ assert.ok(overviewShapes(cameraScene({features:[boundary]},overview))[0].siteBoundary)
+ assert.throws(()=>cameraScene({...input,features:[]},liveSample.sources[0]),/GIS/)
+ let t=0,finish
+ const timers=new Set(),calls=[],cacheRows=new Map()
+ const cache={
+  keys:async()=>[...cacheRows.keys()],write:async(k,v)=>cacheRows.set(k,v),
+  read:async k=>cacheRows.get(k),remove:async k=>cacheRows.delete(k)
+ }
+ const {promptFor}=await import('./camera-api.mjs')
+ const legacyName='private/test-image'
+ const profileId=require('node:crypto').createHash('sha256').update(legacyName).digest('hex').slice(0,24)
+ const args={plan:input,slots,start:0,now:()=>t,cache,profile:async()=>({profileId}),makeGuide:scene=>'projection-'+scene.camera.mount,
+   later:(fn,delay)=>{const entry={fn,delay};timers.add(entry);return entry},cancel:handle=>timers.delete(handle)}
+ const generationMs=20*60*1000,replayMs=3000
+ const advance=(expectedDelay=generationMs)=>{
+  assert.equal(timers.size,1)
+  const [timer]=timers
+  assert.equal(timer.delay,expectedDelay)
+  t+=timer.delay
+  timers.delete(timer)
+  timer.fn()
+ }
+ const flush=()=>new Promise(resolve=>setImmediate(resolve))
+ async function generate(pending,waits){
+  for(let i=0;i<waits;i++){
+   await flush()
+   advance()
+  }
+  await pending
+ }
+ const photo=i=>'data:image/png;base64,'+Buffer.from('photo-'+i).toString('base64')
+ const request=async body=>{
+  calls.push(body)
+  assert.equal(timers.size,0,'no playback before the batch is ready')
+  return photo(calls.length)
+ }
+ const studio=createStudio({...args,request})
+ const pole='CAM 01',drone=overview.id,key=frameKey(pole,'rgb')
+ const run=()=>studio.getSnapshot()[key]
+ assert.equal(calls.length,0)
+ assert.throws(()=>studio.begin('CAM 30','rgb',10),/semnal/)
+ assert.throws(()=>studio.begin('Dronă 02','thermal',10),/semnal/)
+ assert.throws(()=>studio.begin(pole,'thermal',10),/dronă/)
+ for(const n of [1,3,9,16,Infinity])assert.throws(()=>studio.begin(pole,'rgb',n),/15/)
+ const ready=studio.begin(pole,'rgb',10,profileId)
+ assert.throws(()=>studio.begin(pole,'rgb',10),/deja/)
+ await flush()
+ assert.equal(run().history[0].image,photo(1))
+ assert.equal(run().index,0)
+ assert.equal(run().nextAt,generationMs)
+ assert.equal(calls.length,1)
+ await generate(ready,9)
+ assert.equal(calls.length,10)
+ assert.equal(calls[0].reference,'projection-pole')
+ assert.deepEqual(calls[0].scene,scenes[0])
+ assert.equal(calls[0].previous,null)
+ assert.equal(calls[0].sectorCount,16)
+ assert.equal(calls[0].zonePeople,liveSample.zones[0].n)
+ assert.equal(calls[0].zoneCapacity,liveSample.zones[0].cap)
+ for(const [i,call] of calls.entries()){
+  assert.equal(call.at,i*1200)
+  assert.equal(run().history[i].receivedAt,i*generationMs)
+  if(i){
+   assert.equal(call.previous,photo(i))
+   assert.equal(call.elapsed,1200)
+   assert.equal(call.reference,'projection-pole')
+   assert.equal(call.profileId,profileId)
+   assert.ok(!('model' in call))
+  }
+ }
+ assert.equal(run().active,false)
+ assert.equal(run().history.length,10)
+ assert.equal(run().stored,true)
+ for(let i=1;i<=21;i++){
+  advance(replayMs)
+  assert.equal(run().index,i%10)
+ }
+ assert.equal(calls.length,10)
+ studio.seek(key,8)
+ assert.equal(timers.size,0)
+ assert.equal(run().index,8)
+ const h=require('react').createElement
+ const renderFeed=(id,mode)=>{
+  const markup=require('react-dom/server').renderToStaticMarkup(
+   h(UI.Provider,{value:{studio,monitor:video.snapshot(502,slots),plan:input,can:()=>true}},
+    h(CameraDetail,{zone:id===drone?null:0,id,mode})))
+  assert.doesNotMatch(markup,/OpenAI|OpenRouter|GPT[- ]Image|Sunburst|model-name/i)
+  assert.ok(!markup.includes(profileId)&&!markup.includes(legacyName))
+  return markup
+ }
+ const unstarted=renderFeed(drone,'thermal')
+ assert.ok(unstarted.includes('src="media/nibirudroneimg.png"'))
+ assert.match(unstarted,/Folosim fotografia la fiecare generare/)
+ assert.match(renderFeed(drone,'rgb'),/alt="Fotografie etalon NIBIRU"/)
+ assert.doesNotMatch(renderFeed(pole,'rgb'),/nibirudroneimg|fotografia etalon/i)
+ assert.match(unstarted,/Fiecare cadru generat consumă credit/)
+ assert.match(unstarted,/10 cadre · aprox. 3 h/)
+ assert.match(unstarted,/la 20 de minute/)
+ const paused=renderFeed(pole,'thermal')
+ assert.match(paused,/Estimări simulate · 01:10:00/)
+ assert.match(paused,/Cadrul 9 · 01:10:00/)
+ assert.match(paused,/10 cadre · 30 s în buclă/)
+ assert.match(paused,/Interval de generare · 20 min/)
+ assert.match(paused,/Redarea nu consumă credit/)
+ assert.doesNotMatch(paused,/>Termoviziune<|Generează seria/)
+ studio.play(key)
+ advance(replayMs)
+ assert.equal(run().index,9)
+ studio.pause(key)
+ assert.equal(timers.size,0)
+ assert.throws(()=>studio.begin(pole,'rgb',10),/deja/)
+ const oldProfile=createStudio({...args,request,profile:async()=>({profileId:'other'})})
+ await oldProfile.restore()
+ assert.deepEqual(oldProfile.getSnapshot(),{})
+ const legacy=createStudio({...args,request,cache:{...cache,keys:async()=>[key,'2|'+legacyName+'|'+key],read:async()=>[...cacheRows.values()][0]}})
+ await legacy.restore()
+ assert.deepEqual(legacy.getSnapshot(),{})
+ const previous=createStudio({...args,request,cache:{...cache,
+  keys:async()=>['3|'+legacyName+'|30|'+key,'4|'+profileId+'|30|'+key,'4|'+profileId+'|1200|'+key,'5|'+profileId+'|30|'+key],
+  read:async()=>[...cacheRows.values()][0]}})
+ await previous.restore()
+ assert.deepEqual(previous.getSnapshot(),{})
+ const restored=createStudio({...args,request})
+ await restored.restore()
+ assert.equal(restored.getSnapshot()[key].playing,true)
+ advance(replayMs)
+ assert.equal(restored.getSnapshot()[key].index,1)
+ assert.equal(calls.length,10)
+ await restored.forget(key)
+ assert.equal(cacheRows.size,0)
+ assert.equal(timers.size,0)
+ await generate(studio.begin(drone,'thermal',15,profileId),14)
+ assert.equal(calls[10].previous,null)
+ assert.equal(calls[10].reference,'projection-drone')
+ assert.deepEqual(calls[10].scene,panorama)
+ for(const call of calls.slice(10)){
+  assert.equal(call.source.id,drone)
+  assert.equal(call.source.zone,null)
+  assert.equal(call.source.sector,null)
+  const sample=video.snapshot(call.at,slots)
+  assert.equal(call.count,sample.total)
+  assert.equal(call.occupancy,Math.round(100*sample.total/sample.covered.reduce((n,z)=>n+z.cap,0)))
+  assert.deepEqual(call.areas.map(({name,people,capacity})=>[name,people,capacity]),
+   sample.zones.map(z=>[z.name,z.n,z.cap]))
+  assert.ok(call.areas.every(a=>a.position.length===2&&a.position.every(Number.isFinite)))
+  assert.ok(call.sectorCount==null&&call.zonePeople==null&&call.zoneCapacity==null)
+ }
+ assert.equal(calls[24].previous,photo(24))
+ const thermal=renderFeed(drone,'thermal')
+ assert.match(thermal,/Întregul festival/)
+ assert.match(thermal,/<button[^>]*aria-pressed="true"[^>]*>Termoviziune<\/button>/)
+ assert.equal((thermal.match(/<option[^>]*value="Dronă 01"/g)||[]).length,1)
+ assert.doesNotMatch(thermal.replace(/<select.*?<\/select>/gs,''),/\bsector\b|Total zonă/i)
+ assert.doesNotMatch(thermal,/Dronă 02|NaN|undefined/)
+ assert.match(thermal,/15 cadre · 45 s în buclă/)
+ assert.match(thermal,/Pauză/)
+ for(let i=0;i<15;i++)advance(replayMs)
+ assert.equal(studio.getSnapshot()[frameKey(drone,'thermal')].index,0)
+ studio.pause(frameKey(drone,'thermal'))
+ const generatingColor=studio.begin(drone,'rgb',12,profileId)
+ assert.equal(calls.length,25,'switching modes shares the drone generation interval')
+ advance(generationMs-15*replayMs)
+ await generate(generatingColor,11)
+ assert.equal(calls[25].previousMode,'thermal')
+ assert.equal(calls[25].previous,photo(25))
+ assert.equal(calls[25].at,calls[24].at+1200)
+ assert.match(renderFeed(drone,'rgb'),/Referință · planul GIS actual/)
+ assert.equal(calls[25].mode,'rgb')
+ assert.deepEqual(calls[25].scene,panorama)
+ // Exercise the real NIBIRU data, not just the small HTTP test fixture.
+ assert.ok(JSON.stringify(panorama).length>32000)
+ for(const call of calls){
+  const prompt=promptFor(call,!!call.previous)
+  assert.ok(prompt&&prompt.length<=16000)
+  const info=JSON.parse(prompt.split('\n').at(-1))
+  if(call.source.drone){
+   assert.deepEqual(info.areas,call.areas)
+   assert.equal(info.gis.rows.length,380)
+   assert.deepEqual(info.screenLandmarks.filter(f=>f.kind==='stage').map(f=>f.name).sort(),['Center Stage','Scena 01','Scena 02'])
+   assert.equal(info.gis.rows.filter(row=>info.gis.kinds[row[0]]==='stage').length,3)
+   assert.deepEqual(info.gis.camera,panorama.camera)
+  }else assert.deepEqual(info.gis,call.scene)
+ }
+ assert.match(renderFeed(drone,'rgb'),/<button[^>]*aria-pressed="true"[^>]*>Color<\/button>/)
+ studio.dispose()
+ assert.equal(timers.size,0)
+ // Reloading after one frame must preserve it and the source's cooldown,
+ // without resuming generation or using the previous camera revision.
+ const deadlines=new Map(),saved=new Map(),resumedCalls=[]
+ const persistent={...args,request:async body=>{resumedCalls.push(body);return photo(resumedCalls.length)},cache:{
+  keys:async()=>[...saved.keys()],write:async(k,v)=>saved.set(k,v),
+  read:async k=>saved.get(k),remove:async k=>saved.delete(k),
+  reserve:async(id,at,interval)=>{
+   if(deadlines.get(id)>at)return deadlines.get(id)
+   deadlines.set(id,at+interval)
+   return 0
+  }
+ }}
+ const first=createStudio(persistent),rgbKey=frameKey(drone,'rgb')
+ const initialRun=first.begin(drone,'rgb',10,profileId)
+ await flush()
+ first.dispose()
+ await initialRun
+ assert.equal(saved.size,1)
+ const [savedKey]=saved.keys()
+ assert.equal(savedKey,cameraRevision+'|'+profileId+'|1200|'+rgbKey)
+ assert.deepEqual(JSON.parse(saved.get(savedKey).signature)[2],JSON.parse(JSON.stringify(overviewShapes(panorama))))
+ const editedPlan={...input,features:input.features.map(f=>f.properties.id==='nib-350'
+  ?transform(f,([x,y])=>[x-.0013,y-.0014]):f)}
+ const edited=createStudio({...persistent,plan:editedPlan})
+ await edited.restore()
+ assert.deepEqual(edited.getSnapshot(),{},'moving Center Stage invalidates even a partially generated drone series')
+ edited.dispose()
+ t+=123000
+ const reopened=createStudio(persistent)
+ await reopened.restore()
+ const partial=()=>reopened.getSnapshot()[rgbKey]
+ assert.equal(partial().active,false)
+ assert.equal(partial().playing,false)
+ assert.equal(partial().history.length,1)
+ assert.equal(partial().limit,10)
+ assert.equal(timers.size,0)
+ const resumed=reopened.begin(drone,'rgb',10,profileId)
+ await flush()
+ assert.equal(resumedCalls.length,1)
+ assert.equal(partial().nextAt,deadlines.get(drone))
+ advance(generationMs-123000)
+ await flush()
+ assert.equal(resumedCalls.length,2)
+ assert.equal(resumedCalls[1].previous,photo(1))
+ assert.equal(partial().history.length,2)
+ reopened.dispose()
+ await resumed
+ await reopened.forget(rgbKey)
+ assert.equal(saved.size,0)
+ assert.equal(timers.size,0)
+ // An imported site without fixed cameras still has a drone and no artificial headcount.
+ const barePlan={name:'Parking',features:[create('parking',[25,45],1)]}
+ const bareSlots=zoneNames(barePlan),bare=video.snapshot(0,bareSlots)
+ assert.equal(bare.online,1)
+ assert.deepEqual(bare.sources,[bare.drone])
+ assert.equal(bare.drone.count,null)
+ const bareStudio=createStudio({...args,plan:barePlan,slots:bareSlots,request})
+ const bareRun=bareStudio.begin(drone,'thermal',10)
+ await flush()
+ assert.equal(calls.at(-1).count,null)
+ assert.equal(calls.at(-1).occupancy,null)
+ assert.deepEqual(calls.at(-1).areas,[])
+ checkOverview(barePlan,calls.at(-1).scene)
+ bareStudio.dispose()
+ await bareRun
+ assert.equal(timers.size,0)
+ const slow=createStudio({...args,request:()=>new Promise(resolve=>{finish=resolve})})
+ const pending=slow.begin(pole,'rgb',10)
+ slow.stopAll()
+ finish('ignored')
+ await pending
+ assert.equal(slow.getSnapshot()[key].history.length,0)
+ assert.equal(timers.size,0)
+ // A slow response consumes the interval. Cancelling a wait sends no further request.
+ const starts=[]
+ const paced=createStudio({...args,request:async()=>{
+  starts.push(t)
+  t+=starts.length===2?generationMs+5000:8000
+  return photo(starts.length)
+ }})
+ const preparing=paced.begin(pole,'rgb',10)
+ await flush()
+ assert.equal(starts.length,1)
+ advance(generationMs-8000)
+ await flush()
+ assert.deepEqual(starts.map(at=>at-starts[0]),[0,generationMs,2*generationMs+5000])
+ assert.equal(paced.getSnapshot()[key].index,2)
+ paced.seek(key,1)
+ assert.equal(paced.getSnapshot()[key].index,1,'already generated frames can be inspected while waiting')
+ paced.stopAll()
+ await preparing
+ assert.equal(starts.length,3)
+ assert.equal(timers.size,0)
+ let n=0
+ const failed=createStudio({...args,request:async body=>{
+  n++
+  if(n===4)throw Error('offline')
+  if(n===5)assert.equal(body.previous,photo(3))
+  return photo(n)
+ }})
+ await generate(failed.begin(pole,'rgb',10),3)
+ assert.equal(failed.getSnapshot()[key].error,'offline')
+ assert.equal(failed.getSnapshot()[key].history.length,3)
+ assert.equal(timers.size,0)
+ await generate(failed.begin(pole,'rgb',10),7)
+ assert.equal(n,11)
+ assert.equal(failed.getSnapshot()[key].playing,true)
+ failed.dispose()
+ const stale=createStudio({...args,cache:{...cache,read:async k=>({...cacheRows.get(k),signature:'other plan'})}})
+ await stale.restore()
+ assert.deepEqual(stale.getSnapshot(),{})
+ assert.equal(timers.size,0)
+ console.log('OK: 30 fixed cameras, one whole-site RGB/thermal drone, 10–15 frame batches, 20 min generation, 3s local replay, previous image, pause, abort and resume')
+}
 // The same application serves GIS and the event pages, including offline.
 const {App:Festival,projectPlan,stageNames}=bundle(`
   export {App} from "./src/festival/App"
@@ -165,11 +561,18 @@ demoAs('invalid')
 assert.match(renderPage('configurare'),/Alege un profil/)
 demoAs('daria')
 assert.doesNotMatch(renderPage('acasa'),/href="#(teren|echipa|configurare|simulare|scenarii)"/)
+assert.doesNotMatch(renderPage('scenarii'),/id="sim-scenarios"|aria-label="Mod de lucru"/)
+assert.match(renderPage('live'),/aria-controls="nav-live">Timp real/)
+assert.doesNotMatch(renderPage('live'),/aria-controls="nav-simulare"/)
 assert.doesNotMatch(renderPage('program'),/Adaugă artist|Importă programul/)
-assert.doesNotMatch(renderPage('camere'),/Adaugă sursă/)
+assert.doesNotMatch(renderPage('camere'),/Adaugă cameră/)
+assert.doesNotMatch(renderPage('camere'),/Simulează cadre AI/)
 assert.match(renderPage('teren'),/Evoluția publicului/)
 demoAs('luca')
-assert.match(renderPage('scenarii'),/Compară scenarii/)
+const oldComparison=renderPage('scenarii')
+assert.match(oldComparison,/href="#simulare" aria-current="page"/)
+assert.match(oldComparison,/id="sim-scenarios" aria-label="Compară scenarii"/)
+assert.doesNotMatch(oldComparison,/href="#(scenarii|configurare)"/)
 assert.doesNotMatch(renderPage('simulare'),/Deschide Teren GIS/)
 assert.doesNotMatch(renderPage('alerte'),/Preferințe/)
 demoAs('andrei')
@@ -177,6 +580,22 @@ assert.match(renderPage('teren'),/Asistent GIS/)
 assert.match(renderPage('program'),/Adaugă artist/)
 assert.doesNotMatch(renderPage('echipa'),/Adaugă membru/)
 demoAs('mara')
+const cameraPage=renderPage('camere')
+assert.match(cameraPage,/Adaugă cameră/)
+assert.match(cameraPage,/Simulează cadre AI/)
+assert.match(cameraPage,/Un cadru la 20 min/)
+assert.equal((cameraPage.match(/Dronă 01/g)||[]).length,1)
+assert.ok(cameraPage.includes('src="media/nibirudroneimg.png"'))
+assert.match(cameraPage,/Fotografie etalon · Color/)
+assert.match(cameraPage,/40 cadre salvate · Redare fără costuri/)
+assert.match(cameraPage,/aria-label="Modul dronei"/)
+assert.match(cameraPage,/<button[^>]*aria-pressed="false"[^>]*>Termoviziune<\/button>/)
+assert.match(cameraPage,/media\/day-1\/16-00.webp/)
+assert.match(cameraPage,/Redă ziua 1/)
+assert.match(cameraPage,/Simulare GIS la 16:00/)
+assert.doesNotMatch(cameraPage,/Confirm generarea cu plată/)
+assert.doesNotMatch(cameraPage,/Încarcă fotografia etalon/)
+assert.doesNotMatch(cameraPage,/Dronă 02/)
 assert.match(renderPage('echipa'),/Adaugă membru/)
 console.log('OK: demo login, invalid session, four role profiles, route and action permissions')
 const landing=renderPage()
@@ -196,10 +615,88 @@ assert.ok(landing.includes('Evoluția publicului')&&!landing.includes('Asistent 
 assert.ok(renderPage('teren').includes('Asistent GIS'))
 assert.ok(renderPage('configurare').includes('Secțiunea de configurat'))
 assert.doesNotMatch(renderPage('configurare'),/>0[1-8](?:<| · )/)
-const pages=Array.from(landing.matchAll(/href="#([a-z]+)"/g),match=>match[1])
-assert.equal(new Set(pages).size,11)
+{
+ const {UI,Simulation,TrainSchedule,initialWeather,randomWeather,loadTrains,saveTrains,fromDemo,demoLineup,zoneNames,pressureWindows,frameIndex}=bundle(`
+  export {UI,demoLineup} from './src/festival/ui'
+  export {Simulation} from './src/festival/simulation'
+  export {TrainSchedule} from './src/festival/trains.jsx'
+  export {loadTrains,saveTrains} from './src/festival/trains.js'
+  export {initialWeather,randomWeather} from './src/festival/conditions'
+  export {fromDemo} from './src/festival/lineup'
+  export {zoneNames} from './src/festival/plan'
+  export {pressureWindows,frameIndex} from './src/festival/use-forecast'
+ `)
+ const h=require('react').createElement
+ const data={plan:input,slots:zoneNames(input),shows:fromDemo(demoLineup),simMinute:1350,
+   event:{open:'16:00',close:'05:00',day1:'69000',day2:'82000',day3:'74000'},
+   forecasts:initialWeather(),trains:loadTrains(),zone:-1,can:()=>true}
+ const screen=(simDay,props={},page=Simulation)=>require('react-dom/server').renderToStaticMarkup(
+   h(UI.Provider,{value:{...data,simDay,...props}},h(page)))
+ for(const [day,artist] of ['David Guetta','Martin Garrix','Alan Walker'].entries()){
+  const html=screen(day)
+  assert.ok(html.includes(artist))
+  assert.match(html,/Meteo aleatoriu/)
+  assert.match(html,/Vârfuri de aglomerație/)
+  assert.match(html,/aria-valuetext="22:30"/)
+  assert.doesNotMatch(html,/NaN|undefined|Infinity/)
+  const config=screen(day,{},TrainSchedule)
+  for(const t of data.trains.filter(t=>t.day===day)){
+   assert.ok(config.includes(t.name))
+   const [h,m]=t.time.split(':').map(Number)
+   const end=(h<16?h+24:h)*60+m+t.after
+   assert.equal(html.includes(t.name),end>data.simMinute&&end-t.after-t.before<29*60)
+  }
+  const weather=data.forecasts[day]
+  for(const {minute,kind} of weather){
+   const next=randomWeather(weather,minute,()=>.29)
+   assert.notEqual(next.find(w=>w.minute===minute).kind,kind)
+  }
+ }
+ const opening=renderPage('simulare')
+ assert.match(opening,/Estimare demo · Ziua 1/)
+ assert.match(opening,/aria-valuetext="16:00"/)
+ assert.match(opening,/Se deschid porțile/)
+ assert.match(screen(0,{simMinute:null,event:{...data.event,open:'15:42'}}),/aria-valuetext="15:42"/)
+ assert.match(screen(0,{simMinute:1246}),/David Guetta în 29 min/)
+ assert.match(screen(0,{simMinute:1275}),/David Guetta · Live/)
+ assert.match(screen(0,{simMinute:1395}),/Moment artistic · Foc de artificii/)
+ assert.match(screen(1,{simMinute:1520,zone:4}),/aria-valuetext="01:20"/)
+ assert.match(screen(1,{compareOpen:true,scenario:1}),/98\.400/)
+ assert.match(screen(1,{shows:[],trains:[]}),/Nu sunt trenuri/)
+ assert.doesNotMatch(screen(1,{can:()=>false}),/Editează orarul|Deschide Teren GIS/)
+ const frames=[75,80,105,73,91,0].map((v,i)=>({minute:i*5,zones:[{index:3,v,n:v}]}))
+ assert.deepEqual(pressureWindows(frames).map(w=>[w.start,w.peak,w.end]),[[5,10,15],[20,20,25]])
+ assert.deepEqual([-1,11,14,30].map(t=>frameIndex(frames,t)),[0,2,3,5])
+ try{
+  const values=new Map()
+  global.localStorage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}
+  const custom=[{...data.trains[0],name:'Test',before:4,after:2,time:'00:12'}]
+  values.set('festival-twin:trains:v1',JSON.stringify([{id:'old',name:'A',day:2,time:'01:45',direction:'arrival',people:500}]))
+   assert.deepEqual(loadTrains(),[{id:'old',name:'A',day:2,time:'01:45',before:2,after:1}])
+   assert.ok(saveTrains(custom));assert.deepEqual(loadTrains(),custom)
+  assert.ok(saveTrains([]));assert.deepEqual(loadTrains(),[])
+ }finally{delete global.localStorage}
+ console.log('OK: three simulation days, hourly weather changes, train storage, selected time, congestion windows and permissions')
+}
+const navLinks=html=>Array.from(html.matchAll(/href="#([a-z]+)"/g),match=>match[1])
+const planningScreen=renderPage('simulare')
+assert.match(planningScreen,/aria-expanded="true" aria-controls="nav-simulare">Simulare/)
+assert.match(planningScreen,/aria-expanded="true" aria-controls="nav-live">Timp real/)
+assert.doesNotMatch(planningScreen,/class="work-modes"/)
+assert.match(planningScreen,/aria-expanded="false"[^>]*title="Compară scenarii"/)
+assert.doesNotMatch(planningScreen,/id="sim-scenarios"/)
+const planning=['configurare','simulare'],realtime=['live','camere','alerte']
+const pages=['acasa','teren','program',...planning,...realtime,'raport','echipa']
+assert.deepEqual(navLinks(landing.match(/<div id="nav-simulare">.*?<\/div>/s)[0]),planning)
+assert.deepEqual(navLinks(landing.match(/<div id="nav-live">.*?<\/div>/s)[0]),realtime)
 for(const name of pages){
   const screen=renderPage(name)
+  assert.deepEqual(navLinks(screen),pages)
+  if(planning.includes(name))assert.match(screen,/data-mode="simulare" data-current="true"/)
+  if(realtime.includes(name)){
+    assert.match(screen,/data-mode="live" data-current="true"/)
+    assert.match(screen,/Date simulate · /)
+  }
   assert.match(screen,new RegExp('href="#'+name+'"[^>]*aria-current="page"'))
   assert.doesNotMatch(screen,/NaN|undefined|Infinity/)
   assert.doesNotMatch(screen,/venituri|sponsori|vânzări|încasări|bilete scanate|mil\. lei/i)
@@ -222,12 +719,13 @@ try{
   global.localStorage={getItem:()=>JSON.stringify({...input,features:[create('parking',[25,45],1)]})}
   assert.ok(renderPage('simulare').includes('Lipsesc zonele'))
   assert.ok(renderPage('live').includes('nu include scene'))
+  assert.match(renderPage('camere'),/Întregul festival/)
   for(const name of ['acasa','camere','raport','alerte']){
     assert.doesNotMatch(renderPage(name),/NaN|undefined|Infinity/)
   }
 }finally{delete global.localStorage}
 delete global.sessionStorage
-console.log('OK: integrated GIS + 10 event pages, shared plan, updated stage, custom imports')
+console.log('OK: two navigation modes, embedded scenarios, integrated GIS + 9 event pages, shared plan, updated stage, custom imports')
 
 // Check the background switch without network calls or a live CARTO account.
 const {setBase}=bundle('export * from "./src/map"')
@@ -516,7 +1014,12 @@ try{
 {
 const {parseEnv}=await import('node:util')
 assert.ok(fs.readFileSync('.gitignore','utf8').split(/\r?\n/).includes('.env*'),'.gitignore trebuie să conțină .env*')
-const secrets=['.env','.env.openrouter'].flatMap(name=>{try{return Object.values(parseEnv(fs.readFileSync(name,'utf8')))}catch{return []}})
+// The launcher and documentation also contain the public default model identifiers.
+const secrets=['.env','.env.openrouter'].flatMap(name=>{
+  if(!fs.existsSync(name))return []
+  const {OPENROUTER_MODEL,OPENROUTER_IMAGE_MODEL,...values}=parseEnv(fs.readFileSync(name,'utf8'))
+  return Object.values(values)
+})
   .filter(v=>typeof v==='string'&&v.length>=12)
 const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>
   e.name==='node_modules'||e.name==='.git'||e.name.startsWith('.env')?[]:e.isDirectory()?walk(dir+'/'+e.name):[dir+'/'+e.name])

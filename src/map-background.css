@@ -1,0 +1,36 @@
+.festival .map-background{
+  display:inline-flex;position:relative;align-items:center;gap:7px;min-height:34px;
+  padding:0 10px;font-size:12px;line-height:1;font-weight:600;white-space:nowrap;cursor:pointer
+}
+.festival .map-background select{
+  position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;cursor:pointer;
+  margin:0;padding:0;appearance:auto
+}
+.festival .map-background option{background:#15232f;color:#f2f6fb}
+.festival .map-background:focus-within{outline:2px solid #efa0d3;border-radius:6px}
+.festival .gis :is(.setup-map,.workspace)>.map-background{
+  position:absolute;top:20px;right:200px;background:var(--paper,#fff);color:var(--ink,#162730);
+  border-radius:9px;border:1px solid var(--line);min-height:42px;box-shadow:0 3px 12px #0001
+}
+.festival .map-credit{
+  position:absolute;bottom:2px;right:6px;max-width:80%;background:#0d1924bf;
+  display:flex;gap:5px;padding:1px 5px;color:#c0cfda;font-size:10px;line-height:1.3;border-radius:4px
+}
+.festival .map-credit a{color:inherit;text-decoration:none}
+.festival .map-credit a:hover{text-decoration:underline}
+.festival .twin-orbit .map-background{border-right:1px solid #ffffff24}
+.festival .twin-orbit .map-background:hover{background:#253b49}
+.festival .twin-north{bottom:22px}
+@media(max-width:980px){
+  .festival .gis :is(.setup-map,.workspace)>.map-background{right:20px;top:74px}
+}
+@media(max-width:740px){
+  .festival .gis :is(.setup-map,.workspace)>.map-background{top:66px;right:10px;min-height:36px}
+}
+@container(max-width:675px){
+  .festival .twin-orbit .map-background{padding-inline:9px}
+  .festival .twin-orbit .map-background span,.festival .twin-orbit .map-background svg:nth-of-type(2){display:none}
+}
+@container(max-width:410px){
+  .festival .twin-orbit .map-background{position:absolute;right:0;top:44px;background:#0d1924f2;border:1px solid #ffffff26;border-radius:6px}
+}

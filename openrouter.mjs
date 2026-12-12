@@ -1,5 +1,6 @@
 import {parseEnv} from 'node:util'
 import {localEnv} from './env.mjs'
+export const defaultImageModel='openai/gpt-image-2.6-sunburst'
 
 const fields = {
   action: {type:'string',enum:['add','edit','copy','delete']},
@@ -26,12 +27,12 @@ If the request is ambiguous, references an absent item or unsupported change, or
 export function resolveConfig(file,system=process.env){
   const env=parseEnv(file)
   return {key:env.OPENROUTER_API_KEY||system.OPENROUTER_API_KEY,
+    imageModel:env.OPENROUTER_IMAGE_MODEL||system.OPENROUTER_IMAGE_MODEL||defaultImageModel,
     model:env.OPENROUTER_MODEL||system.OPENROUTER_MODEL||'openai/gpt-6.3-astra'}
 }
 // Keys come from .env.openrouter, then .env, then the environment (see env.mjs).
 export async function config(){
-  const env=await localEnv()
-  return {key:env.OPENROUTER_API_KEY,model:env.OPENROUTER_MODEL||'openai/gpt-6.3-astra'}
+  return resolveConfig('',await localEnv())
 }
 // A failed OpenRouter answer as {status,error} with a Romanian message for the page.
 export async function explain(response,model){

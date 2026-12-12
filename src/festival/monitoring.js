@@ -1,6 +1,8 @@
+import {droneId,frameInterval} from './camera-profile'
+
 // Demo clock in seconds from 22:30. Each reading represents a headcount
 // within a ground sector, not a cumulative count of entries.
-export const STEP=5, MAX_AGE=15
+export const STEP=5, MAX_AGE=3*STEP
 export const clock=(sec,short=false)=>{
   const t=(81000+sec)%86400
   return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].slice(0,short?2:3).map(v=>String(v).padStart(2,'0')).join(':')
@@ -20,9 +22,6 @@ const profiles=[
 const devices=sectors.flatMap((size,zone)=>Array.from({length:size},(_,sector)=>({
   zone,sector,drone:false,period:STEP
 }))).map((d,i)=>({...d,id:'CAM '+String(i+1).padStart(2,'0'),seed:i}))
-for(let zone=0;zone<2;zone++){
-  devices.push({id:'Dronă 0'+(zone+1),zone,sector:0,drone:true,period:10,seed:30+zone})
-}
 // A reproducible replay with slow arrivals/departures, uneven distribution
 // within a zone, and small independent measurement errors on each frame.
 function frame(device,t){
@@ -59,7 +58,7 @@ export function aggregate(frames,at){
     if(!cells.has(key))cells.set(key,[])
     cells.get(key).push(counts.length===3?counts[1]:average(counts))
   }
-  // Cameras and drones covering the same sector provide alternative estimates.
+  // Cameras covering the same sector provide alternative estimates.
   // Only disjoint sectors can be added together.
   return new Map([...cells].map(([key,values])=>[key,Math.round(average(values))]))
 }
@@ -79,8 +78,15 @@ export function snapshot(at,slots){
     return {name,index,n,cap,v:n===null?null:Math.round(100*n/cap),img:pictures[index],sources:sources.filter(s=>s.zone===index)}
   }).filter(Boolean)
   const covered=zones.filter(z=>z.n!==null)
-  return {at,slots,sources,zones,covered,online:sources.filter(s=>s.online).length,
-    total:covered.length?covered.reduce((sum,z)=>sum+z.n,0):null}
+  const total=covered.length?covered.reduce((sum,z)=>sum+z.n,0):null
+  const capacity=covered.reduce((sum,z)=>sum+z.cap,0)
+  // One aerial view of the whole site. It can fly without any fixed cameras
+  // and never contributes a second observation of the same audience.
+  const drone={id:droneId,zone:null,sector:null,drone:true,online:true,
+    t:Math.floor(at/frameInterval)*frameInterval,period:frameInterval,
+    count:total,occupancy:capacity?Math.round(100*total/capacity):null}
+  sources.push(drone)
+  return {at,slots,sources,zones,covered,drone,total,online:sources.filter(s=>s.online).length}
 }
 export function historyFor(monitor,minutes,zoneIndex=null){
   // Recalculate the entire window for the same footprint, so a signal loss
@@ -89,8 +95,12 @@ export function historyFor(monitor,minutes,zoneIndex=null){
   const covered=monitor.covered.filter(z=>zoneIndex===null||z.index===zoneIndex)
   if(!covered.length)return []
   const footprint=slots.map((s,i)=>covered.some(z=>z.index===i)?s:null)
-  return Array.from({length:61},(_,i)=>{
-    const t=at-(60-i)*minutes
+  // Show every reading for the last five minutes. Longer charts sample
+  // the same 5-second timeline at 15 or 60 seconds, up to 61 points.
+  const stride=Math.max(1,Math.ceil(minutes/STEP))*STEP
+  const intervals=minutes*60/stride
+  return Array.from({length:intervals+1},(_,i)=>{
+    const t=at-(intervals-i)*stride
     const row=snapshot(t,footprint)
     return {t,total:row.covered.length===covered.length?row.total:null}
   })

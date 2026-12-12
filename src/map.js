@@ -1,13 +1,10 @@
 import {bounds,rank,kind,id,center,title} from './geo'
 import {paint} from './layers'
 import {coastLayers} from './coast'
+import {backgrounds} from './basemap'
 const m=window.maplibregl
 const collection=features=>({type:'FeatureCollection',features})
-export const backgrounds={
- 'Satelit':{tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],attribution:'Imagery © Esri, Maxar, Earthstar Geographics, GIS User Community'},
- 'Străzi':{style:'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'},
- 'Plan':null
-}
+export {backgrounds} from './basemap'
 export function camera(map,features,mode,all=false,instant=false){
  const focus=features.filter(f=>['stage','exit','bar','medical','obstacle','venue'].includes(kind(f)))
  if(!features.length)return
@@ -37,7 +34,7 @@ export function toggleNames(map,visible){
 const baseRequests=new WeakMap()
 const credit='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attribution/">CARTO</a>'
 async function showStreets(map,signal){
- const resp=await fetch(backgrounds['Străzi'].style,{signal})
+ const resp=await fetch(backgrounds.CARTO.style,{signal})
  if(!resp.ok)throw Error('CARTO style unavailable')
  const style=await resp.json()
  if(signal.aborted)return
@@ -65,7 +62,8 @@ async function showStreets(map,signal){
  }
 }
 export function setBase(map,name){
- if(map.local)return
+ if(name==='Străzi')name='CARTO'
+ if(map.local)return map.setBackground(name)
  baseRequests.get(map)?.abort()
  const controller=new AbortController()
  baseRequests.set(map,controller)
@@ -145,7 +143,7 @@ export function layout(map,features,selected){
  }
  // Compare projected label positions with the actual controls at this breakpoint.
  const container=map.getContainer(),origin=container.getBoundingClientRect()
- const controls=Array.from(container.closest('.workspace,.map-frame')?.querySelectorAll('.source-btn,.modes,.framing,.opener,.tools')||[],
+ const controls=Array.from(container.closest('.workspace,.map-frame')?.querySelectorAll('.source-btn,.modes,.framing,.opener,.tools,.photo-legend')||[],
    el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height)
  const blocked=(x,y,width)=>controls.some(r=>origin.left+x+width/2+5>r.left&&origin.left+x-width/2-5<r.right&&origin.top+y+32>r.top&&origin.top+y-20<r.bottom)
  const list=features.filter(f=>id(f)===selected||priority(f)<=5||priority(f)<=8&&z>=16.65||priority(f)<=10&&z>=17.5||['Ferris Wheel','Hype Play','Love Beach'].includes(title(f)))

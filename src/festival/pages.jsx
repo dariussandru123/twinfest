@@ -1,12 +1,13 @@
 import {roles,initials} from './access'
-import {Lineup as CalendarDays,Crew as Users,Bus,Stage as Music,Camera as Video,Alert as Bell,ImportFile as Upload,Command,Atlas as Map} from '../signs'
+import {Lineup as CalendarDays,Crew as Users,Stage as Music,Camera as Video,Alert as Bell,ImportFile as Upload} from '../signs'
 import React,{useState} from 'react'
-import {Plus,MapPin,Check,CheckCircle2,Save,CalendarClock,CloudRain,Clock,UserPlus,Settings,AlertTriangle,ChevronRight,Download,Eraser,Search,Loader2,X,Star,Sparkles} from 'lucide-react'
-import {clock,capacities} from './monitoring'
-import {useUI,Photo,Panel,Button,Tabs,Head,Tag,Alerts,Bar,Avatar,colors,dayNames,now,liveDay,fmt,time} from './ui'
+import {Plus,MapPin,CheckCircle2,Clock,UserPlus,Settings,AlertTriangle,ChevronRight,Download,Eraser,Search,Loader2,X,Star,Sparkles} from 'lucide-react'
+import {clock,capacities,MAX_AGE} from './monitoring'
+import {useUI,Photo,Panel,Button,Tabs,Head,Tag,Alerts,Bar,Avatar,colors,dayNames,now,liveDay,fmt,time,Select} from './ui'
 import {placed,planningScore,toCSV,crowds,attendance,minutes,tier,tiers,isEvent} from './lineup'
 import {download} from './program'
 import {useScheduleDrag,pinned} from './schedule'
+import {TrainSchedule} from './trains.jsx'
 export function Field({label,...props}){return <label className="field">{label}<input {...props}/></label>}
 export const setupSections=['Eveniment','Participanți','Teren','Program și artiști','Acces și transport','Camere și dronă','Limite și alerte','Echipă']
 export const setupFields=[
@@ -23,7 +24,20 @@ export function Setup(){
  const title=setupSections[step],stats={2:plan.features.length+' elemente · Scene '+count('stage')+' · Porți '+count('exit'),3:'3 scene demo · 3 zile de festival',5:monitor.sources.length+' surse video · '+monitor.online+' online',7:members.length+' membri în echipa de organizare'}
  function submit(e){
    e.preventDefault()
-   const values=Object.fromEntries(new FormData(e.target))
+   const form=e.currentTarget,values=Object.fromEntries(new FormData(form))
+   function invalid(key,message){
+     const field=form.elements.namedItem(key)
+     field.setCustomValidity(message)
+     field.reportValidity()
+   }
+   if(step===0&&minutes(values.close)<=minutes(values.open))
+     return invalid('close','Închiderea trebuie să urmeze deschiderii. Orele dinainte de 06:00 aparțin nopții următoare.')
+   if(step===1)for(const [key,text] of Object.entries(values)){
+     const n=Number(text.replace(/\D/g,''))
+     if(!/^(?:\d+|\d{1,3}(?:[. ,]\d{3})+)$/.test(text.trim())||!Number.isSafeInteger(n)||n<1)
+       return invalid(key,'Introdu un număr întreg de cel puțin 1 participant.')
+     values[key]=String(n)
+   }
    if(step<2)setEvent({...event,...Object.fromEntries(Object.entries(values).filter(([k])=>k in event))})
    setConfig({details:{...details,...values},step:Math.min(step+1,7)})
    notify('Modificări salvate în sesiunea curentă')
@@ -36,12 +50,16 @@ export function Setup(){
  <div className="settings-links" role="group" aria-label="Secțiuni">
    {setupSections.map((t,i)=><button onClick={()=>change(i)} aria-current={step===i?'true':undefined} key={t}>{t}</button>)}
  </div>
- <div className="settings-sheet">
+ <div className={'settings-sheet'+(step===4?' transport-settings':'')}>
+   {step===4&&<TrainSchedule/>}
    <section className="settings-section">
     <h2>{step===0?'Datele festivalului':title}</h2>
-    <form key={step} onSubmit={submit}>
+    <form key={step} onSubmit={submit} onInput={e=>{
+      e.target.setCustomValidity('')
+      if(step===0)e.currentTarget.elements.namedItem('close').setCustomValidity('')
+    }}>
     {setupFields[step].length>0?<div className={'pair setup-fields '+(step===0?'event-fields':'')}>{setupFields[step].map(([label,key])=>
-       <Field key={label} label={label} name={key} required defaultValue={event[key]??details[key]??key} type={['open','close'].includes(key)?'time':'text'}/>)}</div>:
+       <Field key={label} label={label} name={key} required defaultValue={event[key]??details[key]??key} inputMode={step===1?'numeric':undefined} type={['open','close'].includes(key)?'time':'text'}/>)}</div>:
      <div className="settings-target"><h3>{step===2?plan.name:title}</h3><p>{stats[step]}</p>
       {step===2?<><p>Simularea și monitorizarea folosesc versiunea salvată a hărții.</p>
        <div className="row wrap"><Button type="button" onClick={()=>go('teren')}>Deschide Teren GIS ↗</Button>
@@ -52,7 +70,7 @@ export function Setup(){
      <Button variant="primary">{step<7?'Salvează și continuă':'Salvează'}</Button></div>
     </form>
    </section>
-   <aside className="event-print"><div><strong>{event.name}</strong><span>{event.place}</span><span>{event.dates}</span></div></aside>
+   {step!==4&&<aside className="event-print"><div><strong>{event.name}</strong><span>{event.place}</span><span>{event.dates}</span></div></aside>}
  </div></div>
 }
 function LookupBanner(){
@@ -64,7 +82,8 @@ function LookupBanner(){
  {!running&&failed>0&&<p className="red">{error}</p>}</div>
 }
 export function Lineup(){
- const {shows:sets,setSets,open,go,stages,event,lookup,enrich,notify,can}=useUI(),edit=can('editProgram'),[day,setDay]=useState(liveDay),[tab,setTab]=useState(0)
+ const {shows:sets,setSets,open,compare,stages,event,lookup,enrich,notify,can,simulate,simDay:day,setSimDay:setDay}=useUI()
+ const edit=can('editProgram'),[tab,setTab]=useState(0)
  const people=React.useMemo(()=>attendance(event),[event])
  const crowd=React.useMemo(()=>crowds(sets,people),[sets,people]),count=r=>crowd.get(r.id)?.count??0
  const rows=sets.filter(r=>r.day===day&&placed(r)).sort((a,b)=>a.start-b.start)
@@ -116,41 +135,19 @@ export function Lineup(){
  {(waiting.length>0||!!moving&&placed(moving))&&<div ref={waitingZone} className={target?.kind==='waiting'?'drop-here':undefined}><Panel title={'Neprogramați · '+waiting.length} sub={movable?'Trage un artist pe o scenă ca să-l programezi, sau un concert aici ca să-l scoți din program.':'Artiști fără zi, scenă sau oră.'}>
  <div className="tablelist five"><div className="tablerow head" aria-hidden="true"><span>Artist</span><span>Zi</span><span>Gen</span><span>Popularitate</span><span/></div>{waiting.map(r=><button className={'tablerow'+(movable?' movable':'')+(moving?.id===r.id?' dragging':'')} key={r.id} onPointerDown={e=>start(e,r)} onDragStart={e=>e.preventDefault()} onClick={()=>pick(r)}><div className="row"><Avatar set={r} size={36}/><strong>{r.name}</strong></div><span>{r.day!=null?dayNames[r.day]:'Fără zi'}</span><span className="muted">{r.genre||'—'}</span><span className="muted">{pop(r)}</span><ChevronRight size={17}/></button>)}</div></Panel></div>}
  {drag&&target?.kind!=='lane'&&<div className="drag-chip" aria-hidden="true" style={pinned(anchor.current,drag.x,drag.y)}>{drag.set.name}{target?.kind==='waiting'&&placed(drag.set)?' · scoate din program':''}</div>}
- <Panel title="Verificări de program" action={can('scenarii')&&<button className="link" onClick={()=>go('scenarii')}>Compară scenarii</button>}>
+ <Panel title="Verificări de program" action={can('simulare')&&<button className="link" onClick={compare}>Compară scenarii</button>}>
  {crowded.map(r=><button key={r.id} className="alert" onClick={()=>open('artist',r)}><span className="symbol" style={{'--tone':colors[4]}}><AlertTriangle size={18}/></span><div className="grow"><strong>{r.name} · {stages[r.s]}</strong><p>{crowd.get(r.id)?.headliner?'Headlinerul zilei atrage aproape toți cei '+fmt(people[day])+' de participanți. Zona are '+fmt(capacities[r.s])+' de locuri.':'Publicul estimat ('+fmt(count(r))+') depășește capacitatea zonei la '+time(r.start)+'.'}</p></div><Tag c={colors[4]}>{Math.round(count(r)/capacities[r.s]*100)}%</Tag></button>)}
- {endings.slice(0,3).map(([a,b])=><button key={a.id+b.id} className="alert" disabled={!can('simulare')} onClick={()=>go('simulare')}><span className="symbol" style={{'--tone':colors[2]}}><Clock size={18}/></span><div className="grow"><strong>Finaluri apropiate · {time(a.end)} și {time(b.end)}</strong><p>{a.name} ({stages[a.s]}) și {b.name} ({stages[b.s]}) termină aproape simultan. Publicul se mută în același timp.</p></div><ChevronRight size={17}/></button>)}
+ {endings.slice(0,3).map(([a,b])=><button key={a.id+b.id} className="alert" disabled={!can('simulare')} onClick={()=>simulate(day,Math.min(a.end,b.end))}><span className="symbol" style={{'--tone':colors[2]}}><Clock size={18}/></span><div className="grow"><strong>Finaluri apropiate · {time(a.end)} și {time(b.end)}</strong><p>{a.name} ({stages[a.s]}) și {b.name} ({stages[b.s]}) termină aproape simultan. Publicul se mută în același timp.</p></div><ChevronRight size={17}/></button>)}
  {unknown.length>0&&<div className="alert"><span className="symbol" style={{'--tone':colors[3]}}><Search size={18}/></span><div className="grow"><strong>Date negăsite pentru {unknown.length} artiști</strong><p>{unknown.slice(0,5).map(r=>r.name).join(', ')}{unknown.length>5?'…':''}. Atracția lor este setată manual.</p></div></div>}
  {!crowded.length&&!endings.length&&!unknown.length&&<div className="empty row"><CheckCircle2 size={20}/>Nicio problemă găsită în această zi.</div>}
  </Panel>
  {edit&&sets.length>0&&<div className="row wrap"><Button icon={Eraser} onClick={()=>open('confirm',{require:'editProgram',title:'Golești programul?',text:'Toți cei '+sets.length+' artiști vor fi scoși din program. Exportă CSV înainte dacă vrei o copie.',label:'Golește programul',action:()=>{setSets([]);notify('Program golit')}})}>Golește programul</Button></div>}
  </>
 }
-export const tests=[
- [CalendarClock,'Decalarea programului','Mută un concert cu 15 minute și păstrează ora headlinerului.',[92,7,1,0]],
- [Users,'Cu 20% mai mult public','Testează un volum mai mare de sosiri la festival.',[134,14,5,32]],
- [CloudRain,'Ploaie de la ora 22:00','O parte din public se mută în spațiile acoperite.',[101,11,4,4]],
- [Bus,'Acces eșalonat','Decalează sosirile grupurilor cu 10 minute.',[105,6,2,7]]]
-// Demo comparison values: [occupancy of Scena 01 %, average wait min, active alerts, minutes over capacity].
-export const scenarioBase=[112,8,3,12],scenarioMetrics=['Ocupare Scena 01','Așteptare medie','Alerte active','Timp peste capacitate'],scenarioUnits=['%',' min','',' min']
-export function Scenarios(){
- const {scenario,setScenario,go,open,notify}=useUI()
- const {variants:extra,setVariants:setExtra,saved,setSaved}=useUI()
- const options=[...tests,...extra],choice=options[scenario]||tests[0],after=choice[3],base=scenarioBase
- const add=t=>{setExtra([...extra,[Command,t,'Exemplu de comparație pentru o modificare de program.',tests[0][3]]]);setScenario(options.length)}
- return <><Head title="Compară scenarii" sub="Ziua 2 · ora 22:30 · valori demonstrative"><Button icon={Plus} onClick={()=>open('scenario',{add})}>Scenariu nou</Button><Button variant="primary" icon={Command} onClick={()=>{setScenario(0);notify('Este selectată propunerea demonstrativă de optimizare')}}>Optimizează cu AI</Button></Head>
- <div className="scenario-grid"><Panel title="Ce se schimbă?"><div className="stack pad-y">{options.map(([Icon,name,description],i)=><button key={name+i} className={'choice '+(choice===options[i]?'selected':'')} onClick={()=>setScenario(i)}><Icon size={20} color={colors[i%4]}/><div><strong>{name}</strong><p>{description}</p></div></button>)}</div></Panel>
- <Panel title={choice[1]} action={<Tag>Estimare</Tag>}><div className="compare-legend row"><span>Plan inițial</span><span>Scenariu</span></div>
- {scenarioMetrics.map((k,i)=>{
- const unit=scenarioUnits[i],max=[150,18,6,40][i],d=+(after[i]-base[i]).toFixed(2)
- return <div key={k} className="comparison"><div className="between"><strong>{k}</strong><Tag c={!d?'#586a61':d<0?colors[1]:colors[4]}>{(d>0?'+':'')+d.toLocaleString('ro-RO')+(i===0?' pp':unit)}</Tag></div>
- {[base[i],after[i]].map((v,j)=><div key={j} className="row"><Bar c={j?colors[0]:'#687b74'} val={v/max*100}/><b>{v.toLocaleString('ro-RO')}{unit}</b></div>)}</div>})}
- <div className="row wrap"><Button icon={Map} onClick={()=>go('simulare',-2)}>Vezi simularea</Button><Button variant="primary" disabled={saved.includes(choice)} icon={saved.includes(choice)?Check:Save} onClick={()=>{setSaved([...saved,choice]);notify('Scenariu marcat în această previzualizare')}}>{saved.includes(choice)?'Salvat':'Salvează varianta'}</Button></div>
- </Panel></div></>
-}
 export function AlertPage(){
  const {status,active,open,monitor,issues,can}=useUI(),[tab,pick]=useState(0)
  const list=[active,issues.filter(a=>status[a.id]?.state==='În lucru'),issues.filter(a=>status[a.id]?.state==='Rezolvată'),issues][tab]
- return <><Head title="Centrul de alerte" sub={'Ziua 2 · '+clock(monitor.at)+' · Monitorizare video simulată'}>{can('configurare')&&<Button icon={Settings} onClick={()=>open('form',{title:'Preferințe alerte',fields:[['Ocupare scenă','100%'],['Ocupare zonă de așteptare','80%'],['Cadru expirat după','15 s'],['Destinatar','Dispecerat']]})}>Preferințe</Button>}</Head>
+ return <><Head title="Centrul de alerte" sub={'Ziua 2 · '+clock(monitor.at)+' · Date simulate'}>{can('configurare')&&<Button icon={Settings} onClick={()=>open('form',{title:'Preferințe alerte',fields:[['Ocupare scenă','100%'],['Ocupare zonă de așteptare','80%'],['Vechimea maximă a observației',MAX_AGE+' s'],['Destinatar','Dispecerat']]})}>Preferințe</Button>}</Head>
  <Tabs values={['Active ('+active.length+')','În lucru','Rezolvate','Toate']} value={tab} onChange={pick}/>
  <Panel title="Jurnal de alerte"><Alerts data={list}/></Panel><Panel title="Surse monitorizate"><div className="pair pad-y">{['Ocuparea zonelor','Zonele de așteptare','Conexiuni video','Acoperirea sectoarelor'].map(t=><div key={t} className="choice"><CheckCircle2 size={18} color={colors[1]}/>{t}</div>)}</div></Panel></>
 }

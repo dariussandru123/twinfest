@@ -1,11 +1,16 @@
-import {Stage,Wristband,Atlas as Map,Lineup as LineupSign,Wave,Scenarios as ScenariosSign,Broadcast as Radio,Camera as Video,Alert as Bell,Report,Pass,Message as MessageSquare,Crew as Users} from '../signs'
+import {Atlas as Map,Alert as Bell,Message as MessageSquare,Crew as Users} from '../signs'
 import React,{useEffect,useState,useRef} from 'react'
 import {X,MapPin,Plus,Check,CheckCircle2,Settings} from 'lucide-react'
+import {LayoutDashboard,Map as MapIcon,CalendarDays,SlidersHorizontal,Route,Radio,Video,BellRing,BarChart3,Users2,ChevronDown,ChevronsUpDown,PanelLeftClose} from 'lucide-react'
 import {UI,useUI,demoIssues,colors,demoLineup,time,now,liveDay,Button,IconButton,Tag,Wordmark,Photo,Select,Alerts} from './ui'
 import {Chat} from './assistant'
 import {roles,allows,initials,readMembers,readId,saveId,Login,MemberForm} from './access'
-import {Setup,Lineup,Scenarios,Reports,AlertPage,Cameras,Team,Field} from './pages'
-import {Simulation,Live} from './terrain'
+import {Setup,Lineup,Reports,AlertPage,Cameras,Team,Field} from './pages'
+import {Live} from './terrain'
+import {Simulation} from './simulation'
+import {loadTrains} from './trains.js'
+import {initialWeather} from './conditions'
+import {defaultEvent} from './event-defaults'
 import {SourceWizard} from './preview'
 import {ArtistForm,MomentForm,ImportProgram,lookupMany} from './program'
 import {fromDemo,loadLineup,saveLineup,withProfile,isEvent} from './lineup'
@@ -14,15 +19,24 @@ import {restore} from '../geo'
 import {stageNames,zoneNames,anchors} from './plan'
 import {Dashboard,CameraDetail,Method} from './monitor'
 import {STEP,snapshot,clock,capacities} from './monitoring'
+import {createStudio} from './frame-stream'
+import {cameraCache} from './camera-cache'
+import {photoSnapshot} from './photo-analysis'
+import {ActiveSimulations,ZonePicture} from './camera-view'
 
 const navigation=[
- ['Festival',['acasa','Panou general',Stage,Dashboard],['configurare','Configurare',Wristband,Setup],['teren','Teren GIS',Map,MapEditor],['program','Program artiști',LineupSign,Lineup]],
- ['Producție',['simulare','Simulare',Wave,Simulation],['scenarii','Scenarii',ScenariosSign,Scenarios],['live','Monitorizare live',Radio,Live],['camere','Camere',Video,Cameras],['alerte','Alerte',Bell,AlertPage]],
- ['Organizare',['raport','Rapoarte',Report,Reports],['echipa','Echipă',Pass,Team]]]
-const pages=navigation.flatMap(g=>g.slice(1))
-const current=()=>pages.find(p=>p[0]===globalThis.location?.hash?.slice(1))||pages[0]
-// total: unique participants over the festival · day1–day3: participants on each day, used for the crowd estimates.
-const defaultEvent={name:'NIBIRU',dates:'16 – 18 iulie 2027',place:'Costinești, România',total:'150000',day1:'69000',day2:'82000',day3:'74000',open:'16:00',close:'05:00'}
+ {label:'Festival',items:[['acasa','Panou general',LayoutDashboard,Dashboard],['teren','Teren GIS',MapIcon,MapEditor],['program','Program artiști',CalendarDays,Lineup]]},
+ {label:'Simulare',mode:'simulare',items:[['configurare','Configurare',SlidersHorizontal,Setup],['simulare','Harta simulării',Route,Simulation]]},
+ {label:'Timp real',mode:'live',items:[['live','Monitorizare live',Radio,Live],['camere','Camere',Video,Cameras],['alerte','Alerte',BellRing,AlertPage]]},
+ {label:'Organizare',items:[['raport','Rapoarte',BarChart3,Reports],['echipa','Echipă',Users2,Team]]}
+]
+const pages=navigation.flatMap(g=>g.items)
+const hashPage=()=>globalThis.location?.hash?.slice(1)
+const current=(id=hashPage())=>pages.find(p=>p[0]===(id==='scenarii'?'simulare':id))||pages[0]
+const modeKey='festival-twin:mode'
+function rememberedMode(){
+ try{return sessionStorage.getItem(modeKey)==='simulare'?'simulare':'live'}catch{return 'live'}
+}
 const narrow='(max-width: 960px)'
 const sideKey='festival-twin:sidebar-closed'
 const themeKey='festival-twin:theme'
@@ -55,13 +69,43 @@ function EventTools(){
 function SideButton({expanded,toggle}){
  const label=expanded?'Închide meniul':'Deschide meniul'
  return <button className="side-trigger" aria-controls="festival-nav" title={label} aria-label={label} aria-expanded={expanded} onClick={toggle}>
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-   <path d={expanded?'M4 4V20 M14 6L8 12L14 18 M8 12H21':'M2 5H22 M2 12H17 M2 19H22'}/>
-  </svg>
+  {expanded?<PanelLeftClose size={19} aria-hidden="true"/>:<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+   <path d="M2 5H22 M2 12H17 M2 19H22"/>
+  </svg>}
  </button>
 }
+function ModeSwitch(){
+ const {can,mode,go}=useUI()
+ if(!can('simulare'))return null
+ return <div className="work-modes" role="group" aria-label="Mod de lucru">
+   <button aria-pressed={mode==='simulare'} onClick={()=>go('simulare',-1,true)}>Simulare</button>
+   <button aria-pressed={mode==='live'} onClick={()=>go('live')}>Timp real</button>
+ </div>
+}
+function NavSection({group,page}){
+ const {active,go,can}=useUI()
+ const {label,mode}=group
+ const items=group.items.filter(([id])=>can(id))
+ const current=items.some(([id])=>id===page)
+ const [folded,setFolded]=useState(false)
+ // Links from the map, notifications or history should reveal their destination.
+ useEffect(()=>{if(current)setFolded(false)},[page,current])
+ if(!items.length)return null
+ const badge=active.length>0&&<b className="alert-count" aria-label={active.length+' alerte active'}>{active.length}</b>
+ return <section aria-label={label} data-mode={mode} data-current={current||undefined}>
+   {mode&&<h2><button aria-expanded={!folded} aria-controls={'nav-'+mode} onClick={()=>setFolded(!folded)}>
+    {label}{mode==='live'&&folded&&badge}<ChevronDown size={15} aria-hidden="true"/>
+   </button></h2>}
+   <div id={mode?'nav-'+mode:undefined} hidden={folded}>
+    {items.map(([id,text,Icon])=><a key={id} href={'#'+id} aria-current={page===id?'page':undefined} onClick={e=>{
+     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+     e.preventDefault();go(id,-1,id==='simulare')
+    }}><Icon size={18} aria-hidden="true"/>{text}{id==='alerte'&&badge}</a>)}
+   </div>
+ </section>
+}
 function FestivalNav({page,expanded,toggle,compact,dark,toggleTheme}){
- const {event,active,open,go,user,can}=useUI()
+ const {event,open,user}=useUI()
  const node=useRef()
  useEffect(()=>{
    if(expanded&&compact)node.current.querySelector('button').focus()
@@ -78,15 +122,9 @@ function FestivalNav({page,expanded,toggle,compact,dark,toggleTheme}){
     </button>
     <SideButton {...{expanded,toggle}}/>
    </div>
-   <nav aria-label="Navigare principală">{navigation.filter(g=>g.slice(1).some(([id])=>can(id))).map(([heading,...items])=><section key={heading}>
-    <h2>{heading}</h2>
-    {items.filter(([id])=>can(id)).map(([id,text,Icon])=><a key={id} href={'#'+id} aria-current={page===id?'page':undefined} onClick={e=>{
-     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
-     e.preventDefault();go(id)
-    }}><Icon size={20}/>{text}{id==='alerte'&&!!active.length&&<b>{active.length}</b>}</a>)}
-   </section>)}</nav>
+   <nav aria-label="Navigare principală">{navigation.map(group=><NavSection key={group.label} group={group} page={page}/>)}</nav>
    <ThemeSwitch dark={dark} onToggle={toggleTheme}/>
-   <button className="rail-profile" onClick={()=>open('profile')}><span>{initials(user.name)}</span><strong>{user.name}<small>{roles[user.role].name}</small></strong></button>
+   <button className="rail-profile" onClick={()=>open('profile')}><span>{initials(user.name)}</span><strong>{user.name}<small>{roles[user.role].name}</small></strong><ChevronsUpDown size={16} aria-hidden="true"/></button>
   </aside>
  </>
 }
@@ -99,8 +137,16 @@ export function App({initialPage}={}){
  const [members,setMembers]=useState(readMembers),[userId,setUserId]=useState(readId)
  const user=members.find(m=>m.id===userId)
  const can=grant=>allows(user,grant)
- const [requested,setPage]=useState(()=>pages.find(p=>p[0]===initialPage)||current()),[mobile,setMobile]=useState(false)
+ const [requested,setPage]=useState(()=>current(initialPage)),[mobile,setMobile]=useState(false)
  const [page,title,,Page]=can(requested[0])?requested:pages[0]
+ const [lastMode,setLastMode]=useState(rememberedMode)
+ const pageMode=navigation.find(group=>group.items.some(([id])=>id===page))?.mode
+ const mode=can('simulare')?(pageMode||lastMode):'live'
+ useEffect(()=>{
+   if(!user||!pageMode||!can('simulare'))return
+   setLastMode(pageMode)
+   try{sessionStorage.setItem(modeKey,pageMode)}catch{}
+ },[pageMode,user])
  const [plan,setPlan]=useState(restore)
  const [event,setEvent]=useState(()=>({...defaultEvent,name:plan.name})),[sets,setSets]=useState(()=>loadLineup(fromDemo(demoLineup))),[lookup,setLookup]=useState(null),[status,setStatus]=useState({}),[modal,setModal]=useState(null),[notice,setNotice]=useState(''),timer=useRef()
  const [config,setConfig]=useState({step:0,details:{}})
@@ -142,22 +188,52 @@ export function App({initialPage}={}){
    enrich(sets.filter(s=>!s.pop&&!isEvent(s)).map(s=>({id:s.id,name:s.name})))
  },[userId])
  const [scenario,setScenario]=useState(0),[zone,setZone]=useState(-1),[chat,setChat]=useState([])
+ const [compareOpen,setCompareOpen]=useState(()=>(initialPage??hashPage())==='scenarii')
+ function compare(){
+   if(!can('simulare'))return
+   setCompareOpen(true)
+   if(page==='simulare')close()
+   else go('simulare',-1,true)
+ }
+ const [simDay,setSimDay]=useState(0),[simMinute,setSimMinute]=useState(null)
+ const [trains,setTrains]=useState(loadTrains),[forecasts,setForecasts]=useState(initialWeather)
+ function simulate(day,minute,index=-1){
+   setSimDay(day)
+   setSimMinute(minute)
+   go('simulare',index,true)
+ }
  const slots=React.useMemo(()=>zoneNames(plan),[plan])
  const [start]=useState(Date.now),[elapsed,setElapsed]=useState(0)
  useEffect(()=>{
    if(inMap||!user)return
    const tick=()=>setElapsed(Math.floor((Date.now()-start)/(STEP*1000))*STEP)
    tick()
-   const interval=setInterval(tick,STEP*1000)
+   const interval=setInterval(tick,1000)
    return ()=>clearInterval(interval)
  },[start,inMap,userId])
  const monitor=React.useMemo(()=>snapshot(elapsed,slots),[elapsed,slots])
+ const studio=React.useMemo(()=>createStudio({plan,slots,start,cache:cameraCache}),[plan,slots,start,userId])
+ // Only completed analyses change the layer. The player cursor and the
+ // paused simulation clock in the GIS editor must never extend its lifetime.
+ const captures=React.useSyncExternalStore(studio.subscribe,studio.getCaptures,studio.getCaptures)
+ const [expiry,refreshPhotos]=React.useReducer(n=>n+1,0)
+ const photoData=React.useMemo(()=>photoSnapshot(captures,Date.now()),[captures,expiry])
+ useEffect(()=>{
+   if(!photoData)return
+   const deadline=setTimeout(refreshPhotos,Math.max(1,photoData.expiresAt-Date.now()))
+   return ()=>clearTimeout(deadline)
+ },[photoData])
+ useEffect(()=>{
+   if(userId)studio.restore()
+   window.addEventListener('pagehide',studio.stopAll)
+   return ()=>{window.removeEventListener('pagehide',studio.stopAll);studio.dispose()}
+ },[studio,userId])
  const issues=demoIssues(monitor)
  const active=issues.filter(f=>status[f.id]?.state!=='Rezolvată')
  function notify(value){clearTimeout(timer.current);setNotice(value);timer.current=setTimeout(()=>setNotice(''),3100)}
  function close(){setModal(null)}
  function open(type,data){
-   const required=({newEvent:'configurare',member:'echipa',scenario:'scenarii',moment:'editProgram'})[type]||(type==='confirm'?data?.require:null)
+   const required=({newEvent:'configurare',member:'echipa',moment:'editProgram'})[type]||(type==='confirm'?data?.require:null)
      ||(type==='artist'&&!data?'editProgram':null)
      ||(type==='form'?(data?.wizard==='camera'?'editCameras':data?.wizard==='program'?'editProgram':data?.fields?'configurare':null):null)
    if(required&&!can(required))return
@@ -173,8 +249,22 @@ export function App({initialPage}={}){
    history.replaceState(null,'',location.pathname+location.search)
    reset()
  }
- function reset(){setPage(current());close();setMobile(false);window.scrollTo(0,0)}
- function go(id,z=-1){if(!can(id))return;setZone(typeof z==='number'?z:-1);if(location.hash==='#'+id)reset();else location.hash=id}
+ function reset(){
+   const id=hashPage()
+   if(id!=='simulare')setCompareOpen(id==='scenarii')
+   if(id==='scenarii')history.replaceState(null,'','#simulare')
+   setPage(current(id));close();setMobile(false);window.scrollTo(0,0)
+ }
+ function go(id,z=-1,preview=false){
+   if(!can(id))return
+   if(id==='simulare'&&page!==id&&!preview){
+     setSimDay(0)
+     setSimMinute(null)
+   }
+   setZone(typeof z==='number'?z:-1)
+   if(location.hash==='#'+id)reset()
+   else location.hash=id
+ }
  useEffect(()=>{
    function key(e){if(e.key==='Escape'){close();setMobile(false)}}
    window.addEventListener('hashchange',reset);window.addEventListener('keydown',key)
@@ -182,6 +272,7 @@ export function App({initialPage}={}){
  },[])
  useEffect(()=>{
    document.title=(user?title:'Conectare demo')+' · Festival Twin'
+   if(user&&page==='simulare'&&hashPage()==='scenarii')history.replaceState(null,'','#simulare')
    if(user&&requested[0]!==page){
      history.replaceState(null,'','#acasa')
      setPage(pages[0])
@@ -196,7 +287,8 @@ export function App({initialPage}={}){
    login(id)
  }
  const sections=pages.filter(([id])=>can(id)).map(([id,text])=>[id,text])
- const ui={user,can,sections,page:title,logout,switchProfile,monitor,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved}
+ const ui={user,can,sections,page:title,logout,switchProfile,monitor,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
+   mode,compare,compareOpen,setCompareOpen,simDay,setSimDay,simMinute,setSimMinute,simulate,trains,setTrains,forecasts,setForecasts,slots,captures,photoData}
  const mapActive=inMap&&!modal&&!mobile
  const liveMinute=now+Math.floor(monitor.at/60)
  const live=React.useMemo(()=>{
@@ -208,7 +300,7 @@ export function App({initialPage}={}){
    return result
  },[plan,sets,liveMinute])
  // Monitoring updates do not need to re-render the GIS editor.
- const editor=React.useMemo(()=><MapEditor starting={plan} menu={trigger} onSave={savePlan} active={mapActive} live={live} onLive={set=>open('artist',set)}/>,[plan,savePlan,mapActive,trigger,live])
+ const editor=React.useMemo(()=><MapEditor starting={plan} menu={trigger} onSave={savePlan} active={mapActive} live={live} photoData={photoData} onLive={set=>open('artist',set)}/>,[plan,savePlan,mapActive,trigger,live,photoData])
  if(!user)return <Login {...{members,login,dark}} theme={<ThemeSwitch dark={dark} onToggle={toggleTheme}/>}/>
  return <UI.Provider value={ui}><div className="festival" data-theme={dark?'dark':'light'}><div className={'shell'+(expanded&&!compact?' with-rail':'')}>
  <FestivalNav {...{page,expanded,toggle,compact,dark,toggleTheme}}/>
@@ -217,13 +309,14 @@ export function App({initialPage}={}){
    {editor}
  </div>}
  {!inMap&&<div className="main" inert={mobile?'':undefined}>
- <div className="event-line">{trigger}
+ <div className="event-line">{trigger}{!expanded&&<ModeSwitch/>}
   <button className="event-name" title="Schimbă evenimentul" onClick={()=>open('event')}><span/>{expanded&&event.name==='NIBIRU'?event.place:event.name}</button>
   <span>{event.dates}</span>
-  <time className="session-time">Demo · {clock(monitor.at)}</time>
+  <time className="session-time">{page==='simulare'?'Estimare demo · Ziua '+(simDay+1):page==='configurare'?'Configurare':(mode==='live'?'Date simulate':'Demo')+' · '+clock(monitor.at)}</time>
   <EventTools/>
  </div>
  <main key={page}><Page/></main></div>}
+ {!modal&&page!=='camere'&&<ActiveSimulations floating/>}
  {modal&&<Overlay key={modal.type} {...modal}/>}
  {notice&&<div className="toast row" role="status"><CheckCircle2 size={18}/>{notice}</div>}
  </div></div></UI.Provider>
@@ -231,7 +324,7 @@ export function App({initialPage}={}){
 function Overlay({type,data}){
  const {go,open,close,active,event,setEvent,notify,monitor,user,can,logout,switchProfile,members}=useUI()
  const drawer=['chat','notifications','alert'].includes(type)
- const title=({chat:'Asistent AI',artist:isEvent(data)?'Moment special':data?.id!=null?'Detalii artist':'Adaugă artist',moment:'Adaugă moment special',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',scenario:'Scenariu nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
+ const title=({chat:'Asistent AI',artist:isEvent(data)?'Moment special':data?.id!=null?'Detalii artist':'Adaugă artist',moment:'Adaugă moment special',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
  const dialog=useRef()
  const [chosen,setChosen]=useState(user.id)
  useEffect(()=>{const prev=document.activeElement;dialog.current.focus();return()=>prev?.focus()},[])
@@ -242,7 +335,7 @@ function Overlay({type,data}){
  {type==='notifications'&&<><p>Ziua 2 · 17 iulie, {clock(monitor.at)}</p><Alerts data={active} compact/><Button onClick={()=>go('alerte')}>Vezi toate alertele</Button></>}
  {type==='help'&&<><Tag c={colors[1]}>Festival Twin</Tag><p>{roles[user.role].description}</p>
   {can('teren')&&<p>În Teren GIS poți importa și edita planul. Asistentul GIS folosește OpenRouter prin serverul local.</p>}
-  <p>Asistentul AI din bara de sus trimite întrebarea și datele curente ale festivalului (program, hartă, monitorizare, alerte, scenarii) către OpenRouter, prin serverul local. Nu modifică nimic în aplicație. Profilurile sunt simulate, fără parole sau bază de date.</p>
+  <p>Asistentul AI din bara de sus trimite întrebarea și datele curente ale festivalului (program, hartă, monitorizare, alerte, scenarii) către OpenRouter, prin serverul local. Profilurile sunt simulate, fără parole sau bază de date.</p>
   <p>Programul artiștilor se salvează în acest browser. Căutarea artiștilor folosește Deezer și, cu o cheie, Last.fm, prin serverul local. Pe grilă, concertele se mută prin tragere. Simulările și indicatorii sunt exemple.</p>
   {can('teren')&&<Button variant="primary" onClick={()=>go('teren')}>Deschide Teren GIS</Button>}</>}
  {type==='profile'&&<>
@@ -271,7 +364,6 @@ function Overlay({type,data}){
  {type==='camera'&&<CameraDetail {...data}/>}
  {type==='method'&&<Method/>}
  {type==='form'&&!data?.wizard&&<><p>{data.text}</p>{data.fields?<form className="stack" onSubmit={e=>{e.preventDefault();data.save?.(Object.fromEntries(new FormData(e.target)));close();notify(data.done||'Previzualizare actualizată')}}>{data.fields.map(([label,value],i)=><Field key={label} name={String(i)} required label={label} defaultValue={value}/>)}<Button variant="primary">{data.submit||'Salvează în demo'}</Button></form>:<Button onClick={close}>Închide</Button>}</>}
- {type==='scenario'&&<form className="stack" onSubmit={e=>{e.preventDefault();data.add(e.target.test.value);close()}}><Field label="Ce vrei să testezi?" required name="test" defaultValue="Headlinerul întârzie 45 de minute"/><p>Previzualizarea folosește comparația demonstrativă a programului.</p><Button icon={MessageSquare} variant="primary">Previzualizează</Button></form>}
  </div>}</div></div>
 }
 function Detail({id}){
@@ -282,7 +374,7 @@ function Detail({id}){
  function update(state){setStatus({...status,[id]:{state,team:teams[team]}});close();notify('Alertă actualizată în demo')}
  return <><div className="between"><Tag c={a.color}>{status[id]?.state||a.level}</Tag><p>17 iul. · {a.when}</p></div>
  <h2>{a.title}</h2><strong className="row"><MapPin size={16}/>{a.site}</strong><p>{a.desc}</p>
- <button className="camera-view" onClick={()=>open('camera',{zone:a.zone})}><Photo i={[11,10,13][id]}/><span className="live">Imagine demo</span></button>
+ <ZonePicture zone={a.zone}/>
  <Button icon={Map} onClick={()=>go('live',a.zone)}>Localizează pe hartă</Button>
  {can('editAlerts')?<><label>Responsabil</label><Select label="Echipă" options={teams} value={team} onChange={v=>setTeam(+v)}/>
  <Button variant="primary" onClick={()=>update('În lucru')}>Atribuie echipei</Button>

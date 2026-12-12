@@ -5,6 +5,7 @@ import {formats,readPlan} from './imports'
 import {initial,restore,key,kind,id,title,bounds,isArea} from './geo'
 import {context,propose} from './gis'
 import {mount,camera,layout,update,setBase} from './map'
+import {BackgroundPicker,Credit,useBackground} from './map-background'
 import {localPlan} from './plan'
 import {Icon,color} from './layers'
 import {gisRequest} from './gis-service'
@@ -36,6 +37,7 @@ function compare(map,proposal,original){
 function Preview({plan,proposal,original,selected,select,source}){
   const parent=useRef(),map=useRef(),cb=useRef(),[ready,readySet]=useState(false)
   const [pins,setPins]=useState([]),[flat,setFlat]=useState(false),[missing,setMissing]=useState(false)
+  const [base]=useBackground()
   const shown=proposal&&!original?proposal.next:plan
   const features=shown.features
   const pick=uid=>{if(!proposal)select(uid||null)}
@@ -52,7 +54,7 @@ function Preview({plan,proposal,original,selected,select,source}){
     catch{parent.current.replaceChildren();map.current=localPlan(parent.current,cb)}
     return ()=>map.current?.remove()
   },[])
-  useEffect(()=>{if(ready)setBase(map.current,'Străzi')},[ready])
+  useEffect(()=>{if(ready){setMissing(false);setBase(map.current,base)}},[ready,base])
   useEffect(()=>{
     if(!ready)return
     const m=map.current
@@ -68,6 +70,9 @@ function Preview({plan,proposal,original,selected,select,source}){
   }
   return <section className="setup-map">
     <div className="map" ref={parent}/>
+    {base==='Plan'&&<div className="grid"/>}
+    <BackgroundPicker/>
+    {ready&&map.current?.local&&!missing&&<Credit base={base}/>}
     <div className="markers">{!proposal&&pins.map(({f,x,y,full,overview})=>overview?
       <button key="overview" className="event-pin" style={{left:x,top:y}} onClick={()=>camera(map.current,features,true)}>{shown.name}</button>:
       <button className={'pin '+kind(f)+(selected===id(f)?' selected':'')+(full?'':' compact')} style={{left:x,top:y,'--tint':color(kind(f))}} key={id(f)} title={title(f)} onClick={()=>pick(id(f))}>
@@ -80,7 +85,7 @@ function Preview({plan,proposal,original,selected,select,source}){
       <div className="float zoom"><button aria-label="Apropie" onClick={()=>map.current.zoomIn()}><Plus/></button><button aria-label="Depărtează" onClick={()=>map.current.zoomOut()}><Minus/></button></div>
     </div>
     {proposal&&!original&&!map.current?.local&&<div className="float comparison"><span>Inițial</span><span>Propus</span></div>}
-    {missing&&<div className="map-warning">Fundal indisponibil · Plan local</div>}
+    {missing&&base!=='Plan'&&<div className="map-warning">{base} indisponibil · Plan local</div>}
   </section>
 }
 

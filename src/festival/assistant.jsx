@@ -7,7 +7,9 @@ import {crowds,attendance,placed,planningScore,isEvent,clockText} from './lineup
 import {capacities,clock,historyFor} from './monitoring'
 import {anchors} from './plan'
 import {center,kind,names,title} from '../geo'
-import {setupFields,setupSections,tests,scenarioBase,scenarioMetrics,scenarioUnits} from './pages'
+import {setupFields,setupSections} from './pages'
+import {presets} from './scenario-panel'
+import {weatherNames} from './conditions'
 
 // What the general AI assistant knows: a JSON snapshot of the app, rebuilt for every question so the answer
 // follows the live clock, the latest lineup edits and alert states. Keys are Romanian, like the answers.
@@ -18,6 +20,18 @@ const eastUnit=lat=>111320*Math.cos(lat*Math.PI/180)
 function offset(f,[x,y]){
   const [lon,lat]=center(f),e=Math.round((lon-x)*eastUnit(y)/10)*10,n=Math.round((lat-y)*111320/10)*10
   return Math.abs(e)+' m '+(e<0?'V':'E')+', '+Math.abs(n)+' m '+(n<0?'S':'N')
+}
+// A day's forecast in a sentence: the hottest hour and the wet spells.
+function weather(hours){
+  if(!Array.isArray(hours)||!hours.length)return {}
+  const spells=[]
+  for(const h of hours){
+    const wet=h.kind==='rain'||h.kind==='storm',last=spells.at(-1)
+    if(wet&&last&&last.end===h.minute){last.end=h.minute+60;if(h.kind==='storm')last.storm=true}
+    else if(wet)spells.push({start:h.minute,end:h.minute+60,storm:h.kind==='storm'})
+  }
+  return {maxGradeC:Math.max(...hours.map(h=>h.temp)),caniculă:hours.some(h=>h.kind==='heat')||undefined,
+    precipitatii:spells.map(s=>(s.storm?weatherNames.storm:weatherNames.rain)+' '+clockText(s.start)+'–'+clockText(s.end))}
 }
 const percent=(n,cap)=>n==null||!cap?null:Math.round(100*n/cap)
 const trend=(monitor,minutes)=>{
@@ -32,7 +46,7 @@ function source(set){
   return ['Deezer',p.lastfm&&'Last.fm'].filter(Boolean).join(' + ')+(p.approx?' (potrivire aproximativă)':'')
 }
 export function assistantContext(ui){
-  const {user,sections,page,event,plan,stages,shows:sets,monitor,issues,status,members,variants,saved,scenario,config}=ui
+  const {user,sections,page,event,plan,stages,shows:sets,monitor,issues,status,members,variants=[],saved=[],scenario=0,config,trains=[],forecasts=[]}=ui
   const people=attendance(event,dayNames.length),crowd=crowds(sets,people)
   const minute=now+Math.floor(monitor.at/60)
   const row=set=>{
@@ -66,7 +80,7 @@ export function assistantContext(ui){
   })
   const setup=step=>Object.fromEntries(setupFields[step].map(([label,key])=>[label,config.details[key]??key]))
   const zone=i=>monitor.zones.find(z=>z.index===i)
-  const options=[...tests,...variants]
+  const options=[...presets,...variants]
   return {
     utilizator:{nume:user.name,rol:roles[user.role].name,descriereRol:roles[user.role].description,paginaCurenta:page,
       pages:sections.map(([id,text])=>({id,titlu:text}))},
@@ -97,9 +111,12 @@ export function assistantContext(ui){
         surseOnline:z.sources.filter(s=>s.online).length+' din '+z.sources.length,...(z.n==null?{faraSemnal:true}:{})}))},
     alerte:issues.map(a=>({titlu:a.title,loc:a.site,ora:a.when,nivel:a.level,descriere:a.desc,
       stare:status[a.id]?.state||'Nouă',echipa:status[a.id]?.team||a.team})),
-    scenarii:{nota:'Valori demonstrative, nu rezultate de simulare.',indicatori:scenarioMetrics.map((m,i)=>m+(scenarioUnits[i]?' ('+scenarioUnits[i].trim()+')':'')),
-      planInitial:scenarioBase,variante:options.map(([,name,description,values])=>({nume:name,descriere:description,valori:values})),
-      selectat:options[scenario]?.[1]??null,salvate:saved.map(s=>s[1])},
+    scenarii:{nota:'Comparația plan inițial / scenariu se calculează în Harta simulării → Compară scenarii.',
+      variante:options.map((o,i)=>({index:i,nume:o.name,descriere:o.description})),selectat:options[scenario]?.name??null,
+      salvate:saved.map(k=>{const [d,i]=String(k).split('-').map(Number);return dayName(d)+': '+(options[i]?.name??'?')})},
+    trecereCaleFerata:{nota:'Trenurile trec fără oprire. Bariera se închide cu câteva minute înainte și după fiecare trecere.',
+      trenuri:trains.map(t=>({id:t.id,zi:dayName(t.day),tren:t.name,ora:t.time,inchisInainteMin:t.before,inchisDupaMin:t.after}))},
+    meteo:forecasts.map((hours,d)=>({zi:dayName(d),...weather(hours)})),
     echipa:members.map(m=>({nume:m.name,rol:roles[m.role]?.name}))
   }
 }
