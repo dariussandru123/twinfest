@@ -169,4 +169,3 @@ export function Team(){
    <span className="link">{user.id===m.id?'Profilul meu':'Editează'}</span>
   </button>)}</Panel></>
 }
-export {Reports} from './analytics'

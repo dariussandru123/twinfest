@@ -17,12 +17,12 @@ export function CrowdMetrics(){
  const metrics=[
    [Users,'Public estimat',count(total),'',total==null?'Fără date':(diff>0?'+':'')+fmt(diff)+' în 5 min','live',colors[0]],
    [Video,'Surse online',online,'/ '+sources.length,fixed+' fixe · 1 dronă','camere',colors[1]],
-   [ScanLine,'Zone acoperite',covered.length,'/ '+zones.length,!zones.length?'Fără zone':zones.length===covered.length?'Acoperire completă':(zones.length-covered.length)+' fără semnal','raport',colors[3]],
+   [ScanLine,'Zone acoperite',covered.length,'/ '+zones.length,!zones.length?'Fără zone':zones.length===covered.length?'Acoperire completă':(zones.length-covered.length)+' fără semnal','camere',colors[3]],
    [Bell,'Alerte active',active.length,'',active.length?active.some(a=>a.level==='Critică')?'1 alertă critică':'Fără alerte critice':'Totul la zi','alerte',colors[2]]
  ]
  const series=timeline.map(f=>f.total),min=Math.min(...series),delta=Math.max(1,Math.max(...series)-min)
  return <div className="metrics observed">{metrics.map(([Icon,label,value,unit,note,dest,c],i)=>
-  <button className="panel metric" key={dest} onClick={()=>go(dest)} style={{'--tone':c}}>
+  <button className="panel metric" key={label} onClick={()=>go(dest)} style={{'--tone':c}}>
    <span className="metric-label"><Icon color={c} size={18}/>{label}</span>
    <span className="metric-value">{value} <small>{unit}</small></span>
    <span className="metric-note">{note}</span>
@@ -72,7 +72,7 @@ export function Method(){
   <Tag>Simulare video · {clock(monitor.at)}</Tag>
   <h3>Public prezent în zonele acoperite</h3>
   <p>Pentru camerele fixe, simulăm numărul de persoane la fiecare {STEP} secunde. În Monitorizare live, camerele și alertele folosesc același ceas.</p>
-  <p>Bulele indică densitatea estimată în persoane pe metru pătrat. Împărțim numărul estimat de persoane la suprafața pietonală alocată zonei în GIS. Pe alei afișăm vârful local pe segmente de 6 m. O zonă fără semnal sau fără o suprafață cunoscută nu primește o valoare numerică.</p>
+  <p>Bulele indică densitatea estimată în persoane pe metru pătrat. Împărțim numărul estimat de persoane la suprafața pietonală alocată zonei în GIS. În fila „Densitate”, fiecare poartă are propria estimare, raportată la suprafața culoarului de acces. Pe alei afișăm vârful local pe segmente de 6 m. O numărătoare comună pentru toate barurile nu poate indica densitatea la un anumit bar. O zonă fără semnal sau fără o suprafață cunoscută nu primește o valoare numerică.</p>
   <p>Galbenul începe la 1,5 pers./m², iar roșul la 3 pers./m². Pragurile sunt orientative pentru demonstrație.</p>
   <p>O singură dronă arată întregul festival în mod color sau termic. Detaliile aeriene ale zonelor sunt decupaje din același cadru. Numărătorile pe sectoare sunt simulate separat.</p>
   <p>Analizăm separat densitatea vizibilă în fiecare cadru AI. Verificăm aspectul fotografic și poziția reperelor dronei față de plan. În „Imagini AI” apar doar punctele cu un scor de încredere de cel puțin 70%. Zonele fără puncte rămân necunoscute.</p>

@@ -17,5 +17,6 @@ import './map-background.css'
 import './festival/fullscreen.css'
 import './festival/live.css'
 import './festival/alerts.css'
+import './festival/parallel.css'
 document.querySelector('link[rel="icon"]').href=festivalIcon
 createRoot(document.getElementById('root')).render(<App/>)

@@ -222,11 +222,11 @@ function clip(vertices,closed){
   return result
 }
 
-// Unlabelled perspective massing guide, never substituted for an AI frame.
-export function cameraReference(scene){
+// Scene and optional incident layer share a lens and the same occlusion order.
+export function cameraCanvas(scene,paintGround,width=1024){
   const {camera,target,nearby}=scene
   const canvas=document.createElement('canvas')
-  const w=canvas.width=1024,h=canvas.height=576,ctx=canvas.getContext('2d')
+  const w=canvas.width=width,h=canvas.height=width*9/16,ctx=canvas.getContext('2d')
   if(!ctx)throw Error('Nu am putut desena perspectiva GIS.')
   const {view,project,horizon}=lens(camera,w,h)
   function trace(vertices,closed=true){
@@ -280,11 +280,16 @@ export function cameraReference(scene){
     for(let i=1;i<path.length;i++)trace([view(path[i-1],0),view(path[i],0)],false)
     ctx.stroke()
   }
+  paintGround?.(ctx)
   for(const face of faces.sort((a,b)=>b.depth-a.depth)){
     ctx.fillStyle=face.color
     ctx.beginPath()
     for(const ring of face.rings)trace(ring)
     ctx.fill('evenodd')
   }
-  return canvas.toDataURL('image/png')
+  return canvas
+}
+
+export function cameraReference(scene){
+  return cameraCanvas(scene).toDataURL('image/png')
 }

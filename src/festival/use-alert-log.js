@@ -3,6 +3,7 @@ import {Crew as Users,Wave as Activity,Camera as Video} from '../signs'
 import {CloudRain,CloudLightning,Flame,ShieldAlert,TrendingDown,PersonStanding,TrainFront,AlertTriangle} from 'lucide-react'
 import {demoIssues as liveIssues} from './ui'
 import {demoIssues,advanceAlertLog,REVIEW_MS} from './alert-rules'
+import {captureAlert} from './alert-capture'
 import {clock} from './monitoring'
 
 const icons={Users,Activity,Video,CloudRain,CloudLightning,Flame,ShieldAlert,TrendingDown,PersonStanding,TrainFront}
@@ -18,7 +19,7 @@ function restore(key){
  return {key,status:{},issues:[],detected:null}
 }
 
-export function alertSignals(monitor,geometry){
+export function alertSignals(monitor,geometry,event){
  const demo=monitor.live.demo
  const detected=demo?demoIssues(monitor):liveIssues(monitor)
  const lastWhen=clock(monitor.at,!demo)+(monitor.live.minute>=1440?' +1':'')
@@ -28,19 +29,21 @@ export function alertSignals(monitor,geometry){
   // Keep the last measured crowd peak when the threshold stops firing.
   const peak=!demo&&key.startsWith('crowd-')&&monitor.live.frame?.zones?.find(z=>z.index===d.zone)?.peakPoint
   const point=peak&&geometry?geometry.unproject(peak):undefined
-  return {...d,point,key:(demo?'exercise:':'live:')+key,exercise:demo,lastWhen}
+  const issue={...d,point,key:(demo?'exercise:':'live:')+key,exercise:demo,lastWhen}
+  return {...issue,capture:captureAlert(issue,monitor,geometry,event)}
  })
 }
 
-export function useAlertLog(monitor,enabled,scope,geometry){
+export function useAlertLog(monitor,enabled,scope,geometry,event){
  const key='festival-twin:alerts:v1:'+scope
  const [log,setLog]=useState(()=>restore(key))
- const detected=useMemo(()=>enabled?alertSignals(monitor,geometry):null,[monitor,enabled,geometry])
+ const detected=useMemo(()=>enabled?alertSignals(monitor,geometry,event):null,[monitor,enabled,geometry,event])
  // Reconcile once per sensor update, before rendering children. This keeps
  // the open dialog and all counters on the same snapshot as the GIS map.
  if(log.key!==key)setLog(restore(key))
  else if(log.detected!==detected){
-  const update=detected?advanceAlertLog(log.issues,detected,log.status,Date.now(),monitor):null
+  const previous=log.detected==null&&detected?log.issues.map(a=>a.capture?a:{...a,capture:captureAlert(a,monitor,geometry,event)}):log.issues
+  const update=detected?advanceAlertLog(previous,detected,log.status,Date.now(),monitor):null
   setLog({...log,...update,detected})
  }
  const {issues,status}=log

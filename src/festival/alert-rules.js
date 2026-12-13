@@ -13,7 +13,7 @@ const DROP_WINDOW=180,FIGHT_WINDOW=90,STILL=10
 export function demoIssues(monitor){
   const {at,slots,hazards=[],conditions:c={},zones}=monitor
   const cache=new Map(),back=s=>{if(!cache.has(s))cache.set(s,snapshot(at-s,slots,hazards));return cache.get(s)}
-  const result=[],add=(key,fields)=>result.push({key,id:key,when:clock(at,true),color:tone[fields.level],...fields})
+  const result=[],add=(key,fields)=>result.push({key,id:key,when:clock(at),color:tone[fields.level],...fields})
   const name=i=>zones.find(z=>z.index===i)?.name
   const storm=c.warning
 
@@ -83,7 +83,7 @@ export function demoIssues(monitor){
         if(drop>=.4&&(!worst||drop>worst.drop))worst={drop,src,seconds:s}
       }
     }
-    if(worst)add('fight-'+zone,{title:'Posibil conflict în public',level:'Critică',icon:ShieldAlert,team:'Coordonare teren',site,zone,
+    if(worst)add('fight-'+zone,{sector:worst.src.sector,title:'Posibil conflict în public',level:'Critică',icon:ShieldAlert,team:'Coordonare teren',site,zone,
       desc:'Sectorul '+(worst.src.sector+1)+' ('+worst.src.id+') s-a golit cu '+Math.round(100*worst.drop)+'% în cel mult '+worst.seconds+' s, iar totalul zonei a rămas stabil (≈'+fmt(z.n)+
         '). Tiparul indică un cerc gol în mulțime, ca la o altercație sau o persoană căzută. Trimiteți cea mai apropiată echipă.'})
   }
@@ -163,7 +163,7 @@ export function trackIssues(previous,detected,status,at){
     // Keep position, owner, first timestamp and highest severity through brief
     // oscillations. Only the latest reading and its timestamp are refreshed.
     const peak=item.level==='Critică'?{level:item.level,color:item.color,icon:item.icon,title:item.title}:null
-    return {...reading,...peak,id:item.id,when:item.when,sourceId:reading.id,onset:item.onset,restored:item.restored}
+    return {...reading,...peak,capture:item.capture??reading.capture,id:item.id,when:item.when,minute:item.minute,sourceId:reading.id,onset:item.onset,restored:item.restored}
   })
   const fresh=[...pending.values()].map(d=>({...d,sourceId:d.id,id:d.key+'@'+at,onset:at}))
   return fresh.length?[...fresh,...rows]:changed?rows:previous

@@ -1,3 +1,4 @@
+import {cameraStill} from './camera-still'
 import {snapshot,sectors} from './monitoring'
 import {cameraScene,cameraReference,overviewPoint,overviewShapes} from './camera-scene'
 import {anchors} from './plan'
@@ -12,10 +13,10 @@ export const frameKey=(id,mode)=>id+'-'+mode
 export const activeFeeds=feeds=>Object.values(feeds).filter(f=>f.active)
 export const MAX_STREAMS=3
 
-async function localAPI(options){
+async function localAPI(options,path=endpoint){
  if(globalThis.location?.protocol==='file:')throw Error('Deschide aplicația prin Porneste-Festival-Twin.cmd pentru a genera imagini.')
  let res
- try{res=await fetch(endpoint,{cache:'no-store',...options})}
+ try{res=await fetch(path,{cache:'no-store',...options})}
  catch(e){
   if(e.name==='AbortError')throw e
   throw Error(e.name==='TimeoutError'?'Cererea a expirat. Generarea s-a oprit.':'Serverul local nu răspunde. '+restart)
@@ -33,7 +34,7 @@ export async function cameraConfig(){
 export async function generateFrame(payload,signal){
  const body=JSON.stringify(payload)
  const {image}=await localAPI({method:'POST',headers:{'Content-Type':'application/json'},
-   body,signal:AbortSignal.any([signal,AbortSignal.timeout(frameTimeout+10000)])})
+   body,signal:AbortSignal.any([signal,AbortSignal.timeout(frameTimeout+10000)])},payload.incident?endpoint+'/alert':endpoint)
  if(!isImage(image))throw Error('Răspunsul nu conține un cadru valid.')
  const check=new Image()
  check.src=image
@@ -66,7 +67,7 @@ function savedProfiles(keys){
 // makes a model request.
 export function createStudio({plan,slots,start,autoplay=true,now=Date.now,request=generateFrame,cache,profile=cameraConfig,
  analyze=request===generateFrame?analyzeFrame:null,makeGuide=cameraReference,later=setTimeout,cancel=clearTimeout}){
- let feeds={},captures={},epoch=0
+ let feeds={},captures={},stills={},epoch=0
  const listeners=new Set(),jobs=new Map(),players=new Map(),nextRequest=new Map()
  function waitForFrame(delay,signal){
   return new Promise(resolve=>{
@@ -79,6 +80,23 @@ export function createStudio({plan,slots,start,autoplay=true,now=Date.now,reques
   })
  }
  const notify=()=>listeners.forEach(fn=>fn())
+ // Manual stills have no timer, vision analysis, or effect on the live map.
+ // Retain results by camera even if another sector is selected mid-request.
+ async function takeStill(frame){
+  const {id,drone}=frame.source
+  if(drone||!frame.poleStill||stills[id]?.pending)return
+  const token=epoch
+  function save(changes){
+   if(epoch!==token)return
+   stills={...stills,[id]:{...stills[id],...changes}}
+   notify()
+  }
+  save({pending:true,error:'',preview:frame.reference,requestedAt:frame.at})
+  try{
+   const image=await cameraStill(frame,true,{cache,request})
+   save({pending:false,preview:null,image,at:frame.at})
+  }catch(e){save({pending:false,preview:null,error:e.message||'Încearcă din nou.'})}
+ }
  function update(key,changes){
   feeds={...feeds,[key]:{...feeds[key],...changes}}
   if(changes.history)captures={...captures,[key]:feeds[key]}
@@ -268,6 +286,6 @@ export function createStudio({plan,slots,start,autoplay=true,now=Date.now,reques
   }
   return prepare()
  }
- return {getSnapshot:()=>feeds,getCaptures:()=>captures,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn)},
+ return {getSnapshot:()=>feeds,getCaptures:()=>captures,getStills:()=>stills,takeStill,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn)},
   begin,stop,stopAll,play,pause,seek,forget,restore,dispose}
 }

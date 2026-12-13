@@ -10,6 +10,14 @@ export function densityText(n){
  return value.toFixed(1).replace('.',',')+' pers./m²'
 }
 
+export function approachArea({points,width}){
+ let area=0
+ for(let i=1;i<points.length;i++){
+  area+=width*Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1])
+ }
+ return area
+}
+
 export function zoneDensity(z,reading,layout){
  if(z.n==null)return null
  if(Number.isFinite(reading?.density))return reading.density
@@ -17,12 +25,7 @@ export function zoneDensity(z,reading,layout){
  if(z.index===3&&reading&&layout?.barCapacity)return null
  // Counts for the entrances cover all open approach lanes.
  if(z.index===4&&reading&&layout?.entrances?.length){
-  let area=0
-  for(const {lane:{points,width}} of layout.entrances){
-   for(let i=1;i<points.length;i++){
-    area+=width*Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1])
-   }
-  }
+  const area=layout.entrances.reduce((sum,g)=>sum+approachArea(g.lane),0)
   return area>0?z.n/area:null
  }
  const area=layout?.areas?.[z.index]
@@ -78,7 +81,7 @@ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi))
 // Keep buttons at a readable screen size at any zoom. Give alerts priority
 // and connect displaced labels to the original coordinates with a fine line.
 export function placeLabels(items,view,width,height){
- const used=[{x:0,y:0,w:124,h:49},{x:width-56,y:0,w:56,h:132}]
+ const used=[{x:0,y:0,w:width<500?124:244,h:width<500?49:62},{x:width-56,y:0,w:56,h:132}]
  // Do not hide a nearby camera or the end of another leader line.
  for(const item of items){
   const [x,y]=view.screen(item.pos)

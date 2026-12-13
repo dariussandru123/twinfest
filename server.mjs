@@ -34,7 +34,7 @@ async function respond(req, res) {
   if (path.startsWith('/api/carto/')) return cartoRoute(req,res)
   if (req.url === '/api/gis') return aiRoute(req,res)
   if (req.url === '/api/assistant' || req.url === '/api/assistant/models') return assistantRoute(req,res)
-  if (req.url === '/api/camera') return cameraRoute(req,res)
+  if (req.url === '/api/camera' || req.url === '/api/camera/alert') return cameraRoute(req,res)
   if (path === '/api/day-camera' || path.startsWith('/api/day-camera/'))
     return dayArchiveRoute(req,res,{generate:generateDayFrame})
   if (req.url === '/api/vision') return visionRoute(req,res)
@@ -104,6 +104,8 @@ export async function serve({open = false, check = false} = {}) {
       console.log('Last.fm  | '+(keys.lastfm?'cheie configurata':'cheie lipsa (optional, popularitatea foloseste doar Deezer)')+'  · chei in .env')
       if (port !== 5173) console.log('Portul 5173 este ocupat. Datele salvate in browser sunt separate pe fiecare port.')
       if (check) {
+        const alert=await fetch(url+'api/camera/alert',{signal:AbortSignal.timeout(4000)})
+        if(!alert.ok) throw Error('Verifică modelul de imagine configurat pentru alerte.')
         for(const thermal of [false,true]){
           const archive=await fetch(url+'api/day-camera'+(thermal?'/thermal':''))
           if(!archive.ok||!Array.isArray((await archive.json()).frames))throw Error('Arhiva nu răspunde.')

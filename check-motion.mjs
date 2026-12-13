@@ -13,23 +13,26 @@ const script=buildSync({
    export {loadTrains} from './src/festival/trains.js'
    export {forecast} from './src/festival/forecast'
    export {crowdMotion} from './src/festival/crowd-motion'
+   export {prepareCrowd,preparedEvents} from './src/festival/prepared-crowd'
    export {validateLanes,withLanes,saveLanes,loadLanes} from './src/festival/lanes'
    export {laneRouting} from './src/festival/lane-routing'
    export {pedestrianLayout} from './src/festival/pedestrians'
    export {transformCamera} from './src/festival/map-gestures'
-   export {crowdLayout,twinGeometry,cameraHome,cameraView} from './src/festival/twin-geometry'`,resolveDir:process.cwd()},
+   export {twinGeometry,cameraHome,cameraView} from './src/festival/twin-geometry'`,resolveDir:process.cwd()},
  platform:'node',bundle:true,format:'cjs',packages:'external',write:false,loader:{'.geojson':'json'}
 })
 const mod={exports:{}}
 new Function('module','require',script.outputFiles[0].text)(mod,createRequire(import.meta.url))
 const {initial,demoLineup,fromDemo,zoneNames,initialWeather,loadTrains,forecast,
- crowdMotion,pedestrianLayout,crowdLayout,twinGeometry}=mod.exports
+ crowdMotion,pedestrianLayout,twinGeometry}=mod.exports
 const event={open:'16:00',close:'05:00',day2:'82000'}
 const shows=fromDemo(demoLineup),day=1,weather=initialWeather()[day]
 const run=forecast({event,shows,day,weather,trains:loadTrains(),slots:zoneNames(initial)})
-const geometry=twinGeometry(initial),layout=crowdLayout(initial,geometry)
+const {prepareCrowd,preparedEvents}=mod.exports
+const geometry=twinGeometry(initial),{layout,motion}=prepareCrowd(initial,geometry,run)
 const {frames,open,close}=run
-const {tracks,sample,activity,lanes}=crowdMotion(run,layout)
+const {tracks,sample,activity,lanes}=motion
+assert.equal(prepareCrowd(initial,twinGeometry(initial),structuredClone(run)).motion,motion)
 const distance=(p,q)=>Math.hypot(p.x-q[0],p.y-q[1])
 const people=list=>list.reduce((sum,g)=>sum+g.n,0)
 assert.equal(sample(open).points.length,0)
@@ -388,6 +391,25 @@ const splitSite=crowdMotion(forecast({event:{...event,day1:450},shows,day:0,slot
 assert.ok(splitSite.tracks.every(t=>t.parent!=null||t.stops[0].gate===0))
 assert.ok(splitSite.tracks.every(t=>t.children||t.stops.at(-1).gate===1))
 assert.ok(splitSite.tracks.every(t=>t.stops.every(s=>!s.leg?.lanes.includes('promenade'))))
+const brief={event:{...event,day1:450,close:'17:15'},shows,day:0,slots:zoneNames(initial)}
+const shortRun=forecast(brief)
+const base=prepareCrowd(initial,geometry,shortRun)
+assert.equal(base.layout,layout)
+assert.notEqual(base.motion,motion)
+const timeline=preparedEvents(shortRun,base.motion)
+const repeat=forecast(brief)
+assert.equal(preparedEvents(repeat,prepareCrowd(initial,geometry,repeat).motion),timeline)
+const rainy=forecast({...brief,weather:[{minute:960,kind:'rain',temp:16}]})
+const wet=prepareCrowd(initial,geometry,rainy)
+assert.notEqual(wet.motion,base.motion)
+const altered=forecast({...brief,weather:[{minute:960,kind:'rain',temp:16}],shows:[{id:'early',day:0,s:0,name:'Concert',start:965,end:995,score:4}]})
+assert.notEqual(prepareCrowd(initial,geometry,altered).motion,wet.motion)
+const beforeEdit=prepareCrowd(initial,geometry,shortRun)
 saveLanes(initial,geometry,config)
+const afterEdit=prepareCrowd(initial,geometry,shortRun)
+assert.notEqual(afterEdit.layout,beforeEdit.layout)
+assert.notEqual(afterEdit.motion,beforeEdit.motion)
+assert.deepEqual(afterEdit.motion.lanes,config)
+console.log('OK: reuse across pages, fresh routes on forecast and lane edits')
 assert.deepEqual(loadLanes(initial,geometry),config)
 console.log('OK: opening, queue separation, local counts, aisle usage, congestion rerouting, gate directions and road closures')

@@ -5,8 +5,8 @@ import {useUI,alertTime,colors,recoveryNote} from './ui'
 import {projectPlan} from './plan'
 import {alertPosition,mapReadings} from './live-map'
 import {IncidentMap} from './alert-map'
-import {ThermalZoom} from './thermal-zoom'
-import {ZonePicture} from './camera-view'
+import {AlertFrame,displayDate,useIncidentStatus} from './alert-frame'
+import {isPersonAlert} from './alert-capture'
 
 const states=['Active','În lucru','Rezolvate','Toate']
 const owner=(a,status)=>status[a.id]?.team||a.team
@@ -83,11 +83,12 @@ function Dispatch({item,map}){
 }
 
 function Incident({item:a,map}){
- const {status,monitor}=useUI()
+ const {status}=useUI()
  const [camera,viewCamera]=useState(false)
  const state=status[a.id],closed=resolved(state),pin=map.location(a)
- const thermal=a.thermal&&a.quietSince==null
- const hasCamera=thermal||monitor.zones.some(z=>z.index===a.zone)
+ const gis=<IncidentMap pos={pin.pos} level={a.level} site={a.site} projection={map.projection} clear={closed||!!a.recovery} onLocate={()=>map.locate(a)}/>
+ const person=isPersonAlert(a)
+ const picture=useIncidentStatus(person?null:a.id)
  const Icon=closed||a.recovery?CheckCircle2:a.icon??AlertTriangle
  return <article className="incident" style={{'--tone':tone(a,state)}} aria-label={'Alertă · '+a.title}>
   <div className="incident-main">
@@ -95,7 +96,7 @@ function Incident({item:a,map}){
     <div className="incident-meta">
      <span className="incident-level"><Icon size={16}/>{closed?'Rezolvată':a.recovery?'În revenire':a.level}</span>
      {!closed&&!a.recovery&&<span>{state?.state||'Nouă'}</span>}
-     <time><Clock size={14}/>{a.when}{a.exercise&&' · Exercițiu'}</time>
+     <time><Clock size={14}/>{a.capture&&displayDate(a.capture.incident.date)+' · '}{a.when}{a.exercise&&' · Exercițiu'}</time>
     </div>
     <h3>{headline(a)}</h3>
     <strong className="incident-site"><MapPin size={17}/>{a.site}</strong>
@@ -103,14 +104,11 @@ function Incident({item:a,map}){
      <p>{a.desc}</p>
      {a.quietSince!=null&&<p className="incident-note">{!closed&&a.review&&'De verificat · '}Ultima detecție la {a.lastWhen}</p>}
     </>}
-    {hasCamera&&<button className="incident-media" aria-pressed={camera} onClick={()=>viewCamera(!camera)}>
-     {camera?<><MapIcon size={16}/>Înapoi la hartă</>:<><Video size={16}/>{thermal?'Vezi termoviziunea':'Vezi camera zonei'}</>}<ChevronRight size={15}/>
+    {(a.capture||person)&&<button className="incident-media" aria-pressed={camera} onClick={()=>viewCamera(!camera)}>
+     {camera?<><MapIcon size={16}/>Înapoi la hartă</>:<><Video size={16}/>{person||a.capture.mode==='thermal'?'Vezi termoviziunea':'Vezi cadrul alertei'}{picture?.loading?' · În pregătire':picture?.image?' · Simulare AI':''}</>}<ChevronRight size={15}/>
     </button>}
    </div>
-   {camera&&hasCamera?<div className="incident-photo">
-    {thermal?<ThermalZoom {...a.thermal}/>:<ZonePicture zone={a.zone}/>}
-    <button className="incident-locate" onClick={()=>map.locate(a)}><LocateFixed size={18}/>Localizează</button>
-   </div>:<IncidentMap pos={pin.pos} level={a.level} site={a.site} projection={map.projection} clear={closed||!!a.recovery} onLocate={()=>map.locate(a)}/>}
+   {camera?<AlertFrame item={a} onLocate={()=>map.locate(a)} fallback={gis}/>:gis}
   </div>
   <Dispatch key={owner(a,status)} item={a} map={map}/>
  </article>
@@ -167,6 +165,7 @@ export function AlertPage(){
   <div className="incident-heading">
    <h2>Centrul de alerte</h2>
    <span><i/>{alertTime(minute)} · {demo?'Exercițiu':ended?'Încheiat':paused?'În pauză':'Simulat'}</span>
+   {can('editCameras')&&globalThis.location?.protocol!=='file:'&&<span>Unele alerte generează imagini AI și consumă credit</span>}
    {can('configurare')&&<button aria-label="Preferințe alerte" title="Preferințe alerte" onClick={()=>open('editSetup',{title:'Limite și alerte',step:6})}><Settings size={19}/></button>}
   </div>
   <div className="incident-toolbar">

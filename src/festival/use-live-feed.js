@@ -3,8 +3,8 @@ import {hazardRun} from './hazards'
 import {vegetationSpots} from './thermal-spots'
 import {STEP} from './monitoring'
 import {forecast} from './forecast'
-import {twinGeometry,crowdLayout} from './twin-geometry'
-import {crowdMotion} from './crowd-motion'
+import {twinGeometry} from './twin-geometry'
+import {prepareCrowd} from './prepared-crowd'
 import {LIVE_DAY,LIVE_RATE,LIVE_RATES,liveModel,liveSnapshot,liveTime,updatePlayback} from './live-feed'
 
 const noEvents=[]
@@ -57,8 +57,9 @@ export function useLiveFeed({enabled,plan,event,slots,shows,trains,weather}){
  // or animation loop is needed to read the cameras.
  const loaded=enabled||anchor!=null
  const geometry=useMemo(()=>loaded?twinGeometry(plan):null,[loaded,plan])
- const layout=useMemo(()=>geometry&&typeof document!=='undefined'?crowdLayout(plan,geometry):null,[plan,geometry])
- const model=useMemo(()=>liveModel(result,crowdMotion(result,layout)),[result,layout])
+ const {layout,motion}=useMemo(()=>enabled&&geometry&&typeof document!=='undefined'?
+   prepareCrowd(plan,geometry,result):{layout:null,motion:null},[enabled,plan,geometry,result])
+ const model=useMemo(()=>liveModel(result,motion),[result,motion])
  const minute=Math.floor(liveTime(result,anchor,stamp))
  useEffect(()=>{
   if(!anchor)return

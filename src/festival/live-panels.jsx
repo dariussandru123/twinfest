@@ -7,7 +7,7 @@ import {WeatherSymbol} from './weather-editor'
 import {Avatar,fmt,time,useUI} from './ui'
 import {isEvent} from './lineup'
 import {registerDetails,detailFor,shareDetail} from './detail-cache'
-import {aerialViews,detailBounds,droneSize,zoneStyle} from './drone-zones'
+import {aerialViews,detailBounds,detailScale,droneSize,zoneStyle} from './drone-zones'
 import {latestCapture} from './live-feed'
 import {cameraScene} from './camera-scene'
 import {matchesDronePhoto} from './drone-reference'
@@ -143,7 +143,7 @@ export function ExpandView({children}){
 
 // One exposure is shared by the wall, the map and the open camera.
 // Hold the previous resolution in place while the next layer is decoding.
-function ZoneFrame({frame,mode,zone,alt,onFail}){
+function ZoneFrame({frame,mode,zone,crop,alt,onFail}){
  const source=useRef(null)
  const [asset,setAsset]=useState(frame.detailUrl)
  const [ready,show]=useState(false)
@@ -170,17 +170,19 @@ function ZoneFrame({frame,mode,zone,alt,onFail}){
    shared?.release()
   }
  },[needsDetail,mode,frame])
- const bounds=zoneStyle(zone,detailBounds)
+ const bounds=zoneStyle(zone,detailBounds,crop)
  return <span className="aerial-window live-still" role="img" aria-label={alt}><span className="aerial-aperture">
-  <img ref={source} className="aerial-detail" style={zoneStyle(zone,droneSize)}
+  <img ref={source} className="aerial-detail" style={zoneStyle(zone,droneSize,crop)}
    src={frame.url} alt="" decoding="async" onError={onFail}/>
   {!ready&&preview&&<img className="aerial-detail" style={bounds} src={preview} alt="" decoding="async" onError={()=>setPreview(null)}/>}
   {asset&&<img className="aerial-detail" style={{...bounds,opacity:ready?1:0}}
    src={asset} alt="" decoding="async" onError={()=>{setAsset(null);show(false)}} onLoad={()=>show(true)}/>}
- </span></span>
+ </span>
+ {crop&&ready&&<span className="frame-caption">Detaliu {detailScale}×</span>}
+ </span>
 }
 
-export function LiveImage({mode='rgb',zone,online=true,expand=false,label,compact=false}){
+export function LiveImage({mode='rgb',zone,crop,online=true,expand=false,label,compact=false}){
  const {monitor,liveImages}=useUI()
  const {live}=monitor
  const frames=liveImages?.frames(mode)??bundled[mode]
@@ -189,15 +191,15 @@ export function LiveImage({mode='rgb',zone,online=true,expand=false,label,compac
  const detail=!!aerialViews[zone]
  const error=!online?'Fără semnal':!frame?'În așteptarea primului cadru':frame.url===failed?'Cadru indisponibil':null
  const stamp=frame&&frame.time+(frame.minute>=1440?' +1':'')
- const alt=(detail?'Detaliu aerian · ':'Dronă · ')+sensors[mode]+' · '+stamp
+ const alt=(crop?label+' · ':detail?'Detaliu aerian · ':'Dronă · ')+sensors[mode]+' · '+stamp
  return <>
   {error?<span className="signal-loss"><VideoOff size={24}/>{error}</span>:
-   detail?<ZoneFrame key={mode+'-'+(frame.detailHash||frame.url)+'-'+zone} {...{frame,mode,zone,alt}} onFail={()=>fail(frame.url)}/>:
+   detail?<ZoneFrame key={mode+'-'+(frame.detailHash||frame.url)+'-'+zone} {...{frame,mode,zone,crop,alt}} onFail={()=>fail(frame.url)}/>:
    <img key={frame.url} className="generated-frame live-still" src={frame.url} onError={()=>fail(frame.url)} alt={alt}/>}
   {!compact&&<><span className="live">{label??<><Drone size={15}/>{sensors[mode]}</>}</span>
   {!error&&<span className="cam-time">Cadru {stamp}</span>}
   </>}
-  {expand&&!error&&<ExpandView><LiveImage {...{mode,zone,online,label}}/></ExpandView>}
+  {expand&&!error&&<ExpandView><LiveImage {...{mode,zone,crop,online,label}}/></ExpandView>}
   {!compact&&!detail&&<span className="broadcast-overlay">{live?.ended?'Încheiat':clock(monitor.at,true)+(live?.minute>=1440?' +1':'')+(live?.paused?' · În pauză':' · Live simulat')}</span>}
  </>
 }

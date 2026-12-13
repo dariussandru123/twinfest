@@ -2,7 +2,8 @@ import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
 import {Play,Pause,RotateCcw,ChevronRight,X} from 'lucide-react'
 import {WeatherSymbol,WeatherEditor} from './weather-editor'
 import {SimHeader,History,Occupancy,tone} from './simulation-panel'
-import {playbackEvents,simulationEvents,pauseSeconds,toastSeconds,displayZones} from './simulation-events'
+import {playbackEvents,pauseSeconds,toastSeconds,displayZones} from './simulation-events'
+import {preparedEvents} from './prepared-crowd'
 import {railFocus,overlaps} from './trains.js'
 import {Atlas} from '../signs'
 import {useUI,Button,IconButton,Tabs,dayNames,fmt,time} from './ui'
@@ -148,7 +149,7 @@ export function Simulation({onBackground,requestedZone}){
   const demand=useForecast(variant,program)
   const twin=useTwin(demand)
   const {open,close}=demand
-  const {counts,timeline}=useMemo(()=>simulationEvents(demand,twin.motion),[demand,twin.motion])
+  const {counts,timeline}=useMemo(()=>preparedEvents(demand,twin.motion),[demand,twin.motion])
   const result=useMemo(()=>({...demand,counts,frames:demand.frames.map(f=>counts[f.minute-open])}),[counts,demand,open])
   const [instant,setInstant]=useState(null),[replay,restartView]=useState(0)
   const current=Math.max(open,Math.min(close,simMinute??open))

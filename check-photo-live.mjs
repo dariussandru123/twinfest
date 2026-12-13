@@ -3,7 +3,7 @@ import {createRequire} from 'node:module'
 import {createElement as h} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import esbuild from 'esbuild'
-import {detailScale,detailBounds} from './src/festival/drone-zones.js'
+import {detailScale,detailBounds,zoneStyle} from './src/festival/drone-zones.js'
 import {trainFilters,reconstruct} from './src/festival/detail-model.js'
 
 // Exercise all 64 output positions and an incomplete final strip.
@@ -32,8 +32,12 @@ const source=`
  export {allows} from './src/festival/access'
  export {frameInterval} from './src/festival/camera-profile'
  export {alertPosition,densityBand,densityText,zoneDensity,mapReadings,cameraMarker,viewport,placeLabels} from './src/festival/live-map'
+ export {liveModel} from './src/festival/live-feed'
+ export {densityReadings,placeDensities} from './src/festival/live-density'
  export {Live} from './src/festival/terrain'
- export {Cameras} from './src/festival/camera-view'
+ export {Cameras,CameraDetail} from './src/festival/camera-view'
+ export {cameraScene} from './src/festival/camera-scene'
+ export {sectorAerial} from './src/festival/drone-preview'
  export {createStudio,frameKey} from './src/festival/frame-stream'
  export {photoCells} from './src/festival/photo-geo'
  export {locatedAnalysis,photoSnapshot} from './src/festival/photo-analysis'
@@ -73,6 +77,42 @@ const studio=createStudio({
   return result
  }
 })
+// Switching perspective does not create an extra sensor or start a capture.
+{
+ const {CameraDetail,cameraScene,sectorAerial}=mod.exports
+ const views=new Set(),poles=monitor.sources.filter(s=>!s.drone)
+ for(const pole of poles){
+  const {crop}=sectorAerial(plan,pole.zone,cameraScene(plan,pole).camera,true)
+  const style=zoneStyle(pole.zone,detailBounds,crop)
+  const [x,y,w,h]=[style.left,style.top,style.width,style.height].map(parseFloat)
+  assert.ok(x<=0&&y<=0&&x+w>=100&&y+h>=100,'Entire sector covered by 8× detail: '+pole.id)
+  views.add(crop.join(','))
+ }
+ assert.equal(views.size,poles.length)
+ function renderSector(id,mode='rgb',registered=true,state=monitor){
+  const liveImages={registered,frames:sensor=>[
+   {minute:1340,time:'22:20',url:sensor+'.webp',detailUrl:sensor+'-8x.jpg'},
+   {minute:1360,time:'22:40',url:'future.webp'}]}
+  const value={plan,studio,liveImages,monitor:{...state,live:{minute:1351}},can:()=>true}
+  return renderToStaticMarkup(h(UI.Provider,{value},h(CameraDetail,{id,mode})))
+ }
+ const pole=renderSector('CAM 01')
+ assert.match(pole,/CAM 01 · stâlp · sector 1<\/option><option value="aerial:CAM 01">Dronă 01 · sector 1/)
+ assert.doesNotMatch(pole,/aerial-window/)
+ const aerial=renderSector('aerial:CAM 01')
+ assert.match(aerial,/Vedere din dronă · Center Stage · sector 1/)
+ assert.match(aerial,/src="rgb-8x.jpg"/)
+ assert.match(aerial,/Cadru 22:20/)
+ assert.match(aerial,/Comută ecranul complet/)
+ assert.doesNotMatch(aerial,/future.webp|Generează|Generare în serie|Consumă credit/)
+ assert.match(renderSector('aerial:CAM 17','thermal'),/src="thermal-8x.jpg"/)
+ assert.match(renderSector('aerial:CAM 01','rgb',false),/Simulare GIS/)
+ const lost={...monitor,sources:monitor.sources.map(s=>s.id==='CAM 01'?{...s,online:false,estimate:undefined}:s)}
+ const backup=renderSector('aerial:CAM 01','rgb',true,lost)
+ assert.match(backup,/CAM 01 nu are semnal/)
+ assert.match(backup,/src="rgb-8x.jpg"/)
+ assert.equal(calls.length,0)
+}
 async function advance(){
  assert.equal(timer?.at,calls.length*period)
  time=timer.at
@@ -172,6 +212,61 @@ const located=renderToStaticMarkup(h(UI.Provider,{value:{...withAlerts,issues:wi
 assert.match(located,/class="map-target"/)
 assert.match(located,/class="ops-location".*?Scena 01 · Dispecerat · În lucru/)
 assert.doesNotMatch(located,/class="ops-incident"[^>]+aria-label="Public peste capacitate/)
+// Density is a view of the same stream. Even a located alert, a site-wide
+// warning and optional photo analysis stay off this layer.
+const {densityReadings,placeDensities}=mod.exports
+const densityPage=renderToStaticMarkup(h(UI.Provider,{value:{...withAlerts,liveLayer:'density',
+ issues:withAlerts.active,monitor:offline,pin,photoData:layer()}},h(Live)))
+assert.match(densityPage,/role="tab" id="live-density"[^>]+aria-selected="true"/)
+assert.match(densityPage,/Densitate pe zone/)
+assert.match(densityPage,/density-circle density-tone/)
+assert.match(densityPage,/Scena 01 · Fără semnal/)
+assert.match(densityPage,/Deschide camera · Scena 01/)
+assert.doesNotMatch(densityPage,/ops-incident|ops-general|ops-marker|map-target|ops-location|Alerte active|Vânt puternic|Imagini AI/)
+const areas={entrances:entrances.map(({lane},i)=>({lane:{...lane,gate:i,id:'g'+i},name:'Intrare '+i}))}
+const live={frame:{gates:[{gate:0,n:30},{gate:1,n:5}],zones:[{index:5,peakPoint:[360,230]}]}}
+const input={zones:[{name:'Porți',n:35,index:4,pos:[230,87]},{name:'Alee',index:5,n:2,pos:[0,0],density:.03,peak:true}],
+ hot:[{name:'Piață',id:'piata',peak:3.1,pos:[370,240]}]}
+const readings=densityReadings(input,{live},areas,{unproject:p=>p},{project:p=>p})
+assert.deepEqual(readings.map(r=>r.text),['2,0','0,5','<0,1','3,1'])
+assert.deepEqual(readings.map(r=>r.band),['busy','low','low','high'])
+assert.deepEqual(readings[2].pos,[360,230])
+const outage=densityReadings({...input,zones:[{...input.zones[0],n:null}]},{live},areas,{unproject:p=>p},{project:p=>p})
+assert.equal(outage[0].density,null)
+assert.equal(outage[1].label,'Fără semnal')
+for(const [width,height] of [[295,365],[460,490],[500,420],[760,570]]){
+ const view=viewport(width,height,1,[370,249])
+ const clustered=readings.map((item,i)=>({...item,pos:[365+i,250],anchor:[365+i,250]}))
+ const circles=placeDensities(clustered,view,width,height,'lane-piata')
+ assert.equal(circles.length,4)
+ assert.equal(circles[0].id,'lane-piata')
+ for(const [i,c] of circles.entries()){
+  assert.ok(c.x>=c.r&&c.y>=c.r&&c.x+c.r<=width&&c.y+c.r<=height)
+  for(const p of circles.slice(i+1))assert.ok(Math.hypot(p.x-c.x,p.y-c.y)>=c.r+p.r)
+ }
+}
+// Changing the peak's location or crossing a colour band must not nudge
+// the circle or its neighbours. Only the selected peak gets a leader.
+const lanePlan={...areas,lanes:[{id:'piata',points:[[300,230],[305,230],[440,230]]}]}
+const corridor={...input,zones:[],hot:[{...input.hot[0],pos:[305,230]}]}
+const readLanes=(data,stream)=>densityReadings(data,stream,lanePlan,{unproject:p=>p},{project:p=>p})
+const current=readLanes(corridor,{live})
+assert.deepEqual(current[0].anchor,[370,230])
+const view=viewport(760,570,1,[370,249])
+const fixed=placeDensities(current,view,760,570,null)
+const next=readLanes({...corridor,hot:[{...input.hot[0],pos:[430,230],peak:1.75}]},{live})
+const updated=placeDensities(next,view,760,570,'lane-piata',fixed)
+assert.deepEqual(updated.map(p=>[p.x,p.y,p.r]),fixed.map(p=>[p.x,p.y,p.r]))
+assert.equal(updated[0].band,'busy')
+assert.deepEqual([updated[0].px,updated[0].py],view.screen([430,230]))
+const cool={id:'piata',name:'Piață',peak:.75,point:[420,230]}
+const model=mod.exports.liveModel({open:0,close:10,frames:[0,5,10].map(minute=>({minute,zones:[],total:0,entering:0,leaving:0}))},
+ {countFrame:frame=>({...frame,hot:frame.minute===0?[{...cool,peak:3.1}]:[],lanePeaks:[cool]})})
+model.read(0)
+const after=minute=>readLanes({zones:[],hot:[]},{model,live:{frame:model.read(minute)}})
+assert.equal(after(4)[0].density,.75)
+assert.equal(after(5).length,0)
+console.log('OK: density layer without alerts, separate gates, weak readings, outages and clustered map circles')
 for(const [width,height] of [[295,365],[344,400],[430,560],[512,420],[760,570]]){
  const view=viewport(width,height,1,[370,249])
  const items=markers.map(({x,y,name},index)=>cameraMarker({index,name,pos:[x,y],density:index<3?2.5:0},width))

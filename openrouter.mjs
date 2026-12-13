@@ -1,5 +1,6 @@
 import {parseEnv} from 'node:util'
 import {localEnv} from './env.mjs'
+export const defaultAlertModel='google/gemini-3.1-flash-image-preview'
 export const defaultImageModel='openai/gpt-image-2.6-sunburst'
 
 const fields = {
@@ -27,6 +28,8 @@ If the request is ambiguous, references an absent item or unsupported change, or
 export function resolveConfig(file,system=process.env){
   const env=parseEnv(file)
   return {key:env.OPENROUTER_API_KEY||system.OPENROUTER_API_KEY,
+    poleModel:env.OPENROUTER_POLE_IMAGE_MODEL||system.OPENROUTER_POLE_IMAGE_MODEL||defaultAlertModel,
+    alertModel:env.OPENROUTER_ALERT_IMAGE_MODEL||system.OPENROUTER_ALERT_IMAGE_MODEL||defaultAlertModel,
     imageModel:env.OPENROUTER_IMAGE_MODEL||system.OPENROUTER_IMAGE_MODEL||defaultImageModel,
     model:env.OPENROUTER_MODEL||system.OPENROUTER_MODEL||'openai/gpt-6.3-astra'}
 }

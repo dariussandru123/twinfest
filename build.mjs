@@ -19,6 +19,7 @@ for(const name of ['media/day-opening.png','media/day-thermal.png']){
 // falls back to the exact source capture instead of a different exposure.
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const worker=esbuild.buildSync({entryPoints:['src/festival/detail-worker.js'],minify:true,bundle:true,write:false,format:'iife'}).outputFiles[0].text
+const parallelWorker=esbuild.buildSync({entryPoints:['src/festival/parallel-worker.js'],minify:true,bundle:true,write:false,format:'iife'}).outputFiles[0].text
 const workerId=hash(worker).slice(0,12)
 const detailFiles={}
 const index='public/media/day-details/manifest.json'
@@ -47,7 +48,7 @@ for(const folder of ['media/day-1','media/day-1-thermal']){
   entry[field]=relative+'?v='+detail.sha.slice(0,12)
  }
 }
-const options={entryPoints:['src/main.jsx'],bundle:true,loader:{'.geojson':'json','.webp':'dataurl'},outfile:'dist/app.js',minify:true,legalComments:'eof',define:{__DETAIL_WORKER__:JSON.stringify(worker),__DAY_DETAILS__:JSON.stringify(detailFiles),'process.env.NODE_ENV':'"production"'}};
+const options={entryPoints:['src/main.jsx'],bundle:true,loader:{'.geojson':'json','.webp':'dataurl'},outfile:'dist/app.js',minify:true,legalComments:'eof',define:{__DETAIL_WORKER__:JSON.stringify(worker),__PARALLEL_WORKER__:JSON.stringify(parallelWorker),__DAY_DETAILS__:JSON.stringify(detailFiles),'process.env.NODE_ENV':'"production"'}};
 if (dev){
  const ctx=await esbuild.context(options);
  try {

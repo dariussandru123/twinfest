@@ -2,13 +2,13 @@ import React,{useState} from 'react'
 import {useUI,Button} from './ui'
 import {FestivalLogo} from '../FestivalLogo'
 
-const common=['acasa','program','live','camere','alerte','raport']
-const planning=['simulare']
+const common=['acasa','program','live','camere','alerte']
+const planning=['simulare','laborator']
 export const roles={
  admin:{name:'Administrator',description:'Acces complet, inclusiv configurarea evenimentului și gestionarea echipei.',grants:[...common,...planning,'configurare','teren','echipa','editProgram','editAlerts','editCameras']},
  coordinator:{name:'Coordonator teren',description:'Editează harta și programul, testează scenarii și gestionează alertele.',grants:[...common,...planning,'teren','editProgram','editAlerts']},
  operator:{name:'Operator',description:'Monitorizează camerele și publicul, atribuie și rezolvă alerte.',grants:[...common,'editAlerts']},
- analyst:{name:'Analist',description:'Compară scenarii, rulează simulări și consultă rapoarte. Fără modificări operaționale.',grants:[...common,...planning]}
+ analyst:{name:'Analist',description:'Compară programele artiștilor și rulează simulări paralele. Fără modificări operaționale.',grants:[...common,...planning]}
 }
 export const accounts=[
  {id:'mara',name:'Mara Ionescu',role:'admin'},

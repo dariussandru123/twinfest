@@ -65,6 +65,15 @@ export function liveModel(result,motion){
   }
   return cache.get(m)
  }
+ // Keep a lane on the density layer for a few minutes after the rush.
+ // Reuse only already observed frames, always showing the current value.
+ function recentLanes(minute){
+  const lanes=new Set()
+  for(let m=minute-4;m<minute;m++){
+   for(const lane of cache.get(m)?.hot??[])lanes.add(lane.id)
+  }
+  return lanes
+ }
  // Brief simulated link outages affect one camera, never the entire site.
  const losses=[28,277,496].map(delay=>secondsAt(open+delay))
  function lastReading(device,t){
@@ -86,7 +95,7 @@ export function liveModel(result,motion){
   const first=secondsAt(open)
   return first+Math.floor((at-first)/frameInterval)*frameInterval
  }
- return {read,zone,lastReading,captureTime,result,closingTime:secondsAt(close)}
+ return {read,zone,lastReading,captureTime,result,recentLanes,closingTime:secondsAt(close)}
 }
 
 export function liveSnapshot(model,slots,minute,demo=null,playback=null){

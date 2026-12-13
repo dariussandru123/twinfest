@@ -4,14 +4,14 @@
 
 La prima deschidere alege un profil demonstrativ. Meniul lateral păstrează paginile festivalului în aceeași ordine. Apasă pe titlul **Simulare** sau **Timp real** ca să restrângi sau să extinzi separat fiecare grup. Pe telefon și când meniul este ascuns, poți comuta rapid între cele două moduri din bara de sus.
 
-- **Simulare** include **Configurare** pentru administratori și **Harta simulării**, unde poți urmări publicul pe parcursul zilei.
+- **Simulare** include **Configurare** pentru administratori și **Harta simulării** pentru urmărirea publicului și **Simulări paralele** pentru compararea programelor artiștilor.
 - **Timp real** reunește **Monitorizare live**, **Camere** și **Alerte**. Numărul alertelor active rămâne vizibil și când grupul este restrâns. Ceasul de monitorizare avansează independent de simulare. Datele sunt demonstrative.
 
-Panoul general, Teren GIS, Program artiști, Rapoarte și Echipă rămân accesibile în ambele moduri, în funcție de rol. Operatorii au acces doar la modul **Timp real** și la paginile comune permise. Poți folosi `#acasa` pentru Panou general, `#simulare` pentru simulare sau `#live` pentru monitorizare.
+Panoul general, Teren GIS, Program artiști și Echipă rămân accesibile în ambele moduri, în funcție de rol. Operatorii au acces doar la modul **Timp real** și la paginile comune permise. Poți folosi `#acasa` pentru Panou general, `#simulare` pentru simulare sau `#live` pentru monitorizare.
 
 Poți schimba pagina și reveni la editor fără să pierzi sesiunea. Confirmă planul prin „Deschide harta” sau „Salvează” în editor. Simularea și monitorizarea preiau geometria salvată. Programul demonstrativ folosește trei scene. Dacă imporți alt teren, primele trei scene primesc datele exemplu.
 
-Asistentul GIS, Asistentul AI și generarea de imagini folosesc OpenRouter prin serverul local. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Numărătorile, camerele, alertele, scenariile și rapoartele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
+Asistentul GIS, Asistentul AI și generarea de imagini folosesc OpenRouter prin serverul local. Programul artiștilor folosește date reale de la Deezer și Last.fm și se salvează în browser, ca planul GIS. Numărătorile, camerele, alertele, scenariile și simulările paralele sunt demonstrații. Modificările din aceste ecrane se păstrează până la reîncărcare.
 
 ## Hazard demonstrativ
 
@@ -22,10 +22,14 @@ Butonul **Pornește hazardul**, vizibil doar în bara de sus a paginii **Alerte*
 - **Posibil conflict în public**: un sector se golește cu peste 40% în mai puțin de 90 de secunde, iar totalul zonei rămâne stabil.
 - **Ploaie puternică**: peste 4 mm/h. Publicul se mută de la scene spre bar și ieșiri, iar barul poate depăși capacitatea.
 - **Punct fierbinte · termoviziune**: peste 60 °C (Ridicată) sau peste 85 °C (Critică), la grătare, la generator sau lângă ieșire.
-- **Posibilă persoană rănită · termoviziune**: drona vede o semnătură umană (≈35 °C) într-o zonă de vegetație departe de public, aproape de o alee, nemișcată de cel puțin 10 secunde. Este mereu prima alertă din serie. În **Camere** apare secțiunea **Detecție termică**, cu vederea termică a terenului și un zoom ×5 pe tufișuri. Același zoom apare în detaliile alertei.
+- **Posibilă persoană rănită · termoviziune** apare prima în exercițiu. Drona semnalează o siluetă caldă (≈35 °C) rămasă nemișcată cel puțin 10 secunde în vegetație, lângă o alee. În **Vezi termoviziunea** apare detaliul ×5 de la prima detecție. Apasă **Ansamblu** pentru a vedea poziția pe teren. În **Camere → Detecție termică**, ambele vederi sunt afișate simultan, iar valorile se actualizează. Simularea acestei detecții rulează local, fără generare AI sau consum de credit.
 - **Avertizare meteo · cod portocaliu**: rafale puternice și evacuare. Alerta arată ce procent din public a plecat. Ieșirea se aglomerează în timpul evacuării.
 
-În **Centrul de alerte**, selectează un incident din jurnal. Ai la îndemână zona GIS, camera sau termoviziunea disponibilă și echipa responsabilă. **Localizează** apropie harta live de ultima poziție cunoscută. Pentru alertele de zonă apare reperul zonei. Avertizările pentru tot festivalul păstrează imaginea de ansamblu.
+În **Centrul de alerte**, selectează un incident din jurnal. Ai la îndemână zona GIS, perspectiva camerei sau a dronei și echipa responsabilă. **Localizează** apropie harta live de ultima poziție cunoscută. Pentru alertele de zonă apare reperul zonei. Avertizările pentru tot festivalul păstrează imaginea de ansamblu.
+
+În **Vezi cadrul alertei** sau **Vezi termoviziunea**, aplicația afișează imediat o simulare 3D locală. Ora, data, vremea, sursa și datele incidentului se păstrează de la prima detecție, inclusiv după miezul nopții. Camera de pe stâlp surprinde coada sau sectorul vizat. Drona acoperă trecerea la nivel, vremea, pierderea de semnal și detecțiile termice.
+
+În profilul Administrator, alertele noi, cu excepția celei de posibilă persoană rănită, pornesc automat pregătirea imaginii, inclusiv din Monitorizare live sau Camere. O generare nouă poate consuma credit OpenRouter. Deschiderea cadrului și reîncărcarea jurnalului nu pornesc alte generări. Se trimit perspectiva 3D, geometria relativă și contextul alertei. Modelul implicit pentru alerte este `google/gemini-3.1-flash-image-preview` și poate fi schimbat prin `OPENROUTER_ALERT_IMAGE_MODEL`. Browserul păstrează până la 24 de cadre pentru reutilizare între profiluri. Dacă serviciul nu răspunde, rămâne vizibilă simularea locală. Aceste reconstrucții sunt ilustrative și sunt excluse din estimările de public și din detecția alertelor.
 
 Pentru demonstrația cu două profiluri, deschide două file ale aplicației în același browser, la aceeași adresă și cu același eveniment. În fila echipei deschide **Alerte** și selectează echipa sau **Toate echipele**. La atribuire sau când localizezi o alertă în lucru, celelalte file conectate primesc poziția pentru două minute. La rezolvare, marcajul partajat se retrage. Jurnalele și ceasurile rămân independente. Mesajele circulă local între file, fără notificări externe.
 
@@ -58,17 +62,33 @@ Modelul folosește algoritmul Dijkstra pentru rutele spre fiecare destinație. C
 
 Simularea folosește participanții fiecărei zile și artiștii programați pe scenele din plan. Popularitatea măsurată sau atracția manuală influențează alegerea scenei. Publicul începe să se adune cu până la 45 de minute înainte și se dispersează timp de 25 de minute după spectacol. Concertele simultane concurează pentru aceiași spectatori. În Program vezi potențialul unui concert, iar Simulare ține cont și de publicul efectiv prezent la ora aleasă. Capacitățile, duratele și reacția la vreme sunt ipoteze demonstrative. Estimarea este separată de monitorizarea video.
 
+## Simulări paralele
+
+În **Simulare → Simulări paralele** (`#laborator`, inclusiv vechiul link `#raport`), deschizi direct fila **Vezi simulările**. Alege ziua, numărul de programe, variația publicului și vremea, apoi apasă **Start**. Schimbarea zilei revine la setări și așteaptă o nouă pornire. După calcul poți trece la **Compară programele** și **Rezultate**.
+
+**Rezultate** arată orele propuse pentru concerte, cât timp ar fi scenele pline și unde s-ar aduna cei mai mulți oameni în raport cu locurile disponibile. Poți alege ce vrei să reduci, durata aglomerației sau aglomerația la ora de vârf. Aceleași programe pot da rezultate diferite în funcție de criteriu.
+
+În **Compară programele**, alege vremea și numărul de participanți pentru a vedea cum se schimbă clasamentul. Apasă pe un rând pentru a vedea programul zilei și graficul pe ore. Poți descărca varianta în CSV. Programul salvat rămâne neschimbat.
+
+**Simulare nouă** redeschide setările. Poți alege câte programe compari (12, 24 sau 36), cu cât poate varia publicul (0, ±10, ±20 sau ±30%) și cum va fi vremea. Implicit comparăm programul actual și 23 de alternative. Pentru fiecare testăm prognoza zilei, canicula și furtuna, cu publicul estimat, cu 30% mai mulți și cu 30% mai puțini participanți. Păstrăm scenele, durata fiecărui concert, momentele speciale și trecerile trenurilor. Dacă nu avem suficiente intervale libere, comparăm doar variantele distincte.
+
+**Vezi simulările** arată toate programele la aceeași oră, cu aceeași vreme și același număr estimat de participanți. Selectează un grafic pentru a opri redarea și a vedea detaliile. La final, pagina revine la rezultate. Fiecare simulare contează la fel în calculul mediei. Intervalele de cinci minute în care mai multe scene sunt pline se numără o singură dată. Calculele rulează local, fără să consume credit AI.
+
+Estimările provin din modelul de cerere. Nu includ simularea individuală a traseelor pietonale și nu constituie o validare a siguranței evenimentului.
+
 ## Monitorizare video în demo
 
-În Panou general verifici configurația și artiștii principali. În **Monitorizare live**, redarea primei zile pornește automat la 120×. Bara arată progresul până la închidere. Poți pune pauză, continua din același moment și schimba viteza între 1× și 480×. Harta, camerele și alertele simulate urmăresc aceeași oră. La final, **Reia ziua** pornește din nou de la deschidere. În Rapoarte poți urmări evoluția publicului pe 5, 15 sau 60 de minute. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
+În Panou general verifici configurația și artiștii principali. În **Monitorizare live**, redarea primei zile pornește automat la 120×. Bara arată progresul până la închidere. Poți pune pauză, continua din același moment și schimba viteza între 1× și 480×. Harta, camerele și alertele simulate urmăresc aceeași oră. La final, **Reia ziua** pornește din nou de la deschidere. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
 
-În **Monitorizare live**, selectează o cameră pe harta GIS 2D pentru a vedea zona în panoul video. Deschide o alertă de pe hartă sau din lista de alerte active. Bulele arată densitatea estimată pe suprafața pietonală, iar pe alei indică vârful local. Galbenul apare de la 1,5 pers./m² și roșul de la 3 pers./m². Dacă lipsește semnalul sau suprafața nu este cunoscută, zona rămâne fără valoare numerică. Animația publicului rămâne în **Harta simulării**.
+În **Monitorizare live**, comută între **Alerte** și **Densitate** deasupra hărții GIS 2D. Redarea continuă de la aceeași oră și păstrează viteza sau pauza. În **Alerte**, selectează o cameră pentru a vedea zona în panoul video sau deschide un incident de pe hartă ori din listă.
+
+În **Densitate**, cercurile și lista arată estimările în persoane pe metru pătrat. Alertele continuă să fie înregistrate în fundal. Selectează un cerc sau numele zonei ca să o evidențiezi. Cercurile au dimensiune și poziție fixe pe hartă. Numărul și culoarea se actualizează odată cu măsurătorile. Fiecare poartă are propria estimare. Selectează o alee pentru a localiza vârful de densitate. După o aglomerare, aleea rămâne vizibilă încă patru minute de festival, cu valoarea curentă. Galbenul apare de la 1,5 pers./m² și roșul de la 3 pers./m². Dacă lipsește semnalul sau suprafața nu este cunoscută, zona rămâne fără valoare numerică. Animația publicului rămâne în **Harta simulării**.
 
 Exemplul NIBIRU simulează 30 de camere fixe și o singură dronă. Camerele fixe actualizează numărătorile la 5 secunde. În transmisia accelerată, alertele urmăresc inclusiv bariera feroviară, ocuparea zonelor și întreruperile de semnal. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
 
-În **Camere**, imaginea dronei apare lângă cele șase zone. Selectează o zonă pentru a o vedea pe tot ecranul sau un artist pentru profil, scenă, intervalul concertului și publicul estimat. Portretele folosesc datele din profilul Deezer și, pentru artiștii primei zile, adrese foto de rezervă. Dacă imaginile nu sunt disponibile, apar inițialele.
+În **Camere**, vederea aeriană apare lângă șase miniaturi 3D de pe stâlpi. Selectează o zonă și apoi camera din **Sursă video**. Unghiul, înălțimea și sectorul urmăresc camera respectivă, inclusiv în ecran complet. Selectează un artist pentru profil, scenă, intervalul concertului și publicul estimat. Portretele folosesc datele din profilul Deezer și, pentru artiștii primei zile, adrese foto de rezervă. Dacă imaginile nu sunt disponibile, apar inițialele.
 
-**Detalii aeriene 8×.** În Monitorizare live, Camere și Alerte, cele șase zone împart un singur decupaj de 752 × 560 px. Modelul de super-rezoluție reconstruiește 64 de subpixeli pentru fiecare pixel sursă, într-o imagine de 6016 × 4480 px. Numărătorile și alertele sunt independente de imaginea reconstruită.
+**Detalii aeriene 8×.** În Monitorizare live, cele șase zone împart un singur decupaj de 752 × 560 px. Modelul de super-rezoluție reconstruiește 64 de subpixeli pentru fiecare pixel sursă, într-o imagine de 6016 × 4480 px. Numărătorile și alertele sunt independente de imaginea reconstruită.
 
 Procesarea rulează local într-un Web Worker. La încărcare, browserul afișează cadrul sursă sau o previzualizare din `public/media/day-details` până la decodarea rezultatului. Rezultatele pentru seria inclusă se păstrează în IndexedDB când este disponibil. Pentru seriile personale și arhiva serverului, aplicația păstrează în memorie ultimele trei detalii. Un browser fără suport pentru procesare păstrează imaginea disponibilă. Nu se fac cereri de generare către un serviciu AI.
 
@@ -92,7 +112,9 @@ Dacă modifici configurația, datele fiecărei fotografii rămân cele de la sal
 
 Pornește serverul local prin `Porneste-Festival-Twin.cmd`. Dacă era deja pornit la actualizarea codului, oprește-l cu Ctrl+C și deschide din nou lansatorul. Fișierul HTML deschis direct funcționează doar pentru vizualizarea demo. Serverul folosește aceeași cheie `OPENROUTER_API_KEY` ca asistentul GIS. Setările de generare a imaginilor rămân pe server.
 
-În profilul Administrator deschide o zonă din **Camere** și extinde **Generare opțională de cadre AI** în detaliile sursei. Alege sursa și o serie de 10 până la 15 cadre. Camerele pe stâlp oferă doar imagini color. Drona are serii separate pentru Color și Termoviziune. Cu **Generează seria** pornești pregătirea imaginilor pentru sursa și modul alese. Fiecare imagine generată consumă credit OpenRouter.
+Pentru o singură imagine, alege o cameră pe stâlp din **Camere** cu profilul Administrator. În lipsa unui incident, selectarea și schimbarea sursei afișează numai previzualizarea 3D locală. Pentru o alertă activă, camera asociată arată cadrul incidentului și ora primei detecții. **Generează cadrul AI** cere o singură imagine color, cu perspectiva, vremea, ora și numărătorile sectorului la apăsare. Comanda poate consuma credit OpenRouter. Poți reveni la **Model 3D** sau redeschide rezultatul din sesiune. Generarea unui cadru individual nu pornește analiza video ori o serie. Modelul se poate configura separat prin `OPENROUTER_POLE_IMAGE_MODEL`.
+
+Pentru o serie, extinde **Generare în serie** pe stâlp sau **Generare opțională de cadre AI** pe dronă. Alege sursa și o serie de 10 până la 15 cadre. Camerele pe stâlp oferă doar imagini color. Drona are serii separate pentru Color și Termoviziune. Cu **Generează seria** pornești pregătirea imaginilor pentru sursa și modul alese. Fiecare imagine generată consumă credit OpenRouter.
 
 Pentru planul NIBIRU, fiecare cerere descrie festivalul Beach, Please! din stațiunea NIBIRU, Costinești, pe litoralul Mării Negre. Camerele fixe folosesc estimări pentru sectorul și zona urmărite. Drona folosește proiecția întregului plan, pozițiile zonelor și estimările disponibile pentru fiecare. Alte planuri importate folosesc propriile date geografice.
 

@@ -38,7 +38,7 @@ export function demoIssues(monitor){
  if(live?.ended)return result
  if(live?.barrier){
    const {start,end,trains}=live.barrier
-   result.push({key:'rail',barrierEnd:end,discrete:true,id:'rail-'+start,title:'Barieră coborâtă',site:'Trecere la nivel',when:time(start),zone:7,
+   result.push({key:'rail',minute:start,barrierEnd:end,discrete:true,id:'rail-'+start,title:'Barieră coborâtă',site:'Trecere la nivel',when:time(start),zone:7,
     desc:trains.map(t=>t.name+' la '+t.time).join(' · ')+'. Traversarea este blocată până la '+time(end)+'.',
     level:'Critică',color:colors[4],icon:TrainFront,team:'Echipă acces'})
  }
@@ -60,7 +60,7 @@ export function demoIssues(monitor){
      start--
    }
    const title=zone===5?'Densitate ridicată':zone===3?'Aglomerație la servire':'Capacitate atinsă'
-   result.push({key:'crowd-'+zone,id:'crowd-'+zone+'-'+start,title,site,zone,when:time(start),
+   result.push({key:'crowd-'+zone,minute:start,id:'crowd-'+zone+'-'+start,title,site,zone,when:time(start),
     desc:'Aproximativ '+fmt(z.n)+' de persoane. '+(zone===5?'Densitatea locală a atins '+z.v+'% din prag.':'Ocupare estimată de '+z.v+'% din capacitatea de '+fmt(z.cap)+' persoane.'),
     level:critical?'Critică':'Ridicată',color:colors[critical?4:2],icon:critical?Users:Activity,team:'Coordonare teren'})
  }

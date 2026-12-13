@@ -25,8 +25,8 @@ export function twinGeometry(plan){
   return {shapes,landmarks,unproject,rail:railGeometry(shapes,landmarks[4]),ground:shapes.filter(s=>!s.height),solids:shapes.filter(s=>s.height),project}
 }
 
-export function crowdLayout(plan,geometry){
-  return withLanes(plan,geometry,pedestrianLayout(plan,geometry.project))
+export function crowdLayout(plan,geometry,lanes){
+  return withLanes(plan,geometry,pedestrianLayout(plan,geometry.project),lanes)
 }
 export const cameraHome={angle:-.13,zoom:1,dx:0,dy:0,flat:false,all:false}
 export function cameraView(geometry,camera,width,height){

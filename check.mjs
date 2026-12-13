@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import {createRequire} from 'node:module'
 import './check-carto.mjs'
 import './check-camera.mjs'
+import './check-alert-frame.mjs'
 import './check-day-camera-plan.mjs'
 import './check-day-archive.mjs'
 import './check-day-client.mjs'
@@ -13,6 +14,7 @@ import './check-vision.mjs'
 import './check-photo-geo.mjs'
 import './check-photo-live.mjs'
 import './check-forecast.mjs'
+import './check-parallel.mjs'
 import './check-pedestrians.mjs'
 import './check-notices.mjs'
 import './check-simulation-events.mjs'
@@ -20,6 +22,31 @@ import './check-motion.mjs'
 import './check-entrance.mjs'
 import './check-render-crowd.mjs'
 import {cameraRevision} from './src/festival/camera-profile.js'
+import {afterPagePaint} from './src/festival/page-change.js'
+{
+ const frames=new Set(),timeouts=new Set(),pages=[]
+ const host={
+  requestAnimationFrame(fn){frames.add(fn);return fn},cancelAnimationFrame(fn){frames.delete(fn)},
+  setTimeout(fn){timeouts.add(fn);return fn},clearTimeout(fn){timeouts.delete(fn)}
+ }
+ function tick(queue){for(const fn of [...queue]){queue.delete(fn);fn()}}
+ const cancel=afterPagePaint(()=>pages.push('camere'),host)
+ tick(frames)
+ assert.deepEqual(pages,[])
+ cancel()
+ afterPagePaint(()=>pages.push('alerte'),host)
+ tick(frames)
+ assert.deepEqual(pages,[])
+ tick(frames)
+ assert.deepEqual(pages,['alerte'])
+ assert.equal(timeouts.size,0)
+ afterPagePaint(()=>pages.push('live'),host)
+ tick(timeouts)
+ tick(frames)
+ assert.equal(frames.size,0)
+ assert.deepEqual(pages,['alerte','live'])
+ console.log('OK: page indicator paints first, pending navigation cancels, background fallback opens once')
+}
 const require=createRequire(import.meta.url)
 function bundle(entry){
 const {outputFiles}=esbuild.buildSync({stdin:{contents:entry,resolveDir:process.cwd(),loader:'jsx'},platform:'node',bundle:true,loader:{'.geojson':'json','.css':'empty'},write:false,packages:'external',format:'cjs'})
@@ -487,6 +514,9 @@ console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage
  assert.match(unstarted,/10 cadre · aprox. 3 h/)
  assert.match(unstarted,/la 20 de minute/)
  const paused=renderFeed(pole,'thermal')
+ assert.match(paused,/Generează cadrul AI/)
+ assert.match(paused,/Model 3D/)
+ assert.doesNotMatch(paused,/Detaliu din imaginea dronei|aerial-window|day-1-thermal/)
  assert.match(paused,/Estimări simulate · 22:38:22/)
  assert.doesNotMatch(paused,/Cadrul 9|Cadru afișat|type="range"|>Pauză<|>Redă</)
  assert.match(paused,/10 cadre generate/)
@@ -731,6 +761,8 @@ const cameraPage=renderPage('camere')
 assert.doesNotMatch(cameraPage,/Adaugă cameră|Simulează cadre AI|zone · .*camere fixe|Vezi originalul|AI [48]×|>Toate<|>Online</)
 assert.match(cameraPage,/Imaginile sunt generate cu AI/)
 assert.equal((cameraPage.match(/class="camera-view camera-tile"/g)||[]).length,6)
+assert.equal((cameraPage.match(/class="pole-id"/g)||[]).length,6)
+assert.doesNotMatch(cameraPage,/aerial-window/)
 assert.equal((cameraPage.match(/aria-label="Profil artist · /g)||[]).length,3)
 assert.equal((cameraPage.match(/<img class="portrait avatar/g)||[]).length,3)
 assert.match(cameraPage,/Un cadru la 20 min/)
@@ -897,7 +929,9 @@ assert.match(landing,/30 de camere fixe · 1 dronă/)
 assert.match(landing,/Capete de afiș.*David Guetta.*Martin Garrix.*Alan Walker/s)
 assert.equal((landing.match(/class="stage-poster"/g)||[]).length,3)
 assert.doesNotMatch(landing,/Evoluția publicului|Asistent GIS|Acum pe scenă|Ocuparea scenelor/)
-assert.match(renderPage('raport'),/Evoluția publicului/)
+assert.match(renderPage('raport'),/Simulări paralele/)
+assert.match(renderPage('laborator'),/216 simulări/)
+assert.doesNotMatch(landing,/Rapoarte|href="#raport"/)
 {
  const review=bundle(`
   export * from './src/festival/configuration'
@@ -1041,8 +1075,8 @@ assert.doesNotMatch(planningScreen,/sim-scenarios|Compară scenarii|>Scenarii</)
 assert.match(planningScreen,/aria-label="Cheie API CARTO"/)
 assert.match(planningScreen,/type="password"[^>]+placeholder="Introdu cheia pentru conectare directă"/)
 assert.doesNotMatch(planningScreen,/id="sim-scenarios"/)
-const planning=['configurare','simulare'],realtime=['live','camere','alerte']
-const pages=['acasa','teren','program',...planning,...realtime,'raport','echipa']
+const planning=['configurare','simulare','laborator'],realtime=['live','camere','alerte']
+const pages=['acasa','teren','program',...planning,...realtime,'echipa']
 assert.deepEqual(navLinks(landing.match(/<div id="nav-simulare">.*?<\/div>/s)[0]),planning)
 assert.deepEqual(navLinks(landing.match(/<div id="nav-live">.*?<\/div>/s)[0]),realtime)
 for(const name of pages){
@@ -1076,7 +1110,7 @@ try{
   assert.ok(renderPage('simulare').includes('Lipsesc zonele'))
   assert.ok(renderPage('live').includes('nu include scene'))
   assert.match(renderPage('camere'),/Întregul festival/)
-  for(const name of ['acasa','camere','raport','alerte']){
+  for(const name of ['acasa','camere','laborator','alerte']){
     assert.doesNotMatch(renderPage(name),/NaN|undefined|Infinity/)
   }
 }finally{delete global.localStorage}

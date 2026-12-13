@@ -12,7 +12,7 @@
  .camera-view .generated-frame{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;z-index:-1}
  .camera-view .live,.camera-view .cam-time,.camera-view .frame-caption{color:white;background:#0a0a13c9;border:1px solid #ffffff24;font-variant-numeric:tabular-nums}
  .camera-view .frame-caption{font-size:.72rem;bottom:10px;left:11px;padding:3px 7px}
- .cam .camera-view,.zone-picture .camera-view{aspect-ratio:16/9}
+ .cam .camera-view{aspect-ratio:16/9}
  .cam>.between{gap:6px;flex-wrap:wrap}
  .drone-panel{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);align-items:center;gap:clamp(22px,3vw,54px);padding:0;overflow:hidden}
  .drone-panel .camera-view{aspect-ratio:16/9;border-radius:0;text-align:left}
@@ -31,8 +31,21 @@
   .drone-details{padding:16px}
   .drone-details p{max-width:none}
  }
- .zone-picture{display:block;width:100%;min-width:0}
- .zone-picture .live{max-width:56%;overflow:hidden;text-overflow:ellipsis}
+ .camera-tile .pole-id,.pole-busy{position:absolute;background:#0a0a13cc;border:1px solid #ffffff24;color:#fff;border-radius:6px;line-height:1.3}
+ .camera-tile .pole-id{top:8px;left:9px;font-size:10px;font-weight:650;padding:3px 6px;font-variant-numeric:tabular-nums}
+ .pole-busy{display:flex;align-items:center;gap:7px;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;padding:8px 12px}
+ @media(prefers-reduced-motion:no-preference){
+  .pole-busy svg{animation:pole-loading 1s linear infinite}
+ }
+ @keyframes pole-loading{to{transform:rotate(360deg)}}
+ .pole-actions,.pole-create,.pole-views{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+ .pole-actions:not(:empty){margin-top:14px;justify-content:space-between}
+ .pole-create small{color:var(--muted);font-size:.77rem}
+ .pole-create .btn{font-size:.86rem;min-height:38px;gap:8px}
+ .pole-views{padding:3px;border-radius:12px;background:var(--control);gap:3px}
+ .pole-views button{font-size:.8rem;border-radius:9px;padding:7px 10px;color:var(--muted)}
+ .pole-views button[aria-pressed=true]{color:var(--accent);background:var(--card);box-shadow:0 1px 5px #0001}
+ .monitor-screen>.studio-error{margin-top:8px;font-size:.8rem}
  .dialog.camera{width:min(1080px,96vw);max-height:95dvh}
  .dialog.camera .dialog-top{padding:10px 20px}
  .dialog.camera .dialog-body{padding:20px;display:block}

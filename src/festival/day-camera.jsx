@@ -102,7 +102,7 @@ export function DayCamera({scene,mode,choose,openMode,children}){
   <LiveDrone frames={current.frames} thermal={thermal}>{children}</LiveDrone>
   <LiveStats/>
   <div className="camera-notice">
-   <small>Imaginile sunt generate cu AI pentru demonstrație. Un cadru la {frameInterval/60} min. Numărătorile sunt simulate.</small>
+   <small>Dronă · Imaginile sunt generate cu AI pentru demonstrație. Un cadru la {frameInterval/60} min. Camere fixe · Previzualizare 3D. Numărătorile sunt simulate. Cadrele incidentelor se generează automat pentru administratori și pot consuma credit AI.</small>
    <button className="link row" onClick={()=>open('method')}><Info size={14}/>Cum estimăm</button>
   </div>
   <details className="live-library">

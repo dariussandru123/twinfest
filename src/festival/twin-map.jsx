@@ -2,12 +2,12 @@ import React,{useEffect,useMemo,useRef,useState,useLayoutEffect} from 'react'
 import {Play,ChevronLeft,ChevronRight,EyeOff,Eye,TrainFront,AlertTriangle,CloudLightning,ThermometerSun,CloudRain,Check,Plus,Minus,Maximize,RotateCw,Footprints,Clock3,UsersRound,X} from 'lucide-react'
 import {Gate,Drinks,Stage,Focus,Wave} from '../signs'
 import {useUI,fmt,time} from './ui'
-import {cameraHome,cameraView,twinGeometry,crowdLayout,canvasContext,drawSite,drawBuildings,drawCrowds,zoneColor,groupRadius} from './twin-geometry'
+import {cameraHome,cameraView,twinGeometry,canvasContext,drawSite,drawBuildings,drawCrowds,zoneColor,groupRadius} from './twin-geometry'
 import {rasterLayer} from '../basemap'
 import {mountTwinBasemap,twinBasemapCamera} from '../map'
 import {BackgroundPicker,Credit,useBackground} from '../map-background'
 import {useMapGestures} from './map-gestures'
-import {crowdMotion} from './crowd-motion'
+import {prepareCrowd} from './prepared-crowd'
 import {showNotices} from './show-notices'
 import {collectPlaces,visitsByPlace,projectPlaces,hitPlace} from './locations'
 import {PlaceLayer} from './place-layer'
@@ -140,8 +140,8 @@ export function useTwin(result){
 }
 export function usePlanTwin(plan,result){
   const terrain=useMemo(()=>plan?twinGeometry(plan):null,[plan])
-  const layout=useMemo(()=>!plan||typeof document==='undefined'?null:crowdLayout(plan,terrain),[plan,terrain])
-  const motion=useMemo(()=>crowdMotion(result,layout),[layout,result])
+  const {layout,motion}=useMemo(()=>!plan||typeof document==='undefined'?{layout:null,motion:null}:
+    prepareCrowd(plan,terrain,result),[plan,terrain,result])
   const geometry=useMemo(()=>{
     if(!layout?.entrances?.length)return terrain
     const landmarks=terrain.landmarks.slice()

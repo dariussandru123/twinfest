@@ -6,6 +6,21 @@
 }
 body {margin:0}
 .festival {min-height:100dvh}
+@scope (.festival) to (.gis) {
+  .page-loading{position:fixed;inset:0 0 auto var(--side);z-index:12;pointer-events:none;display:grid;justify-items:center;gap:12px}
+  .page-progress{width:100%;height:3px;overflow:hidden}
+  .page-progress:before{content:'';display:block;width:45%;height:100%;background:linear-gradient(90deg,transparent,#e73e93,var(--pink),transparent);animation:page-sweep 2s ease-in-out infinite}
+  .page-loading-label{display:flex;align-items:center;gap:9px;max-width:94%;padding:9px 15px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--light);box-shadow:0 4px 20px #210c201a;font-size:13px;font-weight:600;line-height:1.35;animation:page-appear 100ms 120ms both;will-change:opacity}
+  .page-loading-label svg{color:var(--accent);animation:page-spin .78s linear infinite}
+  @keyframes page-sweep{from{transform:translateX(-80%)}to{transform:translateX(220%)}}
+  @keyframes page-appear{from{opacity:0}to{opacity:1}}
+  @keyframes page-spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){
+    .page-progress:before,.page-loading-label svg{animation:none}
+    .page-loading-label{animation-duration:0s}
+  }
+  @media print{.page-loading{display:none}}
+}
 .festival > .shell > .gis {
   position:fixed;
   inset:0 0 0 var(--side);

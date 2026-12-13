@@ -355,7 +355,7 @@ export function crowdMotion(result,layout){
       return {index:i===0?GATE:8,name:g.name,n,cap,v:percentage(n,cap),gate:g.lane.gate}
     }):[]
     const hot=includeLanes?pressure.filter(l=>l.id!=='central'&&l.sustained>=80):[]
-    return {...frame,zones,total,hot,gates}
+    return {...frame,zones,total,hot,gates,lanePeaks:includeLanes?pressure:undefined}
   }
   return {sample,activity,countFrame,tracks,railSchedule,size,lanes:layout.lanes,walkable:layout.walkable}
 }
