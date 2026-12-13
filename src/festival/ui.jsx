@@ -3,6 +3,7 @@ import React,{createContext,useContext} from 'react'
 import {ChevronDown,CheckCircle2,ChevronRight,Sparkles,TrainFront} from 'lucide-react'
 import {CLOCK_ORIGIN,clock} from './monitoring'
 import {LIVE_DAY} from './live-feed'
+import {portraits} from './artist-portraits'
 
 export const UI=createContext(null)
 export const useUI=()=>useContext(UI)
@@ -37,7 +38,7 @@ export function demoIssues(monitor){
  if(live?.ended)return result
  if(live?.barrier){
    const {start,end,trains}=live.barrier
-   result.push({id:'rail-'+start,title:'Barieră coborâtă',site:'Trecere la nivel',when:time(start),zone:7,
+   result.push({key:'rail',barrierEnd:end,discrete:true,id:'rail-'+start,title:'Barieră coborâtă',site:'Trecere la nivel',when:time(start),zone:7,
     desc:trains.map(t=>t.name+' la '+t.time).join(' · ')+'. Traversarea este blocată până la '+time(end)+'.',
     level:'Critică',color:colors[4],icon:TrainFront,team:'Echipă acces'})
  }
@@ -45,13 +46,13 @@ export function demoIssues(monitor){
    const site=z.name,zone=z.index
    if(z.n===null){
      const t=z.sources[0].t,when=clock(t,true)
-     result.push({id:'loss-'+zone+'-'+t,title:'Semnal video întrerupt',desc:'Ultimul cadru de la '+z.sources[0].id+' a sosit la '+when+'. Zona a fost exclusă din estimare.',site,when,level:'Tehnică',color:colors[3],icon:Video,team:'Echipă tehnică',zone})
+     result.push({key:'loss-'+zone,discrete:true,id:'loss-'+zone+'-'+t,title:'Semnal video întrerupt',desc:'Ultimul cadru de la '+z.sources[0].id+' a sosit la '+when+'. Zona a fost exclusă din estimare.',site,when,level:'Tehnică',color:colors[3],icon:Video,team:'Echipă tehnică',zone})
      continue
    }
    const limit=zone===3?80:100
    if(z.v<limit)continue
    const critical=z.v>=100
-   // Scope acknowledgements to a single episode and severity.
+   // This timestamp describes the reading. The log keeps the first alert time.
    let start=live?.minute??now
    while(model&&start>model.result.open){
      const prev=model.read(start-1).zones.find(r=>r.index===zone)
@@ -59,7 +60,7 @@ export function demoIssues(monitor){
      start--
    }
    const title=zone===5?'Densitate ridicată':zone===3?'Aglomerație la servire':'Capacitate atinsă'
-   result.push({id:'crowd-'+zone+'-'+start,title,site,zone,when:time(start),
+   result.push({key:'crowd-'+zone,id:'crowd-'+zone+'-'+start,title,site,zone,when:time(start),
     desc:'Aproximativ '+fmt(z.n)+' de persoane. '+(zone===5?'Densitatea locală a atins '+z.v+'% din prag.':'Ocupare estimată de '+z.v+'% din capacitatea de '+fmt(z.cap)+' persoane.'),
     level:critical?'Critică':'Ridicată',color:colors[critical?4:2],icon:critical?Users:Activity,team:'Coordonare teren'})
  }
@@ -70,10 +71,11 @@ export function Photo({i,className='',size,style}){
 }
 const initials=name=>String(name||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()
 // Deezer picture when the artist was found, a demo portrait when a set has one, a sparkle for a special moment, otherwise initials.
-export function Avatar({set,size=36,className=''}){
+export function Avatar({set,size=36,className='',portrait=false}){
+ const [failed,fail]=React.useState([])
  if(set?.kind==='event')return <span aria-hidden="true" className={'portrait avatar moment '+className} style={{width:size,height:size}}><Sparkles size={Math.round(size*.55)}/></span>
- const picture=set?.pop?.deezer?.picture
- if(picture)return <img className={'portrait avatar '+className} src={picture} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" style={{width:size,height:size}}/>
+ const picture=[set?.pop?.deezer?.picture,portrait&&portraits.get(set?.name)].find(url=>url&&!failed.includes(url))
+ if(picture)return <img className={'portrait avatar '+className} src={picture} onError={()=>fail(list=>[...list,picture])} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" style={{width:size,height:size}}/>
  if(Number.isInteger(set?.photo))return <Photo i={set.photo} size={size} className={'portrait '+className}/>
  return <span aria-hidden="true" className={'portrait avatar initials '+className} style={{width:size,height:size,fontSize:Math.round(size*.36)}}>{initials(set?.name)}</span>
 }
@@ -120,13 +122,23 @@ export function Stages({compact=false}){
  </button>
  })}</div>
 }
+export const alertTime=minute=>time(minute)+(minute>=1440?' +1':'')
+export function recoveryNote(item,state){
+ const {title,since,due}=item.recovery
+ const note=title+' la '+alertTime(since)
+ if(state?.automaticAt!=null)return note+' · Rezolvată automat la '+alertTime(state.automaticAt)
+ return state?.state==='Rezolvată'?note:note+' · Se închide automat la '+alertTime(due)
+}
 export function Alerts({data,compact=false}){
  const {open,status}=useUI()
  return <div className="alerts">{data.map(item=>{
  const {id,title,site,when,icon:Icon,color,level}=item
  return <button className="alert" key={id} onClick={()=>open('alert',id)}>
  <span className="symbol" style={{'--tone':color}}><Icon size={19}/></span>
- <div className="grow"><strong>{title}</strong><p>{site} · {when}</p></div>
+ <div className="grow"><strong>{title}</strong><p>{site} · {when}{item.exercise&&' · Exercițiu'}</p>
+  {item.recovery&&<small className="alert-recovery">{recoveryNote(item,status[id])}</small>}
+  {item.review&&status[id]?.state!=='Rezolvată'&&<small className="ops-followup">De verificat · Ultima detecție la {item.lastWhen}</small>}
+ </div>
  {!compact&&<span className="assignee">{status[id]?.team||item.team}</span>}
  <Tag c={status[id]?.state==='Rezolvată'?colors[1]:color}>{status[id]?.state||level}</Tag><ChevronRight size={17}/>
  </button>

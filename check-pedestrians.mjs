@@ -18,6 +18,7 @@ const buildTime=performance.now()-buildStart
 assert.ok(Math.hypot(...demo.door.map((v,i)=>v-geometry.landmarks[4][i]))<2)
 for(let i=0;i<6;i++){
  assert.ok(demo.connected(i))
+ assert.ok(Number.isFinite(demo.areas[i])&&demo.areas[i]>0,'Missing walkable area for live zone '+i)
  assert.equal(demo.clouds[i].length,Math.ceil(capacities[i]/3))
  for(let j=0;j<i;j++){
   assert.ok(demo.route(i,j).length>=2)

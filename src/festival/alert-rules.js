@@ -90,23 +90,81 @@ export function demoIssues(monitor){
   return result
 }
 
-// Gives each occurrence of an alert its own id and start time, and resolves it once its readings
-// stay normal for `grace` seconds. `store` is kept by the caller between calls; repeated calls
-// with the same reading are idempotent.
-export function trackIssues(store,detected,at,{grace=30,prefix=''}={}){
-  store.open??=new Map();store.closed??=[]
-  for(const d of detected){
-    let entry=store.open.get(d.key)
-    if(!entry){entry={id:prefix+d.key+'@'+at,onset:at};store.open.set(d.key,entry)}
-    if(at>=(entry.seen??-Infinity)){entry.issue=d;entry.seen=at}
+// Only confirmed, reversible conditions use the festival clock. A missing
+// reading alone is not confirmation. Other issues stay open for review.
+export const REVIEW_MS=30000
+export const RECOVERY_MINUTES=3
+
+function recoveryFor(item,monitor){
+  const {minute,barrier,ended}=monitor.live
+  const previous=item.recovery?.since
+  const since=previous<=minute?previous:minute
+  if(item.key==='live:rail'){
+    // The schedule merges overlapping train passages. Use the actual end
+    // of the interval even if the tab skipped a few virtual minutes.
+    const end=item.barrierEnd??monitor.model?.result.barriers.find(b=>'rail-'+b.start===item.sourceId)?.end
+    if(barrier&&(end==null||end+RECOVERY_MINUTES>barrier.start))return null
+    if(ended&&end>minute)return null
+    return {since:end<=minute?end:since,title:'Barieră ridicată'}
   }
-  for(const [key,entry] of store.open){
-    if(!detected.some(d=>d.key===key)&&at-entry.seen>=grace){
-      store.open.delete(key)
-      store.closed.unshift({...entry,cleared:at})
+  if(item.key==='live:loss-'+item.zone){
+    const zone=monitor.zones.find(z=>z.index===item.zone)
+    if(zone?.n==null||!zone.sources.length||!zone.sources.every(s=>s.online))return null
+    return {since,title:'Semnal video restabilit'}
+  }
+  return null
+}
+
+export function advanceAlertLog(previous,detected,status,at,monitor){
+  let next=status
+  const {demo,minute}=monitor.live
+  // The exercise has a different clock. Never compare its time to a live incident.
+  const prior=demo?previous:previous.map(item=>{
+    if(status[item.id]?.state==='Rezolvată'||!item.discrete)return item
+    const recovery=recoveryFor(item,monitor)
+    if(!recovery)return item.recovery?{...item,recovery:null}:item
+    recovery.due=recovery.since+RECOVERY_MINUTES
+    if(minute>=recovery.due){
+      if(next===status)next={...status}
+      next[item.id]={state:'Rezolvată',team:status[item.id]?.team||item.team,automaticAt:recovery.due}
     }
-  }
-  const view=(e,cleared)=>({...e.issue,id:e.id,onset:e.onset,when:clock(e.onset,true),
-    ...(cleared?{cleared:e.cleared,desc:e.issue.desc+' Valorile au revenit la normal la '+clock(e.cleared,true)+'.'}:{})})
-  return {open:[...store.open.values()].sort((a,b)=>b.onset-a.onset).map(e=>view(e)),closed:store.closed.map(e=>view(e,true))}
+    if(item.recovery?.since===recovery.since)return item
+    return {...item,recovery,review:false,quietSince:item.quietSince??at}
+  })
+  // Preserve the array when nothing changed so a quiet timelapse doesn't rewrite the journal.
+  const rows=prior.every((item,i)=>item===previous[i])?previous:prior
+  return {issues:trackIssues(rows,detected,next,at),status:next}
+}
+
+export function trackIssues(previous,detected,status,at){
+  const pending=new Map(detected.map(d=>[d.key,d]))
+  const latest=new Set()
+  let changed=false
+  const rows=previous.map(item=>{
+    // Earlier occurrences stay in the journal unchanged.
+    if(latest.has(item.key))return item
+    latest.add(item.key)
+    const reading=pending.get(item.key)
+    const quiet=item.quietSince!=null&&at-item.quietSince>=REVIEW_MS
+    const resolved=status[item.id]?.state==='Rezolvată'
+    if(!reading){
+      if(item.recovery)return item
+      if(item.quietSince!=null&&(!quiet||item.review))return item
+      changed=true
+      return {...item,quietSince:item.quietSince??at,review:quiet}
+    }
+    const escalated=reading.level==='Critică'&&item.level!=='Critică'
+    // A distinct scheduled train or a fresh outage has its own occurrence.
+    if(resolved&&(status[item.id].automaticAt!=null||quiet||escalated||(reading.discrete&&reading.id!==item.sourceId)))return item
+    pending.delete(item.key)
+    if(resolved&&item.quietSince==null)return item
+    changed=true
+    if(resolved)return {...item,quietSince:null,review:false}
+    // Keep position, owner, first timestamp and highest severity through brief
+    // oscillations. Only the latest reading and its timestamp are refreshed.
+    const peak=item.level==='Critică'?{level:item.level,color:item.color,icon:item.icon,title:item.title}:null
+    return {...reading,...peak,id:item.id,when:item.when,sourceId:reading.id,onset:item.onset,restored:item.restored}
+  })
+  const fresh=[...pending.values()].map(d=>({...d,sourceId:d.id,id:d.key+'@'+at,onset:at}))
+  return fresh.length?[...fresh,...rows]:changed?rows:previous
 }

@@ -25,7 +25,7 @@ const folder = new URL('./dist/', import.meta.url)
 
 async function respond(req, res) {
   const path = req.url.split('?')[0]
-  const still = /^\/media\/day-1(?:-thermal)?\/\d\d-\d\d\.webp$/.test(path)
+  const still = /^\/media\/(?:day-1(?:-thermal)?|day-details\/(?:rgb|thermal))\/\d\d-\d\d\.webp$/.test(path)
   const name = still ? path.slice(1) : files.get(path)
   if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '')) {
     res.writeHead(403).end()

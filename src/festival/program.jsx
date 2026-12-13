@@ -52,20 +52,20 @@ function Popularity({value}){
   return <div className="popscore" title="Popularitate 0–100 din fanii Deezer și ascultătorii Last.fm"><b>{value??'—'}</b><small>popularitate</small></div>
 }
 // What we found about an artist, with the sources and their limits stated plainly.
-export function ArtistFacts({set,onRefresh,busy}){
+export function ArtistFacts({set,onRefresh,busy,embedded=false}){
   const pop=set.pop
   if(!pop)return null
-  const lastfm={found:pop.lastfm&&'Last.fm · '+compact(pop.lastfm.listeners)+' ascultători',nokey:'Last.fm · adaugă LASTFM_API_KEY în .env pentru ascultători',
+  const lastfm={found:pop.lastfm&&'Last.fm · '+compact(pop.lastfm.listeners)+' ascultători',nokey:null,
     missing:'Last.fm · artist negăsit',error:'Last.fm · '+(pop.lastfmError||'eroare')}[pop.lastfmState||(pop.lastfm?'found':'nokey')]
   return <div className="artist-card">
-    <Avatar set={set} size={56}/>
+    {!embedded&&<Avatar set={set} size={56}/>}
     <div className="grow stack sm">
-      <strong>{pop.name||set.name}</strong>
+      {!embedded&&<strong>{pop.name||set.name}</strong>}
       {!pop.found&&<p className="red">Nu am găsit date pentru „{set.name}”. Atracția se setează manual.</p>}
       {pop.approx&&<p className="warn"><AlertTriangle size={14}/> Potrivire aproximativă pentru „{set.name}”. Verifică dacă este artistul corect.</p>}
       <div className="facts">
         {pop.deezer&&<span>Deezer · {compact(pop.deezer.fans)} fani</span>}
-        {pop.found&&<span className={pop.lastfmState==='found'?'':'muted'}>{lastfm}</span>}
+        {pop.found&&lastfm&&(!embedded||pop.lastfm)&&<span className={pop.lastfmState==='found'?'':'muted'}>{lastfm}</span>}
       </div>
       {pop.lastfm?.tags?.length>0&&<div className="row wrap">{pop.lastfm.tags.slice(0,4).map(t=><Tag key={t}>{t}</Tag>)}</div>}
       <div className="row wrap links">
@@ -76,6 +76,27 @@ export function ArtistFacts({set,onRefresh,busy}){
     </div>
     <Popularity value={pop.score}/>
   </div>
+}
+
+export function ArtistProfile({item}){
+ const {monitor,shows,slots,event,open,liveImages}=useUI()
+ const artist=shows.find(a=>a.id===item.id)??item
+ const zone=monitor.zones.find(z=>z.index===artist.s)
+ const audience=React.useMemo(()=>crowds(shows,attendance(event)).get(artist.id)?.count,[shows,event,artist.id])
+ const playing=monitor.live?.shows.some(a=>a.id===artist.id)
+ return <div className="performer-profile stack">
+  <div className="row"><Avatar set={artist} size={86} portrait/>
+   <div><h2>{artist.name}</h2><p>{artist.genre}</p></div>
+  </div>
+  <div className="performance-times">
+   <div><span>Scenă</span><strong>{zone?.name??slots[artist.s]}</strong></div>
+   <div><span>Concert</span><strong>{clockText(artist.start)} – {clockText(artist.end)}</strong></div>
+   {audience!=null&&<div><span>Public estimat</span><strong>{fmt(audience)} persoane</strong></div>}
+   {playing&&zone?.n!=null&&<div><span>Acum în zonă</span><strong>{fmt(zone.n)} persoane</strong></div>}
+  </div>
+  {artist.pop?.found&&<ArtistFacts set={artist} embedded/>}
+  {zone&&<Button onClick={()=>open('camera',{zone:zone.index,mode:liveImages?.mode})}>Vezi camera scenei</Button>}
+ </div>
 }
 
 export function ArtistForm({item}){

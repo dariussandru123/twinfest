@@ -122,7 +122,7 @@ function audience(f,project,grid,radius){
 // Pack the mapped audience floor with separated groups. The exclusion
 // radius adapts to a smaller indoor venue. Shuffling before placement avoids
 // alignment to the grid, and the final ordering fills a widening front.
-function audiencePositions(zone,cells,stage,grid,taken){
+function audiencePositions(zone,cells,stage,grid,taken,areas){
  const {x,y,a,b,width,face}=zone
  const {w,world,unit,edge}=grid
  const fan=[]
@@ -134,6 +134,7 @@ function audiencePositions(zone,cells,stage,grid,taken){
  let seed=12713+stage
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const area=fan.length*unit*unit
+ areas[stage]=area
  // Reserve room for smaller parties on compact floors. At the main stage
  // this works out to roughly one destination per nine square metres.
  const target=Math.max(1000,capacities[stage]/24)
@@ -323,7 +324,7 @@ function router(grid,trees){
 export function pedestrianLayout(plan,project){
  const targets=anchors(plan),clouds=targets.map(()=>[]),paths=targets.map(()=>[])
  const audienceRows=[[],[],[]],stageCells=[]
- const result={clouds,common:[],door:null,connected:()=>false,walk:()=>[],nearby:from=>from,route:(from,to)=>paths[from]?.[to]??[],
+ const result={clouds,areas:targets.map(()=>null),common:[],door:null,connected:()=>false,walk:()=>[],nearby:from=>from,route:(from,to)=>paths[from]?.[to]??[],
   services:[],audience:i=>audienceRows[i]??[],walkable:()=>false}
  const positions=targets.filter(Boolean).map(f=>project(center(f)))
  if(!positions.length)return result
@@ -366,6 +367,7 @@ export function pedestrianLayout(plan,project){
    }
   }
   if(i<3)stageCells[i]=cells
+  else result.areas[i]=cells.length*unit*unit
   if(!cells.length)continue
   let seed=1057+i
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -383,7 +385,7 @@ export function pedestrianLayout(plan,project){
   result.connected=i=>!!gate[zones[i]?.origin]
   const taken=new Array(floor.length)
   for(let i=0;i<3;i++)if(result.connected(i)){
-   audienceRows[i]=audiencePositions(zones[i],stageCells[i],i,grid,taken)
+   audienceRows[i]=audiencePositions(zones[i],stageCells[i],i,grid,taken,result.areas)
   }
   result.services=visitorServices(plan,project,grid,gate)
  }

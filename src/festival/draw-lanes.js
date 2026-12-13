@@ -1,7 +1,8 @@
 // The centreline is fixed in GIS space. Distances along it allow us to show
 // separate hot spots even along a single long alley, independently of zoom.
 const laneCache=new WeakMap()
-const step=6,free=.45,amber=1.5,red=3
+const step=6,free=.45
+export const amber=1.5,red=3
 function loadPercent(density){
   return Math.floor(density<amber?80*density/amber:80+20*(density-amber)/(red-amber))
 }

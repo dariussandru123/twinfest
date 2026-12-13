@@ -283,25 +283,46 @@ console.log('OK: frame intervals, smoothing, overlap, stale and missing coverage
   assert.ok(run.every((h,i)=>h.start>500&&(!i||h.start>run[i-1].start)))
   // Demo pacing: the first alert shows within 20 s of pressing the button, and no gap between new alerts exceeds 75 s.
   for(let seed=1;seed<=25;seed++){
-    const hazards=H.hazardRun(seed*7919,1000,{spots}),store={},onsets=[]
+    const hazards=H.hazardRun(seed*7919,1000,{spots}),onsets=[]
+    let history=[]
     for(let at=1000;at<=hazards.at(-1).start+60;at+=5){
-      for(const i of H.trackIssues(store,H.demoIssues(H.snapshot(at,areas,hazards)),at).open)if(!onsets.includes(i.onset))onsets.push(i.onset)
+      history=H.trackIssues(history,H.demoIssues(H.snapshot(at,areas,hazards)),{},at*1000)
+      for(const i of history)if(!onsets.includes(i.onset/1000))onsets.push(i.onset/1000)
     }
     assert.ok(onsets.length&&onsets[0]-1000<=20,'seed '+seed+': first alert after '+(onsets[0]-1000)+' s')
     const gaps=onsets.slice(1).map((t,i)=>t-onsets[i])
     assert.ok(Math.max(...gaps)<=75,'seed '+seed+': '+Math.max(...gaps)+' s without a new alert')
   }
-  // Tracking: one id per occurrence, auto-resolved after the grace period.
-  const store={},issue={key:'cap-1',title:'x',desc:'d.',level:'Critică'}
-  const first=H.trackIssues(store,[issue],100)
-  assert.equal(first.open[0].id,'cap-1@100')
-  assert.equal(H.trackIssues(store,[issue],100).open.length,1,'idempotent')
-  assert.equal(H.trackIssues(store,[],115).open.length,1,'kept during the grace period')
-  const done=H.trackIssues(store,[],135)
-  assert.equal(done.open.length,0)
-  assert.equal(done.closed[0].id,'cap-1@100')
-  assert.equal(H.trackIssues(store,[issue],200).open[0].id,'cap-1@200','a new occurrence gets a new id')
-  console.log('OK: demo hazards raise and clear their alerts from sensor readings only')
+  // Persistent incidents use wall time for review, never for resolution.
+  const issue={key:'crowd-1',id:'crowd-1-960',when:'16:00',level:'Ridicată',desc:'A'}
+  const first=H.trackIssues([], [issue],{},1000)
+  const id=first[0].id
+  const working={[id]:{state:'În lucru',team:'Dispecerat'}}
+  const stronger={...issue,id:'crowd-1-962',when:'16:02',level:'Critică',desc:'B'}
+  const escalated=H.trackIssues(first,[stronger],working,2000)
+  assert.equal(escalated.length,1)
+  assert.equal(escalated[0].id,id)
+  assert.equal(escalated[0].when,'16:00')
+  assert.equal(escalated[0].desc,'B')
+  const absent=H.trackIssues(escalated,[],working,3000)
+  assert.equal(H.trackIssues(absent,[],working,32999)[0].review,false)
+  const review=H.trackIssues(absent,[],working,33000)
+  assert.ok(review[0].review)
+  const again=H.trackIssues(review,[issue],working,35000)
+  assert.equal(again.length,1)
+  assert.equal(again[0].id,id)
+  assert.equal(again[0].level,'Critică')
+  assert.ok(!again[0].review)
+  const resolved={[id]:{state:'Rezolvată'}}
+  const same=H.trackIssues(again,[issue],resolved,36000)
+  assert.equal(same.length,1,'no immediate duplicate after resolution')
+  const quiet=H.trackIssues(same,[],resolved,37000)
+  const later=H.trackIssues(quiet,[issue],resolved,68000)
+  assert.equal(later.length,2)
+  assert.notEqual(later[0].id,id)
+  assert.equal(later[1].id,id)
+  assert.equal(H.trackIssues(first,[],{},9000000).length,1,'no automatic resolution')
+  console.log('OK: incident detection, stable alerts, review, manual resolution and recurrence')
 }
 // Feed the same saved plan into the real camera selector and frame scheduler.
 // The provider and the clock are local fixtures. Never make a billable call.
@@ -707,8 +728,11 @@ assert.match(renderPage('program'),/Adaugă artist/)
 assert.doesNotMatch(renderPage('echipa'),/Adaugă membru/)
 demoAs('mara')
 const cameraPage=renderPage('camere')
-assert.match(cameraPage,/Adaugă cameră/)
-assert.match(cameraPage,/Simulează cadre AI/)
+assert.doesNotMatch(cameraPage,/Adaugă cameră|Simulează cadre AI|zone · .*camere fixe|Vezi originalul|AI [48]×|>Toate<|>Online</)
+assert.match(cameraPage,/Imaginile sunt generate cu AI/)
+assert.equal((cameraPage.match(/class="camera-view camera-tile"/g)||[]).length,6)
+assert.equal((cameraPage.match(/aria-label="Profil artist · /g)||[]).length,3)
+assert.equal((cameraPage.match(/<img class="portrait avatar/g)||[]).length,3)
 assert.match(cameraPage,/Un cadru la 20 min/)
 assert.equal((cameraPage.match(/Dronă 01/g)||[]).length,1)
 assert.ok(cameraPage.includes('src="media/nibirudroneimg.png"'))
@@ -717,11 +741,20 @@ assert.match(cameraPage,/40 cadre salvate/)
 assert.match(cameraPage,/aria-label="Modul dronei"/)
 assert.match(cameraPage,/<button[^>]*aria-pressed="false"[^>]*>Termoviziune<\/button>/)
 assert.match(cameraPage,/media\/day-1\/16-00.webp/)
-for(const screen of [renderPage('live'),cameraPage]){
+const livePage=renderPage('live')
+assert.match(renderPage('alerte'),/class="hazard-button"/)
+for(const screen of [livePage,cameraPage,renderPage('acasa'),renderPage('simulare')]){
+ assert.doesNotMatch(screen,/class="hazard-button/)
+}
+assert.match(livePage,/role="progressbar" aria-label="Progresul zilei de festival"/)
+assert.match(livePage,/class="ops-toggle"[^>]*>.*?Pauză<\/button>/)
+assert.match(livePage,/aria-label="Viteza redării"[^>]*>.*?selected=""[^>]*>120×/)
+assert.match(cameraPage,/Simulat · 120×/)
+assert.doesNotMatch(cameraPage,/class="ops-player"|>Pauză</)
+for(const screen of [livePage,cameraPage]){
  assert.match(screen,/aria-label="Starea transmisiunii"/)
- assert.match(screen,/Simulat · 120×/)
  assert.match(screen,/Cadru 16:00/)
- assert.doesNotMatch(screen,/Redă ziua 1|Simulare GIS la|Acum 5 min|Acum 15 min|type="range"|Cadrul anterior|Cadrul următor|>Pauză<|NaN|undefined/)
+ assert.doesNotMatch(screen,/Redă ziua 1|Simulare GIS la|Acum 5 min|Acum 15 min|type="range"|Cadrul anterior|Cadrul următor|NaN|undefined/)
 }
 {
  const api=bundle(`
@@ -730,7 +763,9 @@ for(const screen of [renderPage('live'),cameraPage]){
    export {loadTrains} from './src/festival/trains.js'
    export {initialWeather} from './src/festival/conditions'
    export {clock} from './src/festival/monitoring'
-   export {demoIssues} from './src/festival/ui'
+   export {demoIssues,recoveryNote} from './src/festival/ui'
+   export {alertSignals} from './src/festival/use-alert-log'
+   export {advanceAlertLog} from './src/festival/alert-rules'
  `)
  const slots=['Scena A','Scena B','Scena C','Bar','Acces','Alee']
  const result=api.forecast({event:{open:'16:00',close:'05:00',day1:'69000'},slots,day:0,trains:api.loadTrains(),weather:api.initialWeather()[0],shows:[{id:'live',name:'Concert',day:0,s:0,start:1200,end:1290,score:4}]})
@@ -738,6 +773,17 @@ for(const screen of [renderPage('live'),cameraPage]){
  const at=minute=>api.liveSnapshot(model,slots,minute)
  assert.equal(api.liveTime(result,1000,11000),980)
  assert.equal(api.liveTime(result,1000,9000000),1740)
+ const frozen=api.updatePlayback(result,1000,11250)
+ assert.equal(api.liveTime(result,frozen,9000000),980.5)
+ const faster=api.updatePlayback(result,frozen,12000,240)
+ assert.equal(api.liveTime(result,faster,15000),980.5)
+ const resumed=api.updatePlayback(result,faster,16000)
+ assert.equal(api.liveTime(result,resumed,17000),984.5)
+ const slower=api.updatePlayback(result,resumed,17000,30)
+ assert.equal(api.liveTime(result,slower,18000),985)
+ const replay=api.updatePlayback(result,slower,9000000)
+ assert.equal(api.liveTime(result,replay,9001000),960.5)
+ assert.equal(api.liveSnapshot(model,slots,980,null,frozen).live.paused,true)
  assert.equal(api.clock(at(1500).at),'01:00:00')
  assert.equal(api.clock(at(1500).drone.t),'01:00:00')
  assert.equal(at(1201).live.shows[0].name,'Concert')
@@ -752,6 +798,32 @@ for(const screen of [renderPage('live'),cameraPage]){
  assert.equal(api.demoIssues(at(1211)).some(a=>a.zone===7),false)
  assert.equal(at(1740).live.ended,true)
  const incident=api.liveSnapshot(model,slots,1740,{elapsed:30,events:[{kind:'signal',camera:0,start:5,end:95}]})
+ // Automatic resolution uses the simulated minute, including after midnight.
+ const logAt=(log,monitor,stamp=monitor.live.minute*1000)=>api.advanceAlertLog(log?.issues??[],api.alertSignals(monitor),log?.status??{},stamp,monitor)
+ const closed=logAt(null,at(1208))
+ const train=closed.issues.find(a=>a.key==='live:rail')
+ closed.status[train.id]={state:'În lucru',team:'Dispecerat'}
+ const raised=logAt(closed,at(1211))
+ assert.equal(raised.issues.find(a=>a.id===train.id).recovery.due,1214)
+ assert.equal(logAt(raised,at(1211),99999999).status[train.id].state,'În lucru')
+ assert.equal(logAt(raised,incident).status[train.id].state,'În lucru')
+ assert.equal(logAt(raised,at(1213)).status[train.id].state,'În lucru')
+ const done=logAt(raised,at(1214))
+ assert.deepEqual(done.status[train.id],{state:'Rezolvată',team:'Dispecerat',automaticAt:1214})
+ assert.equal(logAt(closed,at(1220)).status[train.id].automaticAt,1214)
+ const nextPassage=logAt(done,at(1545))
+ const laterTrain=nextPassage.issues.find(i=>i.key==='live:rail'&&i.id!==train.id)
+ assert.ok(laterTrain)
+ const afterMidnight=logAt(nextPassage,at(1549))
+ assert.match(api.recoveryNote(afterMidnight.issues.find(i=>i.id===laterTrain.id),afterMidnight.status[laterTrain.id]),/Rezolvată automat la 01:49 \+1/)
+ const interrupted=logAt(null,at(989))
+ const camera=interrupted.issues.find(i=>i.key==='live:loss-5')
+ const back=logAt(interrupted,at(994))
+ assert.ok(!logAt(back,at(996)).status[camera.id])
+ assert.equal(logAt(back,at(997)).status[camera.id].automaticAt,997)
+ const lostAgain=logAt(back,{...at(989),live:{...at(989).live,minute:996}})
+ assert.ok(!lostAgain.issues.find(i=>i.id===camera.id).recovery)
+ assert.ok(!logAt(lostAgain,at(997)).status[camera.id])
  assert.equal(incident.live.rate,1)
  assert.equal(incident.live.ended,false)
  assert.equal(incident.online,30)

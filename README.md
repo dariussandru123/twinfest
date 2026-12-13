@@ -15,7 +15,7 @@ Asistentul GIS, Asistentul AI și generarea de imagini folosesc OpenRouter prin 
 
 ## Hazard demonstrativ
 
-Butonul temporar **Pornește hazardul** din bara de sus pornește o serie de incidente simulate pentru **Timp real**. Seria folosește un ceas separat la viteza normală, începând la 22:30. Transmisiunea accelerată rămâne independentă. Prima alertă apare în aproximativ 15 secunde, următoarele la intervale aleatorii de 25–45 de secunde. Seria se încheie cu ploaie și o avertizare de furtună și durează aproximativ 15 minute. Incidentele modifică doar citirile senzorilor: numărătorile camerelor, stația meteo și termoviziunea dronei. Regulile de alertă le detectează din aceste citiri.
+Butonul **Pornește hazardul**, vizibil doar în bara de sus a paginii **Alerte**, pornește o serie de incidente simulate pentru **Timp real**. Seria folosește un ceas separat la viteza normală, începând la 22:30. Transmisiunea accelerată rămâne independentă. Prima alertă apare în aproximativ 15 secunde, următoarele la intervale aleatorii de 25–45 de secunde. Seria se încheie cu ploaie și o avertizare de furtună și durează aproximativ 15 minute. Incidentele modifică doar citirile senzorilor: numărătorile camerelor, stația meteo și termoviziunea dronei. Regulile de alertă le detectează din aceste citiri.
 
 - **Public peste capacitate**, **Aglomerație la servire** și **Semnal video întrerupt**: alertele inițiale, acum declanșate de incidente.
 - **Golire bruscă a zonei**: publicul unei scene scade cu peste 30% în trei minute, cu toate camerele online.
@@ -25,7 +25,9 @@ Butonul temporar **Pornește hazardul** din bara de sus pornește o serie de inc
 - **Posibilă persoană rănită · termoviziune**: drona vede o semnătură umană (≈35 °C) într-o zonă de vegetație departe de public, aproape de o alee, nemișcată de cel puțin 10 secunde. Este mereu prima alertă din serie. În **Camere** apare secțiunea **Detecție termică**, cu vederea termică a terenului și un zoom ×5 pe tufișuri. Același zoom apare în detaliile alertei.
 - **Avertizare meteo · cod portocaliu**: rafale puternice și evacuare. Alerta arată ce procent din public a plecat. Ieșirea se aglomerează în timpul evacuării.
 
-Fiecare alertă nouă apare ca notificare și în lista de sub clopoțel, iar zona ei pulsează pe harta live. Alerta se rezolvă singură după 30 de secunde de valori normale. Apasă din nou butonul pentru a opri incidentele rămase.
+Fiecare alertă nouă apare în notificări și pe harta live. În timelapse, alerta de barieră se rezolvă automat la 3 minute virtuale după ridicare. O întrerupere video se rezolvă după ce toate camerele din zonă transmit din nou timp de 3 minute virtuale. Pauza oprește numărătoarea. Dacă problema reapare în acest interval, alerta rămâne deschisă. Jurnalul afișează ora rezolvării automate. Celelalte alerte, inclusiv cele din exercițiul de hazard, rămân deschise până când un operator apasă **Marchează ca rezolvată**. Atribuirea către o echipă schimbă starea în **În lucru**. Reaparițiile aceleiași probleme în aceeași zonă actualizează alerta existentă și păstrează ora inițială și responsabilul.
+
+Pentru alertele care necesită confirmare manuală, după 30 de secunde reale fără o nouă detecție, alerta apare cu **De verificat** și un marcaj galben pe hartă. În detalii vezi ora ultimei detecții. Jurnalul se păstrează la reîncărcarea aceleiași file, separat pentru fiecare eveniment. Oprirea exercițiului din **Alerte** oprește incidentele rămase.
 
 ## Simularea publicului
 
@@ -54,9 +56,17 @@ Simularea folosește participanții fiecărei zile și artiștii programați pe 
 
 ## Monitorizare video în demo
 
-În Panou general verifici configurația și artiștii principali. În Monitorizare live și Camere, timpul avansează automat la 120× în prima zi. În Rapoarte poți urmări evoluția publicului pe 5, 15 sau 60 de minute. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
+În Panou general verifici configurația și artiștii principali. În **Monitorizare live**, redarea primei zile pornește automat la 120×. Bara arată progresul până la închidere. Poți pune pauză, continua din același moment și schimba viteza între 1× și 480×. Harta, camerele și alertele simulate urmăresc aceeași oră. La final, **Reia ziua** pornește din nou de la deschidere. În Rapoarte poți urmări evoluția publicului pe 5, 15 sau 60 de minute. Deschide Camere, alege o zonă și apoi o sursă pentru a vedea ora cadrului, estimarea din sector și totalul zonei. În Alerte poți atribui o problemă unei echipe și îi poți actualiza starea.
+
+În **Monitorizare live**, selectează o cameră pe harta GIS 2D pentru a vedea zona în panoul video. Deschide o alertă de pe hartă sau din lista de alerte active. Bulele arată densitatea estimată pe suprafața pietonală, iar pe alei indică vârful local. Galbenul apare de la 1,5 pers./m² și roșul de la 3 pers./m². Dacă lipsește semnalul sau suprafața nu este cunoscută, zona rămâne fără valoare numerică. Animația publicului rămâne în **Harta simulării**.
 
 Exemplul NIBIRU simulează 30 de camere fixe și o singură dronă. Camerele fixe actualizează numărătorile la 5 secunde. În transmisia accelerată, alertele urmăresc inclusiv bariera feroviară, ocuparea zonelor și întreruperile de semnal. Sectoarele, capacitățile și pragurile sunt ipoteze de prezentare, fără calibrare pe teren.
+
+În **Camere**, imaginea dronei apare lângă cele șase zone. Selectează o zonă pentru a o vedea pe tot ecranul sau un artist pentru profil, scenă, intervalul concertului și publicul estimat. Portretele folosesc datele din profilul Deezer și, pentru artiștii primei zile, adrese foto de rezervă. Dacă imaginile nu sunt disponibile, apar inițialele.
+
+**Detalii aeriene 8×.** În Monitorizare live, Camere și Alerte, cele șase zone împart un singur decupaj de 752 × 560 px. Modelul de super-rezoluție reconstruiește 64 de subpixeli pentru fiecare pixel sursă, într-o imagine de 6016 × 4480 px. Numărătorile și alertele sunt independente de imaginea reconstruită.
+
+Procesarea rulează local într-un Web Worker. La încărcare, browserul afișează cadrul sursă sau o previzualizare din `public/media/day-details` până la decodarea rezultatului. Rezultatele pentru seria inclusă se păstrează în IndexedDB când este disponibil. Pentru seriile personale și arhiva serverului, aplicația păstrează în memorie ultimele trei detalii. Un browser fără suport pentru procesare păstrează imaginea disponibilă. Nu se fac cereri de generare către un serviciu AI.
 
 În **Camere → Dronă** vezi tot terenul în același cadru, inclusiv scenele, intrările, campingul și parcările. Drona se deschide în modul **Color**. Când există o fotografie etalon, ea apare înainte de primul cadru generat, fără oră de captură simulată. Poți compara imaginea cu **GIS 3D** sau comuta pe **Termoviziune**. Previzualizarea GIS funcționează local, inclusiv offline, fără consum de credit. Din **Monitorizare live** poți deschide direct vederea termică.
 
@@ -66,7 +76,7 @@ Se folosesc până la trei observații recente pe sursă, cu o vechime maximă d
 
 ## Ziua 1 din dronă
 
-În **Camere → Dronă 01 · Ziua 1** găsești 40 de cadre color și 40 de cadre termice la 1672 × 941 px, de la 16:00 până la 05:00 inclusiv. Trecerea între **Color** și **Termoviziune** păstrează ora festivalului. Transmisiunea afișează ultimul cadru disponibil la ora curentă, fără comenzi de derulare. Ambele serii sunt incluse și în fișierul HTML offline. Deschiderea, redarea și descărcarea nu folosesc credit.
+În **Camere → Dronă 01 · Vedere aeriană** găsești 40 de cadre color și 40 de cadre termice la 1672 × 941 px, de la 16:00 până la 05:00 inclusiv. Trecerea între **Color** și **Termoviziune** păstrează ora festivalului. Transmisiunea afișează ultimul cadru disponibil la ora curentă, fără comenzi de derulare. Ambele serii sunt incluse și în fișierul HTML offline. Deschiderea, redarea și descărcarea nu folosesc credit.
 
 Seriile folosesc fotografia etalon NIBIRU, două referințe create cu AI și o simulare locală a publicului și parcărilor. Scenariul inițial ia în calcul programul demonstrativ, popularitatea inițială a artiștilor, vremea pe ore și vechiul model de transport. Seria inclusă este o înregistrare a scenariului inițial. Simulările noi folosesc trecerile feroviare. Termoviziunea folosește alb pentru suprafețele mai calde. Contrastul simulat variază cu aglomerația, echipamentele active, răcirea terenului și ploaia. Temperatura în °C provine din prognoza simulată. Cadrele nu conțin măsurători termice. Numărul de persoane afișat provine din simulare. Imaginile din arhivă nu intră în fluxul de măsurători live.
 
@@ -78,7 +88,7 @@ Dacă modifici configurația, datele fiecărei fotografii rămân cele de la sal
 
 Pornește serverul local prin `Porneste-Festival-Twin.cmd`. Dacă era deja pornit la actualizarea codului, oprește-l cu Ctrl+C și deschide din nou lansatorul. Fișierul HTML deschis direct funcționează doar pentru vizualizarea demo. Serverul folosește aceeași cheie `OPENROUTER_API_KEY` ca asistentul GIS. Setările de generare a imaginilor rămân pe server.
 
-În profilul Administrator deschide **Camere → Simulează cadre AI**. Alege sursa și o serie de 10 până la 15 cadre. Camerele pe stâlp oferă doar imagini color. Drona are serii separate pentru Color și Termoviziune. Cu **Generează seria** pornești pregătirea imaginilor pentru sursa și modul alese. Fiecare imagine generată consumă credit OpenRouter.
+În profilul Administrator deschide o zonă din **Camere** și extinde **Generare opțională de cadre AI** în detaliile sursei. Alege sursa și o serie de 10 până la 15 cadre. Camerele pe stâlp oferă doar imagini color. Drona are serii separate pentru Color și Termoviziune. Cu **Generează seria** pornești pregătirea imaginilor pentru sursa și modul alese. Fiecare imagine generată consumă credit OpenRouter.
 
 Pentru planul NIBIRU, fiecare cerere descrie festivalul Beach, Please! din stațiunea NIBIRU, Costinești, pe litoralul Mării Negre. Camerele fixe folosesc estimări pentru sectorul și zona urmărite. Drona folosește proiecția întregului plan, pozițiile zonelor și estimările disponibile pentru fiecare. Alte planuri importate folosesc propriile date geografice.
 

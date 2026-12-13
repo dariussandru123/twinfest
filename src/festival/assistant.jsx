@@ -125,6 +125,8 @@ export function assistantContext(ui){
         surseOnline:z.sources.filter(s=>s.online).length+' din '+z.sources.length,...(z.n==null?{faraSemnal:true}:{})}))},
     echipeAlerte:TEAMS,
     alerte:issues.map(a=>({id:a.id,titlu:a.title,loc:a.site,ora:a.when,nivel:a.level,descriere:a.desc,
+      ultimaDetectie:a.lastWhen,detectataAcum:a.quietSince==null,exercitiu:a.exercise,
+      revenire:a.recovery?.title,rezolvataAutomatLaMinutul:status[a.id]?.automaticAt,
       stare:status[a.id]?.state||'Nouă',echipa:status[a.id]?.team||a.team})),
     scenarii:{nota:'După ce utilizatorul aplică o propunere de scenariu, comparația se deschide în Harta simulării.',
       variante:options.map((o,i)=>({index:i,nume:o.name,descriere:o.description})),selectat:options[scenario]?.name??null,

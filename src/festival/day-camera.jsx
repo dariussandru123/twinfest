@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import {Download,Square} from 'lucide-react'
+import {Download,Square,Info} from 'lucide-react'
 import {Button,Tabs,time,useUI} from './ui'
-import {LiveImage,LiveStats,sensors} from './live-panels'
+import {LiveBar,LiveImage,LiveStats,sensors} from './live-panels'
 import {latestCapture} from './live-feed'
 import {dronePhotoPath} from './drone-reference'
 import {frameInterval} from './camera-profile'
@@ -23,27 +23,22 @@ const matchesSite=day=>day.frames.every(f=>f.zones.length===6)&&
  included.frames[0].areas.every(({position},i)=>position.every((v,k)=>
   Math.abs(v-day.frames[0].areas[i]?.position[k])<1))
 
-function LiveDrone({frames,thermal,synced}){
+function LiveDrone({frames,thermal,children}){
  const {monitor}=useUI()
  const frame=latestCapture(frames,monitor.live.minute)
  return <div className="day-grid">
-  <div className="day-preview">
-   <div className="camera-view"><LiveImage mode={thermal?'thermal':'rgb'} expand/></div>
-   <div className="between wrap live-caption">
-    <p>{synced?'Cadre sincronizate':'Imagini de referință'} · Un cadru la {frameInterval/60} min</p>
-    {frame&&<a className="link row" download={'NIBIRU-ziua-1-'+(thermal?'termic-':'')+frame.time.replace(':','-')+(frame.url.startsWith('/api/')?'':'.webp')} href={frame.url}><Download size={15}/>Salvează cadrul</a>}
-   </div>
-   {thermal&&<div className="thermal-key">
-    <div><span>Mai rece</span><i aria-hidden="true"/><span>Mai cald</span></div>
-    <p>Contrast termic simulat</p>
-   </div>}
+  <div className="camera-view day-preview">
+   <LiveImage mode={thermal?'thermal':'rgb'} label={monitor.drone.id+' · Vedere aeriană'} expand/>
+   {frame&&<a className="save-frame" aria-label="Salvează cadrul" title="Salvează cadrul"
+    download={'NIBIRU-ziua-1-'+(thermal?'termic-':'')+frame.time.replace(':','-')+(frame.url.startsWith('/api/')?'':'.webp')} href={frame.url}><Download size={17}/></a>}
+   {thermal&&<div className="thermal-key"><div><span>Rece</span><i/><span>Cald</span></div></div>}
   </div>
-  <LiveStats/>
+  {children}
  </div>
 }
 
-export function DayCamera({scene,mode,choose,openMode}){
- const {event,plan,slots,shows,trains,forecasts,can,monitor,liveImages}=useUI()
+export function DayCamera({scene,mode,choose,openMode,children}){
+ const {event,plan,slots,shows,trains,forecasts,can,open,liveImages}=useUI()
  const day=useMemo(()=>dayCameraPlan({event,plan,slots,shows,trains,forecasts}),[event,plan,slots,shows,trains,forecasts])
  const {select,archives,setArchives,local,setLocal,problems,setProblems,legacy,choices,current}=liveImages
  const [job,busy]=useState(null),[error,setError]=useState('')
@@ -97,17 +92,21 @@ export function DayCamera({scene,mode,choose,openMode}){
   try{setArchive(await readArchive(fetch,mode));setProblem('');setError('')}
   catch(e){setProblem(e.message)}
  }
- return <section className="panel day-camera">
-  <div className="between wrap day-heading">
-   <div><h3>{monitor.drone.id} · Vedere aeriană</h3></div>
+ return <>
+  <LiveBar>
    <div className="tabs" role="group" aria-label="Modul dronei">
     {Object.entries(sensors).map(([id,label])=><button key={id} disabled={job?.paid} aria-pressed={mode===id}
      onClick={()=>{ask(false);setError('');choose(id)}}>{label}</button>)}
    </div>
+  </LiveBar>
+  <LiveDrone frames={current.frames} thermal={thermal}>{children}</LiveDrone>
+  <LiveStats/>
+  <div className="camera-notice">
+   <small>Imaginile sunt generate cu AI pentru demonstrație. Un cadru la {frameInterval/60} min. Numărătorile sunt simulate.</small>
+   <button className="link row" onClick={()=>open('method')}><Info size={14}/>Cum estimăm</button>
   </div>
-  <LiveDrone frames={current.frames} thermal={thermal} synced={synced}/>
   <details className="live-library">
-   <summary>Surse și pregătire cadre · {current.frames.length} cadre salvate</summary>
+   <summary>Surse și arhivă · {current.frames.length} cadre salvate</summary>
    <div className="day-bottom">
    {choices.length>1&&<Tabs values={choices.map(c=>c.name)} value={choices.indexOf(current)} onChange={i=>select(choices[i].name)}/>}
    <div className="between wrap">
@@ -146,5 +145,5 @@ export function DayCamera({scene,mode,choose,openMode}){
    {(error||problems.local)&&<p className="studio-error" role="alert">{error||problems.local}</p>}
    </div>
   </details>
- </section>
+ </>
 }

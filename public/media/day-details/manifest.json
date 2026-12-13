@@ -1,0 +1,202 @@
+{
+ "model": "FestivalTwin RAISR 4x",
+ "scale": 4,
+ "bounds": {
+  "x": 392,
+  "y": 240,
+  "width": 752,
+  "height": 560
+ },
+ "recipe": "0f22cee36715b7fed358b37c35125b7e503d3a2b1769e17665bd8d5cbaefc51a",
+ "frames": {
+  "media/day-1/00-00.webp": {
+   "minute": 1440,
+   "url": "media/day-details/rgb/00-00.webp",
+   "source": "6dbf2265f469d4a0980a59dc26c7b2de4570a29a1fe121e9e4cd38789adac941",
+   "size": 568338,
+   "sha": "2804eff8e14dde89c6fb9f6b82902ed861cd4d75664b3691c19ebb4122de878f"
+  },
+  "media/day-1/00-20.webp": {
+   "minute": 1460,
+   "url": "media/day-details/rgb/00-20.webp",
+   "source": "7627ca32e2997c01cbd003c75e99206849b32b00361865e03cfbf85c4bd1de58",
+   "size": 555504,
+   "sha": "e07cddfc1ecdfb435c22934781d5e48229d6fdf7662a9f3aef4a26a7d30be484"
+  },
+  "media/day-1/00-40.webp": {
+   "minute": 1480,
+   "url": "media/day-details/rgb/00-40.webp",
+   "source": "901c47f62e65e4e37d2653590a372cbee4f1084f10e3a324eda4aaf0de6388d9",
+   "size": 564136,
+   "sha": "f6639062265d0016a7babf23c37e16fe20e27fee593d109b5b5f7efa871ffee3"
+  },
+  "media/day-1/16-00.webp": {
+   "minute": 960,
+   "url": "media/day-details/rgb/16-00.webp",
+   "source": "baa9cc8c59bdedf9b302c768996c9db487361610a40827f69234ae1c78ed0db1",
+   "size": 807618,
+   "sha": "baa4e9e82f2cebfcbf1e75210cfb2ff77ae6337dbba290ae08451feed04fbd63"
+  },
+  "media/day-1/16-20.webp": {
+   "minute": 980,
+   "url": "media/day-details/rgb/16-20.webp",
+   "source": "b6b9665c9982b8a67352119e8fc02a0e254b30e551a49fea8e68c1bc2dea1e25",
+   "size": 802136,
+   "sha": "5c0d170f9c4b411ac0ce2beeb82c4e8c7e0f03a86ce9c98e837a2c65af655334"
+  },
+  "media/day-1/16-40.webp": {
+   "minute": 1000,
+   "url": "media/day-details/rgb/16-40.webp",
+   "source": "3a8b932e2f040de4f4678c2a0192564e313308d38f43bafaf010e7e830a98e11",
+   "size": 810714,
+   "sha": "04c81a16378882c6d8dbbb648fda116519b41b0cd23bfd1c0b218fc9c7a7416b"
+  },
+  "media/day-1/17-00.webp": {
+   "minute": 1020,
+   "url": "media/day-details/rgb/17-00.webp",
+   "source": "f8fea2e33d77d91809907a47c3a78875053f7808de708f2b0907f65a74122087",
+   "size": 834820,
+   "sha": "437d2a6b06f32d43aa09f732815837357eb2fd9c72653f301ea5588be44f76e1"
+  },
+  "media/day-1/17-20.webp": {
+   "minute": 1040,
+   "url": "media/day-details/rgb/17-20.webp",
+   "source": "a477206a3d40289acf90b2ec91f84d7ddf0cba3eab5c001e3994964cced00650",
+   "size": 853782,
+   "sha": "dd070d9fc43aac7a59db79bf4fa787787acf335bf4c04489dbd78b44ca4cb5fd"
+  },
+  "media/day-1/17-40.webp": {
+   "minute": 1060,
+   "url": "media/day-details/rgb/17-40.webp",
+   "source": "ad2bcee7623daa85eb2bba8d8229f76d9b28d308a1ac9940a7d192a4b29212de",
+   "size": 874690,
+   "sha": "979371f66d5bd1aaf5c0e1ac62bbeb88d1c711807c7e5e0d752f202fc6fe1d3b"
+  },
+  "media/day-1/18-00.webp": {
+   "minute": 1080,
+   "url": "media/day-details/rgb/18-00.webp",
+   "source": "98f3369a2f9c199389874101209deb1f2f6e8bf9c8cfc0e390e4ec981a1347fc",
+   "size": 877062,
+   "sha": "09d6597df4b79216b4ec31313fc0cee32bc2ee561b3aabaa89ac56845441bc63"
+  },
+  "media/day-1/18-20.webp": {
+   "minute": 1100,
+   "url": "media/day-details/rgb/18-20.webp",
+   "source": "b65a323ce9f8fbb0fb38b4623bf233cd5334b9362e8c8af87351c3d6b6d62a3f",
+   "size": 911842,
+   "sha": "4d45ca3d5fbb36f878a5e25da10617a5664432ff924b93808e8d0a61662e1546"
+  },
+  "media/day-1/18-40.webp": {
+   "minute": 1120,
+   "url": "media/day-details/rgb/18-40.webp",
+   "source": "975c171baf0cf9281b3945df6ef01e7f20a7fb916211b73dadf6ab963dd8c0f7",
+   "size": 871832,
+   "sha": "18fc7d11075edcfb24ec169dd092127c55d51e3739b95782fb03bc4cae0af2d6"
+  },
+  "media/day-1/19-00.webp": {
+   "minute": 1140,
+   "url": "media/day-details/rgb/19-00.webp",
+   "source": "1d0bf3d12f796914768302d5972772930bebc4cc1411e88c5f9b8e23445e3f80",
+   "size": 737446,
+   "sha": "d06232c443c02c6c5f38a4fc04bc3ee70e6dfd6041dc1dfdf308f5e32ea69ad6"
+  },
+  "media/day-1/19-20.webp": {
+   "minute": 1160,
+   "url": "media/day-details/rgb/19-20.webp",
+   "source": "deba40878f7739aedb697b6641c775c5a666caaacf6af471b5fc07b74a1238c7",
+   "size": 712658,
+   "sha": "c5aeb8827d568aedd2a067f73e75f47adc61ad6bb37bd1ec294482f58315a619"
+  },
+  "media/day-1/19-40.webp": {
+   "minute": 1180,
+   "url": "media/day-details/rgb/19-40.webp",
+   "source": "b79155148bdd0f13169160ec98764da66eee6b4c688d557d802fe836f112f18a",
+   "size": 677610,
+   "sha": "87329bb4d704b1f28ad36a25e58b3079baf0344bceb895573bdff50eaa47dc03"
+  },
+  "media/day-1/20-00.webp": {
+   "minute": 1200,
+   "url": "media/day-details/rgb/20-00.webp",
+   "source": "788496f4414d04d6d9e7f5804ba8770ce98b5740fcc53c46e68d9fd314c43dfb",
+   "size": 571956,
+   "sha": "3972ce9775f20db4225588536f6cc38c748876a6ba1020957f6b27cfc3667be2"
+  },
+  "media/day-1/20-20.webp": {
+   "minute": 1220,
+   "url": "media/day-details/rgb/20-20.webp",
+   "source": "6b764011fb932f31de484ccb78036217f7a54a0f8a8998c6a2b099a918055780",
+   "size": 545116,
+   "sha": "8819afdc478817585d980e68a7e849b7014dd75ad19f9c5a80da05c401752e39"
+  },
+  "media/day-1/20-40.webp": {
+   "minute": 1240,
+   "url": "media/day-details/rgb/20-40.webp",
+   "source": "5212664fe293bb7c40b625454b62498fb54995468ab69a782e78ee4f0fdc3f1b",
+   "size": 530398,
+   "sha": "2a22f22c44e82f4df6391543ab5617c8dc26fe0d080cf924916d0c77abed269d"
+  },
+  "media/day-1/21-00.webp": {
+   "minute": 1260,
+   "url": "media/day-details/rgb/21-00.webp",
+   "source": "e1ab51ead18774f64ff64df96325627b080a6e6d672fc3211a95c4e8b531cebe",
+   "size": 518662,
+   "sha": "2813d1d81c4912dcc83560625b0e12b34fd5a2806cbdb7a479edfd261c153702"
+  },
+  "media/day-1/21-20.webp": {
+   "minute": 1280,
+   "url": "media/day-details/rgb/21-20.webp",
+   "source": "3f913b0d7e9e083bcdf348c56557f0bc29aa0f0bff7fa7481a8b8a697cd29d7f",
+   "size": 504530,
+   "sha": "2ce5a51dc0e7b78c19dcbeaec37977c53356f0b586bdef47aa1697d304523d75"
+  },
+  "media/day-1/21-40.webp": {
+   "minute": 1300,
+   "url": "media/day-details/rgb/21-40.webp",
+   "source": "4eade137a56f63c27ce520297b47f198b62171d978568f8aa9ed03307b8f7201",
+   "size": 493226,
+   "sha": "aa8978fbd64cc48607c98d8df1e8852db2603cf35ae88d9b619008047c5be6e7"
+  },
+  "media/day-1/22-00.webp": {
+   "minute": 1320,
+   "url": "media/day-details/rgb/22-00.webp",
+   "source": "91fea2809b51d647b0e029ee32ef0c30e794df303780f33a73fcbc9e3e7aeca0",
+   "size": 554354,
+   "sha": "f27d214dc34fdfb8d3719e1d9b86b9ba688d0a1eca19face31b56e37d8477b65"
+  },
+  "media/day-1/22-20.webp": {
+   "minute": 1340,
+   "url": "media/day-details/rgb/22-20.webp",
+   "source": "45909b6f8a9f7ec7b75ea528117c7040697c844021de7e820a39325bc56bbce4",
+   "size": 557034,
+   "sha": "a66450953934854824c741b4e16dc59ff63651a5f3843cbfb9a3009f7ffef33a"
+  },
+  "media/day-1/22-40.webp": {
+   "minute": 1360,
+   "url": "media/day-details/rgb/22-40.webp",
+   "source": "5d31813e77223bfeaf2cd55000303028607fef11eea3a5ae2bba57cb11157a20",
+   "size": 559846,
+   "sha": "8e212562d32d9af80548e9f7453b90bfaeaf48a563d00e99f488ad1a4021ad55"
+  },
+  "media/day-1/23-00.webp": {
+   "minute": 1380,
+   "url": "media/day-details/rgb/23-00.webp",
+   "source": "501e7eafb7540484045ada4c681c200dfb1dda83f5e55713223c6cf9a748442e",
+   "size": 575164,
+   "sha": "7c9f71fe7ef0d8766e2a45819f66ae94ed742bc9eb81e01fe780311b02a2bec4"
+  },
+  "media/day-1/23-20.webp": {
+   "minute": 1400,
+   "url": "media/day-details/rgb/23-20.webp",
+   "source": "730e91c4d5ac791b34cce3ec4e096d626b0fa35888cad013d6d1095bd70a185e",
+   "size": 592994,
+   "sha": "8fa5eab73ffdcdb0ca2df179b887621aea426cc46a54ee52ec21d50b9c99c202"
+  },
+  "media/day-1/23-40.webp": {
+   "minute": 1420,
+   "url": "media/day-details/rgb/23-40.webp",
+   "source": "1fb033e24dfb4dc2cab55d3b398a675a88d07b591561d57cc30933f960ffd536",
+   "size": 572508,
+   "sha": "9fe7f33e0fb434234db1f2eb48eed6a2e9cc3f9c7db4a0002a795197f2df6e41"
+  }
+ }
+}

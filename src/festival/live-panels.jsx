@@ -4,7 +4,10 @@ import {Drone} from '../signs'
 import {clock} from './monitoring'
 import {weatherLabel} from './conditions'
 import {WeatherSymbol} from './weather-editor'
-import {fmt,time,useUI} from './ui'
+import {Avatar,fmt,time,useUI} from './ui'
+import {isEvent} from './lineup'
+import {registerDetails,detailFor,shareDetail} from './detail-cache'
+import {aerialViews,detailBounds,droneSize,zoneStyle} from './drone-zones'
 import {latestCapture} from './live-feed'
 import {cameraScene} from './camera-scene'
 import {matchesDronePhoto} from './drone-reference'
@@ -14,7 +17,7 @@ import included from '../../public/media/day-1/manifest.json'
 import infrared from '../../public/media/day-1-thermal/manifest.json'
 
 export const sensors={rgb:'Color',thermal:'Termoviziune'}
-const bundled={rgb:included.frames,thermal:infrared.frames}
+const bundled={rgb:registerDetails(included.frames,'rgb'),thermal:registerDetails(infrared.frames,'thermal')}
 const savedFrames=archive=>archive.frames.map(({url,dayContext})=>({...dayContext,url}))
 
 // A single collection for the drone, the operations view and all zone crops.
@@ -53,14 +56,15 @@ export function useLiveImages(plan,monitor,enabled){
   choices:choices[mode],current:collection(mode),frames:sensor=>collection(sensor).frames}
 }
 
-export function LiveBar(){
+export function LiveBar({children}){
  const {monitor,active=[],open}=useUI()
- const {live,online,sources}=monitor
- if(!live)return null
+ const {live}=monitor
+ if(!live)return <h2>Camere</h2>
  const {minute,frame:{weather},ended,barrier,next}=live
  const train=barrier?.trains.find(t=>t.minute>=minute)??barrier?.trains.at(-1)??next?.trains[0]
- return <div className="broadcast" aria-label="Starea transmisiunii" data-ended={ended}>
-  <div className="broadcast-time"><i/><strong>{time(minute)}{minute>=1440&&<sup>+1</sup>}</strong><span>Ziua 1<small>{live.demo?'Hazard · 1×':ended?'Încheiată':'Simulat · '+live.rate+'×'}</small></span></div>
+ return <div className="broadcast" aria-label="Starea transmisiunii" data-ended={ended||live.paused}>
+  <h2>Camere</h2>
+  <div className="broadcast-time"><i/><strong>{time(minute)}{minute>=1440&&<sup>+1</sup>}</strong><span>Ziua 1<small>{live.demo?'Hazard · 1×':ended?'Încheiată':live.paused?'În pauză':'Simulat · '+live.rate+'×'}</small></span></div>
   <div><WeatherSymbol frame={live.frame} size={19}/><span>{weather.temp}°C<small>{weatherLabel(weather)}</small></span></div>
   <div className="rail-report" data-closed={!!barrier}><TrainFront size={19}/><span>
    {barrier?'Barieră coborâtă':train?'Următorul tren · '+train.time:'Barieră ridicată'}
@@ -68,7 +72,7 @@ export function LiveBar(){
   </span></div>
   <div className="broadcast-cams">
    {active.length>0&&<button className="on-air-alert" onClick={()=>open('notifications')} data-critical={active.some(a=>a.level==='Critică')}>{active.length===1?'1 alertă':active.length+' alerte'}</button>}
-   <span>{online} / {sources.length}<small>Surse online</small></span>
+   {children}
   </div>
  </div>
 }
@@ -87,9 +91,18 @@ export function LiveStats(){
   <div className="stage-watch">
    {!zones.some(z=>z.index<3)&&<p>Planul salvat nu include scene.</p>}
    {zones.filter(z=>z.index<3).map(z=>{
-    const act=shows.find(a=>a.s===z.index),next=upcoming.find(a=>a.s===z.index)
-    return <button key={z.index} onClick={()=>open('camera',{zone:z.index})}>
-     <span>{z.name}<strong title={act?.name??next?.name}>{act?<><i/>{act.name}</>:next?time(next.start)+' · '+next.name:live.ended?'Încheiat':'Pauză'}</strong></span>
+    const act=shows.find(a=>a.s===z.index)
+    const artist=act??upcoming.find(a=>a.s===z.index&&!isEvent(a))
+    const event=artist&&isEvent(artist)
+    const name=artist?.name??(live.ended?'Încheiat':'Pauză')
+    return <button key={z.index} disabled={!artist} data-playing={!!act}
+      aria-label={artist?(event?'Detalii · ':'Profil artist · ')+name+' · '+z.name:z.name+' · '+name}
+      onClick={()=>open(event?'artist':'artistProfile',artist)}>
+     {artist?<Avatar set={artist} size={48} portrait/>:<span className="stage-empty"/>}
+     <span className="stage-artist"><small>{z.name}</small>
+      <strong title={name}>{name}</strong>
+      {artist&&<small>{act?<><i/>Pe scenă</>:'Urmează'} · {time(artist.start)} – {time(artist.end)}</small>}
+     </span>
      <b>{z.n==null?'—':fmt(z.n)}<small>{z.n==null?'Fără semnal':z.v+'%'}</small></b>
      <span className="stage-fill"><i style={{width:Math.min(100,z.v??0)+'%',background:z.v>=100?'var(--critical)':z.v>=80?'var(--warning)':'var(--coverage)'}}/></span>
     </button>
@@ -128,27 +141,63 @@ export function ExpandView({children}){
  </>
 }
 
-// Projected centres on the registered 1672 × 941 reference, in pixels.
-// The image is an aerial detail, never a purported ground-level camera.
-const views=[[725,655,3.8],[842,415,4.4],[614,499,4.1],[652,601,3.6],[889,391,3.6],[735,511,3.9]]
-export function LiveImage({mode='rgb',zone,online=true,expand=false,label}){
+// One exposure is shared by the wall, the map and the open camera.
+// Hold the previous resolution in place while the next layer is decoding.
+function ZoneFrame({frame,mode,zone,alt,onFail}){
+ const source=useRef(null)
+ const [asset,setAsset]=useState(frame.detailUrl)
+ const [ready,show]=useState(false)
+ const [preview,setPreview]=useState(frame.previewUrl)
+ const needsDetail=!frame.detailUrl||!asset
+ useEffect(()=>{
+  if(!needsDetail)return
+  let active=true,shared,job
+  const node=source.current
+  function enhance(){
+   job=detailFor(frame,mode,node)
+   job.result.then(blob=>{
+    if(!blob||!active)return
+    shared=shareDetail(blob)
+    setAsset(shared.url)
+   })
+  }
+  if(node.complete&&node.naturalWidth)enhance()
+  else node.addEventListener('load',enhance,{once:true})
+  return ()=>{
+   active=false
+   node.removeEventListener('load',enhance)
+   job?.release()
+   shared?.release()
+  }
+ },[needsDetail,mode,frame])
+ const bounds=zoneStyle(zone,detailBounds)
+ return <span className="aerial-window live-still" role="img" aria-label={alt}><span className="aerial-aperture">
+  <img ref={source} className="aerial-detail" style={zoneStyle(zone,droneSize)}
+   src={frame.url} alt="" decoding="async" onError={onFail}/>
+  {!ready&&preview&&<img className="aerial-detail" style={bounds} src={preview} alt="" decoding="async" onError={()=>setPreview(null)}/>}
+  {asset&&<img className="aerial-detail" style={{...bounds,opacity:ready?1:0}}
+   src={asset} alt="" decoding="async" onError={()=>{setAsset(null);show(false)}} onLoad={()=>show(true)}/>}
+ </span></span>
+}
+
+export function LiveImage({mode='rgb',zone,online=true,expand=false,label,compact=false}){
  const {monitor,liveImages}=useUI()
  const {live}=monitor
  const frames=liveImages?.frames(mode)??bundled[mode]
  const frame=latestCapture(frames,live?.minute??included.frames[0].minute)
  const [failed,fail]=useState(null)
- const [x,y,scale]=views[zone]??[]
- const style=scale?{transform:'scale('+scale+') translate('+(50-100*x/1672)+'%,'+(50-100*y/941)+'%)'}:undefined
+ const detail=!!aerialViews[zone]
  const error=!online?'Fără semnal':!frame?'În așteptarea primului cadru':frame.url===failed?'Cadru indisponibil':null
  const stamp=frame&&frame.time+(frame.minute>=1440?' +1':'')
+ const alt=(detail?'Detaliu aerian · ':'Dronă · ')+sensors[mode]+' · '+stamp
  return <>
   {error?<span className="signal-loss"><VideoOff size={24}/>{error}</span>:
-   <img key={frame.url} className="generated-frame live-still" style={style} src={frame.url} onError={()=>fail(frame.url)}
-    alt={(scale?'Detaliu aerian · ':'Dronă · ')+sensors[mode]+' · '+stamp}/>}
-  <span className="live">{label??<><Drone size={15}/>{sensors[mode]}</>}</span>
+   detail?<ZoneFrame key={mode+'-'+(frame.detailHash||frame.url)+'-'+zone} {...{frame,mode,zone,alt}} onFail={()=>fail(frame.url)}/>:
+   <img key={frame.url} className="generated-frame live-still" src={frame.url} onError={()=>fail(frame.url)} alt={alt}/>}
+  {!compact&&<><span className="live">{label??<><Drone size={15}/>{sensors[mode]}</>}</span>
   {!error&&<span className="cam-time">Cadru {stamp}</span>}
-  {scale&&online&&<span className="frame-caption">Detaliu aerian</span>}
-  {expand&&<ExpandView><LiveImage {...{mode,zone,online,label}}/></ExpandView>}
-  {!scale&&<span className="broadcast-overlay">{live?.ended?'Încheiat':clock(monitor.at,true)+(live?.minute>=1440?' +1':'')+' · Live simulat'}</span>}
+  </>}
+  {expand&&!error&&<ExpandView><LiveImage {...{mode,zone,online,label}}/></ExpandView>}
+  {!compact&&!detail&&<span className="broadcast-overlay">{live?.ended?'Încheiat':clock(monitor.at,true)+(live?.minute>=1440?' +1':'')+(live?.paused?' · În pauză':' · Live simulat')}</span>}
  </>
 }

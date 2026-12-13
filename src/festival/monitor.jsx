@@ -71,7 +71,9 @@ export function Method(){
  return <>
   <Tag>Simulare video · {clock(monitor.at)}</Tag>
   <h3>Public prezent în zonele acoperite</h3>
-  <p>Pentru camerele fixe, simulăm numărul de persoane la fiecare {STEP} secunde. Numărătorile și harta urmează același ceas accelerat. Estimarea pentru întregul festival include și spațiile comune.</p>
+  <p>Pentru camerele fixe, simulăm numărul de persoane la fiecare {STEP} secunde. În Monitorizare live, camerele și alertele folosesc același ceas.</p>
+  <p>Bulele indică densitatea estimată în persoane pe metru pătrat. Împărțim numărul estimat de persoane la suprafața pietonală alocată zonei în GIS. Pe alei afișăm vârful local pe segmente de 6 m. O zonă fără semnal sau fără o suprafață cunoscută nu primește o valoare numerică.</p>
+  <p>Galbenul începe la 1,5 pers./m², iar roșul la 3 pers./m². Pragurile sunt orientative pentru demonstrație.</p>
   <p>O singură dronă arată întregul festival în mod color sau termic. Detaliile aeriene ale zonelor sunt decupaje din același cadru. Numărătorile pe sectoare sunt simulate separat.</p>
   <p>Analizăm separat densitatea vizibilă în fiecare cadru AI. Verificăm aspectul fotografic și poziția reperelor dronei față de plan. În „Imagini AI” apar doar punctele cu un scor de încredere de cel puțin 70%. Zonele fără puncte rămân necunoscute.</p>
   <p>Punctele apar pe hartă după analiză și expiră la {frameInterval/60} de minute de la primirea imaginii. Sunt date simulate și nu modifică numărătorile sau alertele.</p>

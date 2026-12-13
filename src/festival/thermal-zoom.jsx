@@ -111,8 +111,8 @@ export function ThermalZoom({spot,angle=0,temp,since}){
 
 // Cameras page: the zoom for every warm signature that has raised an alert.
 export function ThermalDetections(){
-  const {issues,open}=useUI()
-  const found=(issues||[]).filter(i=>i.thermal&&!i.cleared)
+  const {active,open}=useUI()
+  const found=(active||[]).filter(i=>i.thermal&&i.quietSince==null)
   return found.map(issue=><Panel key={issue.id} className="thermal-panel" title={'Detecție termică · '+issue.site}
     action={<Button onClick={()=>open('alert',issue.id)}>Vezi alerta</Button>}>
     <ThermalZoom {...issue.thermal}/>
