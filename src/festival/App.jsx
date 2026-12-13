@@ -1,11 +1,11 @@
-import {Atlas as Map,Alert as Bell,Message as MessageSquare,Crew as Users} from '../signs'
+import {Alert as Bell,Message as MessageSquare,Crew as Users} from '../signs'
 import React,{useEffect,useState,useRef} from 'react'
-import {X,MapPin,Plus,Check,Siren,CheckCircle2,Settings,Loader2} from 'lucide-react'
+import {X,Plus,Check,Siren,CheckCircle2,Settings,Loader2} from 'lucide-react'
 import {LayoutDashboard,Map as MapIcon,CalendarDays,SlidersHorizontal,Route,Radio,Video,BellRing,BarChart3,Users2,ChevronDown,ChevronsUpDown,PanelLeftClose} from 'lucide-react'
-import {UI,useUI,colors,demoLineup,time,now,liveDay,Button,IconButton,Tag,Photo,Select,Alerts,recoveryNote} from './ui'
+import {UI,useUI,colors,demoLineup,time,now,liveDay,Button,IconButton,Tag,Photo,Alerts} from './ui'
 import {FestivalLogo} from '../FestivalLogo'
 import {roles,allows,initials,readMembers,readId,saveId,Login,MemberForm} from './access'
-import {Setup,SetupForm,Lineup,Reports,AlertPage,Cameras,Team,Field} from './pages'
+import {Setup,SetupForm,Lineup,Reports,Cameras,Team,Field} from './pages'
 import {Dashboard} from './dashboard'
 import {Live} from './terrain'
 import {Simulation} from './simulation'
@@ -19,9 +19,9 @@ import {dailyHeadliners,fromDemo,loadLineup,saveLineup,withProfile,isEvent} from
 import MapEditor from '../app'
 import {restore,key as planKey} from '../geo'
 import {Chat} from './assistant'
-import {TEAMS} from './actions'
-import {ThermalZoom} from './thermal-zoom'
+import {AlertPage,AlertDetail} from './alerts'
 import {useAlertLog} from './use-alert-log'
+import {useTeamLocations} from './use-team-locations'
 import {stageNames,zoneNames,anchors} from './plan'
 import {CameraDetail,Method} from './monitor'
 import {clock,capacities} from './monitoring'
@@ -30,7 +30,7 @@ import {useLiveImages} from './live-panels'
 import {createStudio} from './frame-stream'
 import {cameraCache} from './camera-cache'
 import {photoSnapshot} from './photo-analysis'
-import {ActiveSimulations,ZonePicture} from './camera-view'
+import {ActiveSimulations} from './camera-view'
 
 const navigation=[
  {label:'Festival',items:[['acasa','Panou general',LayoutDashboard,Dashboard],['teren','Teren GIS',MapIcon,MapEditor],['program','Program artiști',CalendarDays,Lineup]]},
@@ -254,7 +254,9 @@ export function App({initialPage}={}){
    window.addEventListener('pagehide',studio.stopAll)
    return ()=>{window.removeEventListener('pagehide',studio.stopAll);studio.dispose()}
  },[studio,userId])
- const {issues,status,setStatus,active}=useAlertLog(monitor,enabled,JSON.stringify([plan.name,event.name,event.dates]))
+ const alertScope=JSON.stringify([plan.name,event.name,event.dates])
+ const {issues,status,setStatus,active}=useAlertLog(monitor,enabled,alertScope,liveGeometry)
+ const teamLocations=useTeamLocations(alertScope,userId,status,setPin)
  function notify(value){clearTimeout(timer.current);setNotice(value);timer.current=setTimeout(()=>setNotice(''),3100)}
  const announced=useRef(new Set())
  useEffect(()=>{
@@ -289,7 +291,7 @@ export function App({initialPage}={}){
  }
  function go(id,z=-1,preview=false,point=null){
    if(!can(id))return
-   setPin(point)
+   setPin(point?{...point,locatedAt:Date.now()}:null)
    const targetZone=typeof z==='number'?z:-1
    if(id==='simulare'&&page!==id){
      if(!preview){setSimDay(0);setSimMinute(null)}
@@ -332,7 +334,7 @@ export function App({initialPage}={}){
    login(id)
  }
  const sections=pages.filter(([id])=>can(id)).map(([id,text])=>[id,text])
- const ui={user,can,sections,page:title,applyPlan,hazard,playback,pin,setPin,compare,logout,switchProfile,monitor,liveGeometry,liveLayout,liveImages,studio,issues,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
+ const ui={user,can,sections,page:title,applyPlan,hazard,playback,pin,setPin,compare,logout,switchProfile,monitor,liveGeometry,liveLayout,liveImages,studio,issues,teamLocations,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
    mode,preparingMap,compareOpen,setCompareOpen,simDay,setSimDay,simMinute,setSimMinute,simulate,trains,setTrains,forecasts,setForecasts,slots,captures,photoData}
  const mapActive=inMap&&!modal&&!mobile
  const liveMinute=now+Math.floor(monitor.at/60)
@@ -380,13 +382,13 @@ export function App({initialPage}={}){
 }
 function Overlay({type,data}){
  const {go,open,close,active,event,setEvent,notify,monitor,user,can,logout,switchProfile,members}=useUI()
- const drawer=['chat','notifications','alert'].includes(type)
+ const drawer=['chat','notifications'].includes(type)
  const title=({editSetup:data?.title,chat:'Asistent AI',artistProfile:'Profil artist',artist:isEvent(data)?'Moment special':data?.id!=null?'Detalii artist':'Adaugă artist',moment:'Adaugă moment special',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
  const dialog=useRef()
  const [chosen,setChosen]=useState(user.id)
  useEffect(()=>{const prev=document.activeElement;dialog.current.focus();return()=>prev?.focus()},[])
  return <div className={'overlay '+(drawer?'drawer':'')} onClick={e=>{if(e.target===e.currentTarget)close()}}>
- <div ref={dialog} className={'dialog '+type} role="dialog" tabIndex="-1" aria-modal="true" aria-label={title} onKeyDown={e=>{if(e.key!=='Tab')return; const nodes=dialog.current.querySelectorAll('button:not(:disabled),[href],input,select,textarea');const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&[first,dialog.current].includes(document.activeElement)){last?.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===last){first?.focus();e.preventDefault()}}}>
+ <div ref={dialog} className={'dialog '+(type==='alert'?'incident-dialog':type)} role="dialog" tabIndex="-1" aria-modal="true" aria-label={title} onKeyDown={e=>{if(e.key!=='Tab')return; const nodes=dialog.current.querySelectorAll('button:not(:disabled),[href],input,select,textarea');const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&[first,dialog.current].includes(document.activeElement)){last?.focus();e.preventDefault()}else if(!e.shiftKey&&document.activeElement===last){first?.focus();e.preventDefault()}}}>
  <div className="dialog-top between"><h3 className="row">{type==='chat'&&<MessageSquare color={colors[0]} size={20}/>}{title}</h3><IconButton icon={X} label="Închide" onClick={close}/></div>
  {type==='chat'?<Chat ask={data?.ask}/>:<div className="dialog-body stack">
  {type==='notifications'&&<><p>Ziua 1 · {clock(monitor.at)}</p><Alerts data={active} compact/><Button onClick={()=>go('alerte')}>Vezi toate alertele</Button></>}
@@ -419,25 +421,9 @@ function Overlay({type,data}){
  {type==='artist'&&(isEvent(data)?<MomentForm item={data}/>:<ArtistForm item={data}/>)}
  {type==='moment'&&<MomentForm/>}
  {type==='confirm'&&<><p>{data.text}</p><div className="between"><Button onClick={close}>Renunță</Button><Button variant="danger" onClick={()=>{data.action();close()}}>{data.label}</Button></div></>}
- {type==='alert'&&<Detail id={data}/>}
+ {type==='alert'&&<AlertDetail id={data}/>}
  {type==='camera'&&<CameraDetail {...data}/>}
  {type==='method'&&<Method/>}
  {type==='form'&&!data?.wizard&&<><p>{data.text}</p>{data.fields?<form className="stack" onSubmit={e=>{e.preventDefault();data.save?.(Object.fromEntries(new FormData(e.target)));close();notify(data.done||'Previzualizare actualizată')}}>{data.fields.map(([label,value],i)=><Field key={label} name={String(i)} required label={label} defaultValue={value}/>)}<Button variant="primary">{data.submit||'Salvează în demo'}</Button></form>:<Button onClick={close}>Închide</Button>}</>}
  </div>}</div></div>
-}
-function Detail({id}){
- const {go,status,setStatus,close,notify,issues,open,can}=useUI()
- const a=issues.find(item=>item.id===id),teams=TEAMS
- const [team,setTeam]=useState(teams.indexOf(status[id]?.team||a?.team))
- if(!a)return <p>Alerta nu mai este activă.</p>
- function update(state){setStatus(prev=>({...prev,[id]:{state,team:teams[team]}}));close();notify(state==='Rezolvată'?'Alertă rezolvată':'Alertă atribuită · '+teams[team])}
- return <><div className="between"><Tag c={a.color}>{status[id]?.state||a.level}</Tag><p>{a.exercise?'Exercițiu':'Ziua 1'} · {a.when}</p></div>
- <h2>{a.title}</h2><strong className="row"><MapPin size={16}/>{a.site}</strong>
- {a.recovery?<p className="alert-recovery">{recoveryNote(a,status[id])}</p>:a.quietSince!=null&&<p className="alert-review">Ultima detecție la {a.lastWhen}. {status[id]?.state==='Rezolvată'?'Alerta a fost închisă.':'Semnalul nu mai apare în datele curente. Alerta rămâne deschisă până la confirmarea rezolvării.'}</p>}
- {!a.recovery&&<p>{a.quietSince!=null&&'La ultima detecție · '}{a.desc}</p>}
- {a.thermal?(a.quietSince==null&&<ThermalZoom {...a.thermal}/>):<ZonePicture zone={a.zone}/>}
- <Button icon={Map} onClick={()=>a.thermal?go('live',-1,false,{point:a.thermal.spot.point,label:'Posibilă persoană rănită',place:a.site}):go('live',a.zone)}>Localizează pe hartă</Button>
- {can('editAlerts')?<><label>Responsabil</label><Select label="Echipă" options={teams} value={team} onChange={v=>setTeam(+v)}/>
- <Button variant="primary" onClick={()=>update('În lucru')}>Atribuie echipei</Button>
- <Button icon={Check} onClick={()=>update('Rezolvată')}>Marchează ca rezolvată</Button></>:<p>Responsabil · {status[id]?.team||a.team}</p>}</>
 }

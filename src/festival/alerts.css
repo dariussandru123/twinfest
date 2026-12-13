@@ -1,0 +1,150 @@
+@scope (.festival) to (.gis) {
+ main:has(>.alert-center){padding-block:clamp(16px,2.7vh,32px) 32px}
+ .alert-center,.incident-dialog{font-variant-numeric:tabular-nums;--edge:17px}
+ .alert-center{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,2.2vh,24px)}
+ .incident-heading,.incident-heading span,.incident-toolbar,.incident-tabs,.incident-tabs button,.dispatch-team,.incident-meta,.incident-level,.incident-meta time,.incident-site,.incident-media,.incident-locate,.dispatch,.dispatch button,.dispatch strong,.dispatch-progress,.incident-entry,.incident-icon,.entry-owner,.entry-locate,.incident-north,.ops-location,.team-notice,.team-notice button{display:flex;align-items:center}
+ .incident-heading{gap:16px;flex-wrap:wrap}
+ .incident-heading h2{font-size:clamp(28px,2.4vw,40px);line-height:1.16;letter-spacing:-.043em}
+ .incident-heading span{color:var(--muted);gap:8px;font-size:13px;font-weight:550}
+ .incident-heading i{width:7px;height:7px;background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 12%,transparent);border-radius:50%}
+ .incident-heading button,.entry-locate{display:grid;place-items:center;flex:none;color:var(--muted);border-radius:10px;width:36px;height:36px}
+ .incident-heading button{margin-left:auto;border:1px solid var(--line)}
+ .incident-heading button:hover,.entry-locate:hover{color:var(--accent);background:var(--soft-pink,#ffe2f1)}
+ .incident-toolbar{justify-content:space-between;gap:12px;flex-wrap:wrap}
+ .incident-tabs{gap:6px;max-width:100%;overflow:auto;scrollbar-width:thin}
+ .incident-tabs button{font-weight:550;font-size:14px;gap:7px;border-radius:10px;padding:8px 11px;color:var(--muted);white-space:nowrap;outline-offset:-2px}
+ .incident-tabs button:hover{background:var(--hover,#f4f2f4);color:var(--light)}
+ .incident-tabs button[aria-pressed=true]{background:var(--soft-pink,#ffdfef);color:var(--accent)}
+ .incident-tabs b,.incident-journal h3 span{display:inline-grid;place-items:center;min-width:21px;border-radius:6px;padding:1px 5px;background:color-mix(in srgb,currentColor 10%,transparent);font-size:12px;font-weight:650}
+ .dispatch-team{position:relative;min-width:0}
+ .dispatch-team svg{position:absolute;top:50%;transform:translateY(-50%);left:12px;pointer-events:none;color:var(--muted)}
+ .dispatch-team svg:last-child{left:auto;right:11px}
+ .dispatch-team select,.dialog .dispatch-team select{font-size:14px;color:var(--light);font-weight:550;border-radius:10px;width:100%;height:39px;background:var(--control);border:1px solid var(--line);padding:0 33px 0 36px}
+ .dispatch-team select:hover{border-color:var(--muted)}
+ .incident-focus:empty{display:none}
+ .incident-focus{min-width:0;outline:none;scroll-margin-block:14px}
+ .dialog.incident-dialog{width:min(1020px,94vw);max-height:94dvh;border-radius:18px;overflow:hidden}
+ .dialog.incident-dialog .dialog-top{padding:10px 18px 10px 24px;flex:none}
+ .dialog.incident-dialog .dialog-top h3{font-size:15px;color:var(--muted)}
+ .dialog.incident-dialog .dialog-body{display:block;padding:0}
+ .incident{--inset:clamp(20px,2.1vw,34px);background:var(--card);border-radius:var(--edge);overflow:hidden;container-type:inline-size}
+ .incident-focus .incident{border:1px solid color-mix(in srgb,var(--tone) 30%,var(--line))}
+ .incident-dialog .incident{border-radius:0}
+ .incident-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:clamp(260px,33vh,390px)}
+ .incident-copy{min-width:0;padding:var(--inset);background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--tone) 9%,transparent),transparent 74%);display:flex;align-items:flex-start;justify-content:center;flex-direction:column}
+ .incident-meta{gap:8px 14px;flex-wrap:wrap;font-size:13px;color:var(--muted);font-weight:550}
+ .incident-level{gap:7px;color:var(--tone);font-weight:650;font-size:13px;background:color-mix(in srgb,currentColor 12%,transparent);padding:5px 10px;border-radius:7px}
+ .incident-meta time{gap:5px}
+ .incident-copy h3{font-size:clamp(24px,2.7cqw,38px);font-weight:650;line-height:1.09;letter-spacing:-.04em;margin:16px 0 9px;text-wrap:balance;overflow-wrap:anywhere}
+ .incident-site{gap:6px;font-size:15px;line-height:1.32}
+ .incident-site svg{color:var(--tone)}
+ .incident-copy p{font-size:clamp(14px,1.35cqw,16px);line-height:1.48;color:var(--muted);margin:13px 0 0;max-width:65ch}
+ .incident-copy .incident-note{font-size:13px;color:var(--tone);font-weight:550}
+ .incident-media{margin-top:16px;font-size:13px;font-weight:600;gap:7px;color:var(--accent)}
+ .incident-media:hover{text-decoration:underline}
+ .incident-empty{--tone:var(--green)}
+ .incident-map,.incident-photo{position:relative;min-width:0;isolation:isolate;overflow:hidden;background-color:#17212e;color:#fff}
+ .incident-map{background-image:linear-gradient(#98c4ff0b 1px,transparent 1px),linear-gradient(90deg,#98c4ff0b 1px,transparent 1px);background-size:28px 28px}
+ .incident-plot{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 6px #050c1660)}
+ .incident-map:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 65px #020a177d}
+ .incident-north{position:absolute;left:14px;top:14px;gap:3px;font-size:11px;letter-spacing:.04em;font-weight:600;padding:6px 8px;border-radius:6px;background:#0b121ed9;z-index:2}
+ .incident-north svg{color:var(--pink)}
+ .incident-locate{position:absolute;right:16px;bottom:15px;z-index:3;gap:8px;background:var(--pink);border:1px solid #ffc7e6;box-shadow:0 4px 16px #0e0a1a66;border-radius:10px;padding:10px 16px;color:#22161e;font-size:14px;font-weight:650}
+ .incident-locate:hover,.dispatch-assign:hover{background:#ffb6dc}
+ .incident-photo{display:grid;align-content:center}
+ .incident-photo .zone-picture{display:block;position:absolute;inset:0;height:100%}
+ .incident-photo .zone-picture .camera-view{aspect-ratio:auto;height:100%}
+ .incident-photo .thermal-zoom{padding:12px 12px 64px}
+ .incident-photo .thermal-frames{grid-template-columns:1fr}
+ .incident-photo .thermal-frame:first-child{display:none}
+ .incident-photo .thermal-zoom figcaption{color:white}
+ .dispatch{border-top:1px solid var(--line);padding:15px var(--inset);gap:12px;flex-wrap:wrap}
+ .dispatch-owner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+ .dispatch-owner small{color:var(--muted);font-size:13px;font-weight:500}
+ .dispatch-owner strong,.dispatch-progress,.dispatch-done{font-size:14px;gap:7px}
+ .dispatch button,.team-notice button{justify-content:center;min-height:39px;gap:7px;padding:8px 14px;font-size:14px;font-weight:600;border-radius:10px}
+ .dispatch-assign,.team-notice button:first-of-type{background:var(--pink);color:#21131d}
+ .dispatch-resolve,.dispatch-done{margin-left:auto;color:var(--green)}
+ .dispatch-resolve{border:1px solid color-mix(in srgb,var(--green) 38%,var(--line))}
+ .dispatch-resolve:hover{background:color-mix(in srgb,var(--green) 9%,transparent)}
+ .dispatch-progress{color:var(--green)}
+ .incident-journal{min-width:0}
+ .incident-journal h3{display:flex;align-items:center;gap:10px;margin:4px 0 12px;font-size:18px;letter-spacing:-.035em}
+ .incident-journal h3 span{color:var(--muted);letter-spacing:0}
+ .incident-entry{gap:clamp(6px,1vw,20px);padding:0 11px 0 14px;border:1px solid transparent;border-bottom-color:var(--line);border-radius:0}
+ .incident-entry[data-current=true]{background:color-mix(in srgb,var(--tone) 6%,var(--card));border-color:color-mix(in srgb,var(--tone) 35%,var(--line));border-radius:12px}
+ .incident-pick{display:grid;flex:1;align-items:center;min-width:0;grid-template-columns:auto minmax(0,1.65fr) minmax(132px,.8fr) minmax(110px,.5fr) 70px;gap:14px;text-align:left;padding-block:12px;font-size:14px}
+ .incident-icon{justify-content:center;width:37px;height:37px;border-radius:10px;color:var(--tone);background:color-mix(in srgb,var(--tone) 11%,transparent)}
+ .entry-name{overflow-wrap:anywhere}
+ .entry-name small{display:block;color:var(--muted);margin-top:2px;font-size:13px}
+ .entry-owner,.incident-pick time{gap:7px;color:var(--muted);font-size:13px}
+ .entry-state{color:var(--tone);font-size:13px;font-weight:600}
+ .incident-pick time{text-align:right}
+ .incident-pick:hover .entry-name strong{color:var(--accent)}
+ .team-notice{gap:14px;border:1px solid var(--accent);border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--accent) 10%,var(--card));flex-wrap:wrap}
+ .team-notice span{margin-right:auto;font-size:14px}
+ .team-notice b{display:block;color:var(--accent)}
+ .team-notice button:last-child{padding:6px}
+ .map-target{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:68px;height:68px;color:var(--beacon);z-index:2;pointer-events:none}
+ .map-target svg,.target-core,.target-wave{position:absolute;filter:drop-shadow(0 1px 3px #08080fcc)}
+ .target-wave{width:100%;height:100%;border:2px solid currentColor;border-radius:50%;background:color-mix(in srgb,currentColor 22%,transparent);opacity:.5}
+ .target-wave.delay{opacity:0}
+ .target-core{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--beacon);color:#171727;box-shadow:0 0 0 2px #fff,0 0 22px var(--beacon)}
+ .target-core svg{filter:none}
+ .map-target strong{position:absolute;bottom:calc(100% + 4px);text-align:center;line-height:1.3;background:#0c1320ef;border:1px solid color-mix(in srgb,currentColor 65%,transparent);font-size:12px;font-weight:600;border-radius:8px;padding:6px 10px;width:max-content;max-width:clamp(150px,30vw,260px)}
+ .ops-target-open{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);z-index:2;border-radius:50%}
+ .ops-target-open:hover{box-shadow:0 0 0 2px #fff}
+ .ops-location{position:absolute;display:flex;bottom:15px;left:50%;transform:translateX(-50%);z-index:3;gap:12px;padding:10px 12px 10px 16px;background:#0b1321f5;color:#fff;border:1px solid #ffbadd98;box-shadow:0 6px 24px #06071180;border-radius:13px;width:max-content;max-width:94%}
+ .ops-location .location-details{text-align:left;font-size:14px;line-height:1.35;opacity:1;overflow-wrap:anywhere}
+ .location-details span{display:block;color:#ffbada;font-size:13px;margin-top:3px}
+ .ops-location .iconbtn{color:#fff}
+ .ops-location .iconbtn:hover{background:#ffffff19}
+ @keyframes target-pulse{0%{transform:scale(.4);opacity:.95}100%{transform:scale(2.4);opacity:0}}
+ @keyframes target-lock{0%{transform:scale(2.4) rotate(-105deg);opacity:0}70%{transform:scale(.9) rotate(4deg);opacity:1}100%{transform:none}}
+ @keyframes target-reveal{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+ @media(prefers-reduced-motion:no-preference){
+  .map-target>svg{animation:target-lock .95s cubic-bezier(.15,.55,.3,1) both}
+  .target-wave{animation:target-pulse 1.9s ease-out 3 both}
+  .target-wave.delay{animation-delay:.75s;animation-fill-mode:forwards}
+  .map-target strong,.ops-location{animation:target-reveal .38s .35s ease-out both}
+  .incident:not(.incident-empty),.team-notice{animation:target-reveal .25s ease-out}
+ }
+ @container (max-width:920px){
+  .dispatch{gap:10px}
+  .dispatch-owner{display:grid;gap:5px}
+  .dispatch{align-items:flex-end}
+  .dispatch-progress{min-height:39px}
+ }
+ @container (max-width:790px){
+  .incident-main{grid-template-columns:1fr}
+  .incident-copy{padding:18px 20px}
+  .incident-map,.incident-photo{min-height:240px}
+  .incident-copy h3{margin-top:12px}
+  .incident-heading{gap:12px}
+  .incident-tabs button{padding:7px 9px;font-size:13px}
+  .incident-pick{grid-template-columns:auto 1fr auto;gap:3px 11px}
+  .entry-owner{grid-column:2;grid-row:2}
+  .entry-owner svg{display:none}
+  .incident-icon{grid-row:1/3}
+  .entry-state,.incident-pick time{grid-column:3;text-align:right}
+  .incident-entry{padding-inline:7px 1px}
+  .dispatch{padding:14px 18px}
+ }
+ @container (max-width:590px){
+  .incident-toolbar .dispatch-team,.dispatch-owner{width:100%}
+  .incident-heading span{order:3;flex-basis:100%}
+  .incident-tabs{width:100%;gap:3px;justify-content:space-between}
+  .incident-tabs button{padding:7px 4px;font-size:12px;gap:3px}
+  .incident-tabs b{min-width:16px;padding:1px 3px;font-size:11px}
+  .dispatch button{font-size:13px;flex:1 1 auto;padding:9px}
+  .dispatch-resolve{margin-left:0}
+  .incident-meta{font-size:12px;gap:7px}
+  .incident-locate{font-size:13px;bottom:10px;right:10px}
+  .incident-pick{grid-template-columns:1fr auto;font-size:13px}
+  .incident-icon{display:none}
+  .entry-owner{grid-column:1}
+  .entry-state,.incident-pick time{grid-column:2;font-size:12px}
+  .entry-name small,.entry-owner{font-size:12px}
+  .incident-heading h2{font-size:26px}
+ }
+}

@@ -5,17 +5,11 @@ import {LiveImage} from './live-panels'
 import {LIVE_RATES,liveTime} from './live-feed'
 import {projectPlan} from './plan'
 import {densityColors,densityLabels} from '../photo-layer'
-import {densityBand,densityText,mapReadings,cameraMarker,viewport,placeLabels} from './live-map'
+import {Site,MapTarget,markerTone} from './alert-map'
+import {alertPosition,densityBand,densityText,mapReadings,cameraMarker,viewport,placeLabels} from './live-map'
 import {useUI,IconButton,Head,Photo,fmt,time,alertTime} from './ui'
 
 const home=[370,249]
-const fills={walkable:'#404955',walkable_slow:'#293d42',railway:'#798391',stage:'#ff9ccc',obstacle:'#5b6574',bar:'#8894a5',exit:'#5cdbc0',medical:'#f39b98',venue:'#343f50',toilet:'#758497',camping:'#2c4144',parking:'#222d3a'}
-const Site=React.memo(function Site({polygons}){
- return <g strokeLinejoin="round" fillRule="evenodd">{polygons.map(({d,k,polygon},i)=>
-  <path key={i} d={d} fill={polygon?fills[k]??'#687583':'none'}
-    stroke={polygon?k==='stage'?'#ffc6df':'#1c2633':fills[k]??'#8392a5'} strokeWidth={polygon ? .72 : k==='exit'?4:2}/>
- )}</g>
-})
 function PhotoPoints({points,project}){
  return <g aria-label="Densitate simulată din imagini">{points.map(({source,id,point,level,at,confidence})=>{
   if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||!densityColors[level])return null
@@ -28,7 +22,10 @@ function PhotoPoints({points,project}){
 }
 
 function OperationsMap({projection,zones,hot,rail,selected,select}){
- const {plan,open,active,pin,setPin,photoData}=useUI()
+ const {plan,open,active,pin,setPin,photoData,issues,status}=useUI()
+ const incident=pin&&!pin.remote?issues?.find(a=>a.id===pin.id):null
+ const current=incident&&status?.[incident.id]
+ const flight=useRef(null)
  const box=useRef(null),drag=useRef(null)
  const [[width,height],resize]=useState([760,570])
  const [zoom,scale]=useState(1),[center,move]=useState(home),[showAI,show]=useState(true)
@@ -37,9 +34,22 @@ function OperationsMap({projection,zones,hot,rail,selected,select}){
   observer.observe(box.current)
   return ()=>observer.disconnect()
  },[])
+ // Animate only on a deliberate locate, never on a new sensor reading.
  useEffect(()=>{
-  if(pin){move(projection.project(pin.point));scale(1.75)}
-  else{move(home);scale(1)}
+  if(!pin){move(home);scale(1);return}
+  const target=pin.pos??home,to=pin.pos?2.45:1
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   move(target);scale(to);return
+  }
+  const start=performance.now()
+  function fly(now){
+   const t=Math.max(0,Math.min(1,(now-start)/930)),k=t*t*(3-2*t)
+   move(center.map((v,i)=>v+(target[i]-v)*k))
+   scale(zoom+(to-zoom)*k)
+   if(t<1)flight.current=requestAnimationFrame(fly)
+  }
+  flight.current=requestAnimationFrame(fly)
+  return ()=>cancelAnimationFrame(flight.current)
  },[pin,projection])
  useEffect(()=>{
   if(!pin&&selected&&zoom>1)move(selected.pos)
@@ -47,6 +57,7 @@ function OperationsMap({projection,zones,hot,rail,selected,select}){
  const view=viewport(width,height,zoom,center)
  function reset(){setPin(null);scale(1);move(home)}
  function magnify(step){
+  cancelAnimationFrame(flight.current)
   const next=Math.min(4,Math.max(1,zoom*step))
   if(next===1)move(home)
   else if(zoom===1&&selected)move(selected.pos)
@@ -54,6 +65,7 @@ function OperationsMap({projection,zones,hot,rail,selected,select}){
  }
  function down(e){
   if(e.button!==0||zoom===1||e.target.closest('button'))return
+  cancelAnimationFrame(flight.current)
   e.currentTarget.setPointerCapture(e.pointerId)
   drag.current={x:e.clientX,y:e.clientY,center}
  }
@@ -65,17 +77,15 @@ function OperationsMap({projection,zones,hot,rail,selected,select}){
  }
  const items=[],grouped=new Map(),general=[]
  for(const alert of active){
-  const camera=zones.find(z=>z.index===alert.zone)
-  const pos=alert.thermal?projection.project(alert.thermal.spot.point):alert.zone===7?rail:alert.review?camera?.pos:camera?.peakPos??camera?.pos
-  if(!pos||alert.site==='Tot festivalul'){general.push(alert);continue}
+  if(incident?.id===alert.id)continue
+  const pos=alertPosition(alert,zones,rail,projection)
+  if(!pos){general.push(alert);continue}
   const key=pos.join(',')
   if(!grouped.has(key))grouped.set(key,{pos,alerts:[]})
   grouped.get(key).alerts.push(alert)
  }
- if(pin){
-  const pos=projection.project(pin.point)
-  if(!grouped.has(pos.join(',')))items.push({id:'pin',pos,pin,width:32,height:32})
- }
+ const target=pin?.pos&&view.screen(pin.pos)
+ if(target)items.push({id:'pin',pos:pin.pos,pin,width:32,height:32})
  for(const {pos,alerts} of grouped.values())items.push({id:'a'+alerts[0].id,pos,alerts,width:alerts.length>1?58:32,height:32})
  for(const z of zones)if(z.peakPos)items.push({id:'peak'+z.index,pos:z.peakPos,lane:{name:z.name,peak:z.density},band:densityBand(z.density),width:94,height:30})
  for(const z of zones)items.push(cameraMarker(z,width))
@@ -90,13 +100,13 @@ function OperationsMap({projection,zones,hot,rail,selected,select}){
     {photos&&<PhotoPoints points={photos.points} project={projection.project}/>}
    </svg>
    <svg className="ops-lines" viewBox={'0 0 '+width+' '+height} aria-hidden="true">
-    {labels.map(({id,x,y,w,h,px,py,alerts,z,band,pin})=>{
-     const tone=alerts?.every(a=>a.recovery)?'#8adfcd':alerts?.every(a=>a.review||a.recovery)?'#ffca66':alerts||pin||band==='high'?'#ff756b':band?'#ffc55d':z&&z.index===selected?.index?'#ffa0d1':'#cbd7e4'
+    {labels.map(({id,x,y,w,h,px,py,alerts,z,band})=>{
+     const tone=alerts?.every(a=>a.recovery)?'#8adfcd':alerts?.every(a=>a.review||a.recovery)?'#ffca66':alerts||band==='high'?'#ff756b':band?'#ffc55d':z&&z.index===selected?.index?'#ffa0d1':'#cbd7e4'
      return <g key={id}><line x1={px} y1={py} x2={x+w/2} y2={y+h/2} stroke={tone} strokeWidth="1.4"/>
-      <circle cx={px} cy={py} r={alerts||pin?5:3.6} stroke="#17202d" strokeWidth="1.4" fill={tone}/></g>
+      <circle cx={px} cy={py} r={alerts?5:3.6} stroke="#17202d" strokeWidth="1.4" fill={tone}/></g>
     })}
    </svg>
-   {labels.map(({id,x,y,w,h,z,band,alerts,lane,pin})=>{
+   {labels.map(({id,x,y,w,h,z,band,alerts,lane})=>{
     const style={left:x,top:y,width:w,height:h}
     if(alerts){
      const first=alerts[0],recovered=alerts.every(a=>a.recovery)
@@ -104,7 +114,6 @@ function OperationsMap({projection,zones,hot,rail,selected,select}){
      return <button key={id} style={style} className="ops-incident" title={label} aria-label={label} data-review={!recovered&&alerts.every(a=>a.review||a.recovery)} data-recovery={recovered}
        onClick={()=>alerts.length===1?open('alert',first.id):open('notifications')}>{recovered?<CheckCircle2 size={17}/>:<AlertTriangle size={17}/>}{alerts.length>1&&alerts.length}</button>
     }
-    if(pin)return <span key={id} style={style} className="ops-incident" title={pin.label}><AlertTriangle size={17}/></span>
     if(lane)return <span key={id} style={style} className="ops-density" data-band={band} title={lane.name+' · densitate la vârf'}>{densityText(lane.peak)}</span>
     const label=z.name+' · '+(z.n==null?'Fără semnal':fmt(z.n)+' persoane'+(z.density!=null?' · '+densityText(z.density)+(z.peak?' la vârf':''):''))
     return <button key={id} style={style} className="ops-marker" data-band={band} data-lost={z.n==null} aria-pressed={z.index===selected?.index}
@@ -119,7 +128,15 @@ function OperationsMap({projection,zones,hot,rail,selected,select}){
     <IconButton icon={Minus} label="Depărtează" disabled={zoom<=1} onClick={()=>magnify(1/1.4)}/>
     <IconButton icon={Focus} label="Încadrează terenul" onClick={reset}/>
    </div>
-   {pin&&<button className="ops-return" onClick={reset}>{pin.label}<X size={15}/></button>}
+   {target&&<MapTarget key={pin.locatedAt} x={target[0]} y={target[1]} tone={markerTone(incident?.level??pin.level,incident?incident.recovery||current?.state==='Rezolvată':pin.recovery||pin.clear)}/>}
+   {target&&incident&&<button className="ops-target-open" style={{left:target[0],top:target[1]}} aria-label={'Deschide alerta · '+incident.title} onClick={()=>open('alert',incident.id)}/>}
+   {pin&&<div className="ops-location" key={pin.locatedAt} role="status">
+    <button className="location-details" disabled={!incident} onClick={()=>open('alert',incident.id)}>
+     <strong>{incident?.recovery?.title??incident?.title??pin.label}</strong>
+     <span>{pin.place} · {current?.team||pin.team}{pin.remote&&pin.exercise&&' · Exercițiu'}{current?.state&&' · '+current.state}</span>
+    </button>
+    <IconButton label="Revino la vedere generală" icon={X} onClick={reset}/>
+   </div>}
   </div>
   <div className="ops-key">
    <span><Video size={15}/>Camere</span><span><AlertTriangle size={15}/>Alertă</span>

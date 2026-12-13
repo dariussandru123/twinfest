@@ -742,7 +742,23 @@ assert.match(cameraPage,/aria-label="Modul dronei"/)
 assert.match(cameraPage,/<button[^>]*aria-pressed="false"[^>]*>Termoviziune<\/button>/)
 assert.match(cameraPage,/media\/day-1\/16-00.webp/)
 const livePage=renderPage('live')
-assert.match(renderPage('alerte'),/class="hazard-button"/)
+const alertsPage=renderPage('alerte')
+assert.match(alertsPage,/class="hazard-button"/)
+assert.match(alertsPage,/aria-label="Filtrează după echipă"/)
+assert.match(alertsPage,/Nicio alertă activă/)
+assert.doesNotMatch(alertsPage,/Surse monitorizate/)
+{
+ const saved=global.sessionStorage
+ for(const id of ['daria','luca']){
+  global.sessionStorage={getItem:key=>key==='festival-twin:demo-user'?id:key==='festival-twin:live-start:v1'?JSON.stringify({at:Date.now()-4000,rate:120,offset:250,paused:true}):null}
+  const page=renderPage('alerte')
+  assert.ok(page.includes('class="incident-focus"')&&page.includes('Barieră coborâtă'))
+  assert.ok(page.includes('class="map-target"')&&page.includes('>Localizează</button>'))
+  assert.equal(page.includes('Atribuie echipei'),id==='daria')
+  assert.equal(page.includes('Marchează ca rezolvată'),id==='daria')
+ }
+ global.sessionStorage=saved
+}
 for(const screen of [livePage,cameraPage,renderPage('acasa'),renderPage('simulare')]){
  assert.doesNotMatch(screen,/class="hazard-button/)
 }

@@ -31,7 +31,7 @@ const source=`
  export {UI} from './src/festival/ui'
  export {allows} from './src/festival/access'
  export {frameInterval} from './src/festival/camera-profile'
- export {densityBand,densityText,zoneDensity,mapReadings,cameraMarker,viewport,placeLabels} from './src/festival/live-map'
+ export {alertPosition,densityBand,densityText,zoneDensity,mapReadings,cameraMarker,viewport,placeLabels} from './src/festival/live-map'
  export {Live} from './src/festival/terrain'
  export {Cameras} from './src/festival/camera-view'
  export {createStudio,frameKey} from './src/festival/frame-stream'
@@ -159,6 +159,19 @@ const moving={...monitor,live:{frame:{zones:[{index:5,density:3.2,peakPoint:[123
 const busyPath=mapReadings(moving,layout,{unproject:p=>p},{markers,project:p=>p}).zones.find(z=>z.index===5)
 assert.deepEqual(busyPath.pos,[markers[5].x,markers[5].y])
 assert.deepEqual(busyPath.peakPos,[123,321])
+const locate=alert=>mod.exports.alertPosition(alert,[busyPath],[6,9],{project:([x,y])=>[x+1,y+1]})
+assert.deepEqual(locate({zone:7}),[6,9])
+assert.deepEqual(locate({zone:5,key:'live:crowd-5'}),busyPath.peakPos)
+assert.deepEqual(locate({zone:5,key:'live:loss-5'}),busyPath.pos)
+assert.deepEqual(locate({zone:5,point:[12,15],review:true}),[13,16])
+assert.deepEqual(locate({thermal:{spot:{point:[1,3]}}}),[2,4])
+assert.equal(locate({zone:5,site:'Tot festivalul'}),null)
+assert.equal(locate({zone:12}),null)
+const pin={id:'capacity',pos:[300,230],place:'Scena 01',team:'Echipă acces',label:'Public peste capacitate'}
+const located=renderToStaticMarkup(h(UI.Provider,{value:{...withAlerts,issues:withAlerts.active,pin,status:{capacity:{state:'În lucru',team:'Dispecerat'}}}},h(Live)))
+assert.match(located,/class="map-target"/)
+assert.match(located,/class="ops-location".*?Scena 01 · Dispecerat · În lucru/)
+assert.doesNotMatch(located,/class="ops-incident"[^>]+aria-label="Public peste capacitate/)
 for(const [width,height] of [[295,365],[344,400],[430,560],[512,420],[760,570]]){
  const view=viewport(width,height,1,[370,249])
  const items=markers.map(({x,y,name},index)=>cameraMarker({index,name,pos:[x,y],density:index<3?2.5:0},width))

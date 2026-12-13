@@ -1,9 +1,9 @@
 import {roles,initials} from './access'
 import {Lineup as CalendarDays,Crew as Users,Stage as Music,Camera as Video,Alert as Bell,ImportFile as Upload} from '../signs'
 import React,{useState} from 'react'
-import {Plus,MapPin,CheckCircle2,Clock,UserPlus,Settings,AlertTriangle,ChevronRight,Download,Eraser,Search,Loader2,X,Star,Sparkles} from 'lucide-react'
-import {clock,capacities,MAX_AGE} from './monitoring'
-import {useUI,Photo,Panel,Button,Tabs,Head,Tag,Alerts,Bar,Avatar,colors,dayNames,now,liveDay,fmt,time,Select} from './ui'
+import {Plus,MapPin,CheckCircle2,Clock,UserPlus,AlertTriangle,ChevronRight,Download,Eraser,Search,Loader2,X,Star,Sparkles} from 'lucide-react'
+import {capacities} from './monitoring'
+import {useUI,Photo,Panel,Button,Tabs,Head,Tag,Bar,Avatar,colors,dayNames,now,liveDay,fmt,time,Select} from './ui'
 import {placed,planningScore,toCSV,crowds,attendance,minutes,tier,tiers,isEvent} from './lineup'
 import {download} from './program'
 import {useScheduleDrag,pinned} from './schedule'
@@ -155,13 +155,6 @@ export function Lineup(){
  </Panel>
  {edit&&sets.length>0&&<div className="row wrap"><Button icon={Eraser} onClick={()=>open('confirm',{require:'editProgram',title:'Golești programul?',text:'Toți cei '+sets.length+' artiști vor fi scoși din program. Exportă CSV înainte dacă vrei o copie.',label:'Golește programul',action:()=>{setSets([]);notify('Program golit')}})}>Golește programul</Button></div>}
  </>
-}
-export function AlertPage(){
- const {status,active,open,monitor,issues,can}=useUI(),[tab,pick]=useState(0)
- const list=[active,issues.filter(a=>status[a.id]?.state==='În lucru'),issues.filter(a=>status[a.id]?.state==='Rezolvată'),issues][tab]
- return <><Head title="Centrul de alerte" sub={'Ziua 1 · '+clock(monitor.at)+' · Date simulate'}>{can('configurare')&&<Button icon={Settings} onClick={()=>open('form',{title:'Preferințe alerte',fields:[['Ocupare scenă','100%'],['Ocupare zonă de așteptare','80%'],['Vechimea maximă a observației',MAX_AGE+' s'],['Destinatar','Dispecerat']]})}>Preferințe</Button>}</Head>
- <Tabs values={['Active ('+active.length+')','În lucru','Rezolvate','Toate']} value={tab} onChange={pick}/>
- <Panel title="Jurnal de alerte"><Alerts data={list}/></Panel><Panel title="Surse monitorizate"><div className="pair pad-y">{['Ocuparea zonelor','Zonele de așteptare','Conexiuni video','Acoperirea sectoarelor'].map(t=><div key={t} className="choice"><CheckCircle2 size={18} color={colors[1]}/>{t}</div>)}</div></Panel></>
 }
 export {Cameras} from './monitor'
 export function Team(){

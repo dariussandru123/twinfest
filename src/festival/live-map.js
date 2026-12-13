@@ -48,6 +48,17 @@ export function mapReadings(monitor,layout,geometry,projection){
  return {zones,hot,rail:geometry?.rail?point(geometry.rail.point):null}
 }
 
+// Use a single GIS target for the incident card, the live map and the team.
+// Weather warnings cover the whole venue, even when a bar is mentioned.
+export function alertPosition(alert,zones,rail,projection){
+ if(alert.site==='Tot festivalul')return null
+ const point=alert.thermal?.spot?.point??alert.point
+ if(point)return projection.project(point)
+ if(alert.zone===7)return rail
+ const camera=zones.find(z=>z.index===alert.zone)
+ return (alert.key?.startsWith('live:crowd-')&&!alert.review&&camera?.peakPos)||camera?.pos||null
+}
+
 export function cameraMarker(z,width){
  const band=z.peakPos?null:densityBand(z.density)
  const w=Math.min(width<470?116:158,Math.max(band?110:74,42+z.name.length*6.7))
@@ -71,10 +82,12 @@ export function placeLabels(items,view,width,height){
  // Do not hide a nearby camera or the end of another leader line.
  for(const item of items){
   const [x,y]=view.screen(item.pos)
-  used.push({x:x-5,y:y-5,w:10,h:10})
+  const r=item.pin?36:5
+  used.push({x:x-r,y:y-r,w:r*2,h:r*2})
  }
  const placed=[]
  for(const item of items){
+  if(item.pin)continue
   const [px,py]=view.screen(item.pos)
   if(px<0||py<0||px>width||py>height)continue
   const w=Math.max(1,Math.min(item.width,width-16)),h=item.height
