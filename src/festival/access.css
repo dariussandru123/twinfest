@@ -19,6 +19,12 @@
  .demo-avatar{flex:none;display:grid;place-items:center;width:39px;height:39px;border-radius:50%;font-weight:700;letter-spacing:-.04em;font-size:14px;background:var(--control);box-shadow:inset 0 0 0 1px var(--line)}
  .profile-pick:has(:checked) .demo-avatar{background:var(--pink);color:#171217;box-shadow:none}
  .login-access{min-height:3em;margin-bottom:19px}
+ .login-fields{display:grid;gap:12px;margin:22px 0 16px}
+ .login-fields input{height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--light);font:inherit}
+ .login-error{color:var(--red);margin:0 0 12px!important}
+ .login-side form>.login-access{min-height:0;margin:26px 0 0}
+ .login-side form>.btn.primary+.login-access+fieldset{margin-top:10px}
+ .login-side button.profile-pick{width:100%;text-align:left;font:inherit;color:inherit}
  .login-side .btn.primary{width:100%;height:49px;font-size:16px}
  .role-picker{appearance:auto}
  .rail-profile strong{min-width:0;overflow-wrap:anywhere}
@@ -39,4 +45,31 @@
   .login-side fieldset{margin-top:18px;max-height:max(265px,47dvh)}
   .profile-pick{padding-block:9px}
  }
+}
+/* Control room: field staff and conversations (Comunicare). */
+@scope (.festival) to (.gis) {
+ .crew-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding-top:6px}
+ .crew-card{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+ .crew-card .grow{min-width:0}
+ .crew-card strong{display:block}
+ .crew-card p{margin:0;color:var(--muted);font-size:14px}
+ .crew-card .row{flex-wrap:wrap;gap:6px}
+ .crew-status{display:flex;align-items:center;gap:6px;font-size:13px!important;min-height:1.4em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .comms-split{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);height:min(62vh,640px);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:6px;background:var(--card)}
+ .comms-split>.comms-list{border-right:1px solid var(--line);padding:6px}
+ .comms-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--muted);padding:30px}
+ .comms-placeholder p{max-width:340px}
+ @media(max-width:760px){
+  .comms-split{grid-template-columns:minmax(0,1fr)}
+  .comms-split.open>.comms-list,.comms-split:not(.open)>.comms-placeholder{display:none}
+  .comms-split>.comms-list{border-right:0}
+ }
+ .comms-split:not(.open) .comms-thread header .comms-icon:first-child{display:none}
+ .field-dispatch{padding:15px var(--inset,0);border-top:1px solid var(--line)}
+ .field-dispatch h4{margin:0;font-size:15px;color:var(--light)}
+ .field-dispatch-send{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+ .field-dispatch-send .field{flex:1 1 240px;min-width:0}
+ .dispatch-log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
+ .dispatch-log time{font-variant-numeric:tabular-nums;color:var(--light);font-weight:600;margin-right:8px}
+ .dialog textarea{padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--control);color:var(--light);font:inherit;resize:vertical}
 }

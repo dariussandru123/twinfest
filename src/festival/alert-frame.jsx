@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState,useSyncExternalStore} from 'react'
 import {LocateFixed,Video,Loader2} from 'lucide-react'
-import {useUI} from './ui'
+import {useUI,Button} from './ui'
 import {renderAlert} from './alert-render'
 import {cameraStill} from './camera-still'
 import {captureSeconds,isPersonAlert} from './alert-capture'
@@ -43,7 +43,7 @@ export function AlertFrame({item,onLocate,fallback}){
   return <div className="incident-photo incident-thermal">
    <ThermalZoom {...reading} temp={capture?.incident.heat??reading.temp}
      at={capture&&captureSeconds(capture)} counts={capture?.counts} embedded/>
-   <button className="incident-locate" onClick={onLocate}><LocateFixed size={18}/>Localizează</button>
+   <Button variant="primary" icon={LocateFixed} className="incident-locate" onClick={onLocate}>Localizează</Button>
   </div>
  }
  return <CameraFrame item={item} onLocate={onLocate} fallback={fallback}/>
@@ -68,6 +68,6 @@ function CameraFrame({item,onLocate,fallback}){
    {ready?'Simulare AI':loading?'3D · Se generează…':'Simulare 3D'}
    {incident.heat!=null&&' · '+String(incident.heat).replace('.',',')+' °C'}
   </span>
-  <button className="incident-locate" onClick={onLocate}><LocateFixed size={18}/>Localizează</button>
+  <Button variant="primary" icon={LocateFixed} className="incident-locate" onClick={onLocate}>Localizează</Button>
  </div>
 }

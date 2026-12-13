@@ -1,5 +1,6 @@
 import React from 'react'
 import {LocateFixed,MapPin,MoveUp} from 'lucide-react'
+import {Button} from './ui'
 
 const fills={walkable:'#404955',walkable_slow:'#293d42',railway:'#798391',stage:'#ff9ccc',obstacle:'#5b6574',bar:'#8894a5',exit:'#5cdbc0',medical:'#f39b98',venue:'#343f50',toilet:'#758497',camping:'#2c4144',parking:'#222d3a'}
 export const Site=React.memo(function Site({polygons}){
@@ -38,6 +39,6 @@ export function IncidentMap({projection,pos,site,level,clear=false,onLocate}){
   </svg>
   <span className="incident-north"><MoveUp size={13}/> N &nbsp; · &nbsp; GIS 2D</span>
   {pos&&<MapTarget x="50%" y="50%" label={site} tone={markerTone(level,clear)}/>}
-  {onLocate&&<button className="incident-locate" onClick={onLocate}><LocateFixed size={18}/>{pos?'Localizează':'Vezi tot terenul'}</button>}
+  {onLocate&&<Button variant="primary" icon={LocateFixed} className="incident-locate" onClick={onLocate}>{pos?'Localizează':'Vezi tot terenul'}</Button>}
  </div>
 }

@@ -18,5 +18,6 @@ import './festival/fullscreen.css'
 import './festival/live.css'
 import './festival/alerts.css'
 import './festival/parallel.css'
+import './comms/comms.css'
 document.querySelector('link[rel="icon"]').href=festivalIcon
 createRoot(document.getElementById('root')).render(<App/>)

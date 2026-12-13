@@ -1,13 +1,16 @@
 import {Alert as Bell,Message as MessageSquare,Crew as Users} from '../signs'
-import React,{useEffect,useState,useRef} from 'react'
+import React,{useEffect,useMemo,useState,useRef} from 'react'
 import {X,Plus,Check,Siren,CheckCircle2,Settings,Loader2} from 'lucide-react'
-import {LayoutDashboard,Map as MapIcon,CalendarDays,SlidersHorizontal,Route,Radio,Video,BellRing,Layers,Users2,ChevronDown,ChevronsUpDown,PanelLeftClose} from 'lucide-react'
+import {LayoutDashboard,Map as MapIcon,CalendarDays,SlidersHorizontal,Route,Radio,Video,BellRing,Layers,Users2,ChevronDown,ChevronsUpDown,PanelLeftClose,MessagesSquare} from 'lucide-react'
 import {UI,useUI,colors,demoLineup,time,now,liveDay,Button,IconButton,Tag,Photo,Alerts} from './ui'
 import {FestivalLogo} from '../FestivalLogo'
-import {roles,allows,initials,readMembers,readId,saveId,Login,MemberForm} from './access'
+import {roles,allows,initials,readMembers,readId,saveId,Login,ServerLogin,MemberForm} from './access'
 import {Setup,SetupForm,Lineup,Cameras,Team,Field} from './pages'
 import {ParallelSimulations} from './analytics'
 import {Dashboard} from './dashboard'
+import {CommsPage,SendAlertForm,levelColor} from './comms-page'
+import {start as startComms,logout as signOut,onMessage,onAlert,saveAccount,removeAccount,nameOf} from '../comms/client'
+import {useComms,CallLayer,unreadTotal} from '../comms/ui'
 import {Live} from './terrain'
 import {Simulation} from './simulation'
 import {useBackground} from '../map-background'
@@ -38,7 +41,7 @@ import {afterPagePaint} from './page-change'
 const navigation=[
  {label:'Festival',items:[['acasa','Panou general',LayoutDashboard,Dashboard],['teren','Teren GIS',MapIcon,MapEditor],['program','Program artiști',CalendarDays,Lineup]]},
  {label:'Simulare',mode:'simulare',items:[['configurare','Configurare',SlidersHorizontal,Setup],['simulare','Harta simulării',Route,Simulation],['laborator','Simulări paralele',Layers,ParallelSimulations]]},
- {label:'Timp real',mode:'live',items:[['live','Monitorizare live',Radio,Live],['camere','Camere',Video,Cameras],['alerte','Alerte',BellRing,AlertPage]]},
+ {label:'Timp real',mode:'live',items:[['live','Monitorizare live',Radio,Live],['camere','Camere',Video,Cameras],['alerte','Alerte',BellRing,AlertPage],['comunicare','Comunicare',MessagesSquare,CommsPage]]},
  {label:'Organizare',items:[['echipa','Echipă',Users2,Team]]}
 ]
 const pages=navigation.flatMap(g=>g.items)
@@ -61,7 +64,7 @@ function ThemeSwitch({dark,onToggle}){
  </button>
 }
 function EventTools({hazard}){
- const {open,active}=useUI()
+ const {open,active,can}=useUI()
  return <div className="event-tools">
   {hazard&&<button className={'hazard-button'+(hazard.on?' on':'')} onClick={hazard.toggle} aria-label={hazard.on?'Oprește hazardul':'Pornește hazardul'} title={hazard.on?'Oprește incidentele simulate':'Pornește incidentele simulate pentru monitorizarea live'}>
    <Siren size={17} aria-hidden="true"/><span>{hazard.on?'Oprește hazardul':'Pornește hazardul'}</span>
@@ -78,7 +81,7 @@ function EventTools({hazard}){
     <circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.7 2.5c-1.6 1-1.7 1.4-1.7 2.8"/><circle cx="12" cy="17" r=".45" fill="currentColor"/>
    </svg>
   </button>
-  <button className="notice-button" aria-label={'Notificări · '+active.length+' alerte active'} title="Notificări" onClick={()=>open('notifications')}><Bell size={20}/>{active.length>0&&<b className="notice-count">{active.length}</b>}</button>
+  {can('alerte')&&<button className="notice-button" aria-label={'Notificări · '+active.length+' alerte active'} title="Notificări" onClick={()=>open('notifications')}><Bell size={20}/>{active.length>0&&<b className="notice-count">{active.length}</b>}</button>}
  </div>
 }
 function SideButton({expanded,toggle}){
@@ -91,14 +94,14 @@ function SideButton({expanded,toggle}){
 }
 function ModeSwitch(){
  const {can,mode,go}=useUI()
- if(!can('simulare'))return null
+ if(!can('simulare')||!can('live'))return null
  return <div className="work-modes" role="group" aria-label="Mod de lucru">
    <button aria-pressed={mode==='simulare'} onClick={()=>go('simulare',-1,true)}>Simulare</button>
    <button aria-pressed={mode==='live'} onClick={()=>go('live')}>Timp real</button>
  </div>
 }
 function NavSection({group,page}){
- const {active,go,can,loadingPage}=useUI()
+ const {active,go,can,loadingPage,unread}=useUI()
  const {label,mode}=group
  const items=group.items.filter(([id])=>can(id))
  const current=items.some(([id])=>id===page)
@@ -115,7 +118,7 @@ function NavSection({group,page}){
     {items.map(([id,text,Icon])=><a key={id} href={'#'+id} aria-current={page===id?'page':undefined} aria-busy={loadingPage===id||undefined} onClick={e=>{
      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
      e.preventDefault();go(id,-1,id==='simulare')
-    }}><Icon size={18} aria-hidden="true"/>{text}{id==='alerte'&&badge}</a>)}
+    }}><Icon size={18} aria-hidden="true"/>{text}{id==='alerte'&&badge}{id==='comunicare'&&unread>0&&<b className="alert-count" aria-label={unread+' mesaje necitite'}>{unread}</b>}</a>)}
    </div>
  </section>
 }
@@ -146,11 +149,28 @@ export function App({initialPage}={}){
    setDark(!dark)
    try{localStorage.setItem(themeKey,dark?'light':'dark')}catch{}
  }
- const [members,setMembers]=useState(readMembers),[userId,setUserId]=useState(readId)
- const user=members.find(m=>m.id===userId)
- const can=grant=>allows(user,grant)
+ // With the local server running, accounts are real (comms.mjs); offline, the demo profiles stay in this tab.
+ const comms=useComms()
+ useEffect(()=>{startComms('control')},[])
+ const online=comms.phase!=='demo'
+ const [demoMembers,setDemoMembers]=useState(readMembers),[demoId,setUserId]=useState(readId)
+ const members=online?comms.users:demoMembers
+ const userId=online?comms.me?.id??null:demoId
+ const user=online?comms.me&&(members.find(m=>m.id===userId)||comms.me):members.find(m=>m.id===userId)
+ const can=grant=>allows(user,grant,online)
+ // The AI assistant proposes team changes as a new list; online, they become account changes on the server.
+ const setMembers=React.useCallback(next=>{
+   if(!online)return setDemoMembers(next)
+   const list=typeof next==='function'?next(comms.users):next
+   const jobs=[...comms.users.filter(u=>!list.some(m=>m.id===u.id)).map(u=>removeAccount(u.id)),
+     ...list.filter(m=>!comms.users.some(u=>u.id===m.id)).map(m=>saveAccount({name:m.name,role:m.role,team:m.role==='analyst'?null:m.team||'Coordonare teren',
+       username:m.name.normalize('NFD').replace(/[^\w\s]/g,'').trim().toLowerCase().replace(/\s+/g,'.').slice(0,32),password:comms.server?.demoPassword||'festival'})),
+     ...list.filter(m=>{const u=comms.users.find(u=>u.id===m.id);return u&&(u.role!==m.role||u.name!==m.name)}).map(m=>saveAccount({name:m.name,role:m.role},m.id))]
+   Promise.allSettled(jobs).then(results=>{const failed=results.find(r=>r.status==='rejected');if(failed)notify(failed.reason.message)})
+ },[online,comms.users])
  const [requested,setPage]=useState(()=>current(initialPage)),[mobile,setMobile]=useState(false)
- const [page,title,,Page]=can(requested[0])?requested:pages[0]
+ // A role lands on its first allowed page (operators start on live monitoring).
+ const [page,title,,Page]=can(requested[0])?requested:pages.find(([id])=>can(id))??pages[0]
  const [background,chooseBackground]=useBackground()
  const [mapRequest,setMapRequest]=useState(null)
  const preparingMap=!!mapRequest&&!mapRequest.failed
@@ -181,7 +201,7 @@ export function App({initialPage}={}){
  },[mapRequest,preparingMap])
  const [lastMode,setLastMode]=useState(rememberedMode)
  const pageMode=navigation.find(group=>group.items.some(([id])=>id===page))?.mode
- const mode=can('simulare')?(pageMode||lastMode):'live'
+ const mode=can('simulare')&&can('live')?(pageMode||lastMode):can('live')?'live':'simulare'
  useEffect(()=>{
    if(!user||!pageMode||!can('simulare'))return
    setLastMode(pageMode)
@@ -279,8 +299,19 @@ export function App({initialPage}={}){
    return ()=>{window.removeEventListener('pagehide',studio.stopAll);studio.dispose()}
  },[studio,userId])
  const alertScope=JSON.stringify([plan.name,event.name,event.dates])
- const {issues,status,setStatus,active}=useAlertLog(monitor,enabled,alertScope,liveGeometry,event)
+ const alertLog=useAlertLog(monitor,enabled,alertScope,liveGeometry,event)
+ // Alerts sent to the field live on the comms server. A simulated alert that was sent keeps its id and shows the field state.
+ const remote=online?comms.alerts:null
+ const issues=useMemo(()=>!remote?alertLog.issues:[
+   ...alertLog.issues.map(issue=>{const match=remote.find(a=>a.key==='sim-'+issue.id);return match?{...issue,remote:match}:issue}),
+   ...remote.filter(a=>!a.key?.startsWith('sim-')).map(a=>({id:a.id,title:a.title,desc:a.desc,site:a.site||'Fără zonă',zone:a.zone,level:a.level,color:levelColor[a.level]||colors[0],
+     icon:BellRing,when:new Date(a.createdAt).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}),team:a.team,remote:a}))],[alertLog.issues,remote])
+ const status=useMemo(()=>!remote?alertLog.status:{...alertLog.status,...Object.fromEntries(issues.filter(i=>i.remote).map(i=>[i.id,{state:i.remote.state,
+   team:i.remote.assignee?nameOf(comms.users,i.remote.assignee):i.remote.team}]))},[alertLog.status,issues,remote,comms.users])
+ const setStatus=alertLog.setStatus
+ const active=useMemo(()=>remote?issues.filter(f=>status[f.id]?.state!=='Rezolvată'):alertLog.active,[issues,status,remote,alertLog.active])
  const teamLocations=useTeamLocations(alertScope,userId,status,setPin)
+ const unread=online&&comms.me?unreadTotal(comms):0
  function notify(value){clearTimeout(timer.current);setNotice(value);timer.current=setTimeout(()=>setNotice(''),3100)}
  const incidentImages=React.useMemo(()=>createIncidentImages(),[alertScope])
  const announced=useRef(new Set())
@@ -294,7 +325,7 @@ export function App({initialPage}={}){
  },[active,incidentImages,plan,liveGeometry,page,liveLayer])
  function close(){setModal(null)}
  function open(type,data){
-   const required=({newEvent:'configurare',editSetup:'configurare',member:'echipa',moment:'editProgram'})[type]||(type==='confirm'?data?.require:null)
+   const required=({newEvent:'configurare',editSetup:'configurare',member:'echipa',moment:'editProgram',sendAlert:'editAlerts'})[type]||(type==='confirm'?data?.require:null)
      ||(type==='artist'&&!data?'editProgram':null)
      ||(type==='form'?(data?.wizard==='camera'?'editCameras':data?.wizard==='program'?'editProgram':data?.fields?'configurare':null):null)
    if(required&&!can(required))return
@@ -305,6 +336,7 @@ export function App({initialPage}={}){
    saveId(id);setUserId(id);reset()
  }
  function logout(){
+   if(online)signOut()
    saveId(null);setUserId(null);setVisitedMap(false);setChat([]);setZone(-1);setPin(null);setLiveLayer('alerts')
    clearTimeout(timer.current);setNotice('')
    history.replaceState(null,'',location.pathname+location.search)
@@ -371,7 +403,18 @@ export function App({initialPage}={}){
    login(id)
  }
  const sections=pages.filter(([id])=>can(id)).map(([id,text])=>[id,text])
- const ui={user,can,sections,page:title,applyPlan,hazard,playback,pin,setPin,liveLayer,setLiveLayer,compare,logout,switchProfile,monitor,liveGeometry,liveLayout,liveImages,studio,issues,incidentImages,teamLocations,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
+ // Messages and field updates arriving while you work elsewhere in the app.
+ const pageRef=useRef(page);pageRef.current=page
+ useEffect(()=>{
+   if(!online||!userId)return
+   const offMessage=onMessage(m=>{if(m.from!==userId&&pageRef.current!=='comunicare')notify(nameOf(comms.users,m.from)+': '+m.text)})
+   const offAlert=onAlert(a=>{
+     const last=a.history.at(-1)
+     if(last&&last.by!==userId&&last.state!=='Trimisă')notify(nameOf(comms.users,last.by)+(last.state==='În lucru'?' a preluat: ':' a rezolvat: ')+a.title)
+   })
+   return ()=>{offMessage();offAlert()}
+ },[online,userId,comms.users])
+ const ui={user,can,online,unread,sections,page:title,applyPlan,hazard,playback,pin,setPin,liveLayer,setLiveLayer,compare,logout,switchProfile,monitor,liveGeometry,liveLayout,liveImages,studio,issues,incidentImages,teamLocations,event,setEvent,plan,stages,config,setConfig,go,notify,open,close,active,status,setStatus,shows:sets,setSets,lookup,setLookup,enrich,scenario,setScenario,zone,setZone,chat,setChat,members,setMembers,variants,setVariants,saved,setSaved,
    mode,loadingPage,compareOpen,setCompareOpen,simDay,setSimDay,simMinute,setSimMinute,simulate,trains,setTrains,forecasts,setForecasts,slots,captures,photoData}
  const mapActive=inMap&&!modal&&!mobile
  const liveMinute=now+Math.floor(monitor.at/60)
@@ -385,6 +428,8 @@ export function App({initialPage}={}){
  },[plan,sets,liveMinute])
  // Monitoring updates do not need to re-render the GIS editor.
  const editor=React.useMemo(()=><MapEditor key={mapVersion} starting={plan} menu={trigger} onSave={savePlan} active={mapActive} live={live} photoData={photoData} onLive={set=>open('artist',set)}/>,[plan,savePlan,mapActive,trigger,live,photoData,mapVersion])
+ if(online&&comms.phase==='checking')return <div className="festival" data-theme={dark?'dark':'light'}/>
+ if(online&&!user)return <ServerLogin dark={dark} theme={<ThemeSwitch dark={dark} onToggle={toggleTheme}/>}/>
  if(!user)return <Login {...{members,login,dark}} theme={<ThemeSwitch dark={dark} onToggle={toggleTheme}/>}/>
  const eventLine=<div className="event-line">{trigger}{!expanded&&<ModeSwitch/>}
   <button className="event-name" title="Schimbă evenimentul" onClick={()=>open('event')}><span/>{expanded&&event.name==='NIBIRU'?event.place:event.name}</button>
@@ -421,12 +466,13 @@ export function App({initialPage}={}){
    </>}
    <button aria-label={preparingMap?'Anulează încărcarea':'Închide'} onClick={()=>setMapRequest(null)}><X size={17}/></button>
  </div>:notice&&<div className="toast row" role="status"><CheckCircle2 size={18}/>{notice}</div>}
+ {online&&<CallLayer/>}
  </div></div></UI.Provider>
 }
 function Overlay({type,data}){
- const {go,open,close,active,event,setEvent,notify,monitor,user,can,logout,switchProfile,members}=useUI()
+ const {go,open,close,active,event,setEvent,notify,monitor,user,can,logout,switchProfile,members,online}=useUI()
  const drawer=['chat','notifications'].includes(type)
- const title=({editSetup:data?.title,chat:'Asistent AI',artistProfile:'Profil artist',artist:isEvent(data)?'Moment special':data?.id!=null?'Detalii artist':'Adaugă artist',moment:'Adaugă moment special',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul'})[type]
+ const title=({editSetup:data?.title,chat:'Asistent AI',artistProfile:'Profil artist',artist:isEvent(data)?'Moment special':data?.id!=null?'Detalii artist':'Adaugă artist',moment:'Adaugă moment special',confirm:data?.title,alert:'Detalii alertă',camera:'Previzualizare cameră',notifications:'Notificări',help:'Despre prototip',profile:'Profilul meu',event:'Evenimente',newEvent:'Eveniment nou',member:data?'Editează profilul':'Adaugă un coleg',form:data?.title,method:'Cum estimăm publicul',sendAlert:'Trimite o alertă în teren'})[type]
  const dialog=useRef()
  const [chosen,setChosen]=useState(user.id)
  useEffect(()=>{const prev=document.activeElement;dialog.current.focus();return()=>prev?.focus()},[])
@@ -445,10 +491,10 @@ function Overlay({type,data}){
   <p>{roles[user.role].description}</p>
   {can('echipa')&&<Button icon={Users} onClick={()=>go('echipa')}>Gestionează echipa</Button>}
   {can('configurare')&&<Button icon={Settings} onClick={()=>go('configurare')}>Configurare eveniment</Button>}
-  <label className="field">Profil demo<select className="role-picker" value={chosen} onChange={e=>setChosen(e.target.value)}>
+  {online?<p>Cont: <b>{user.username}</b>{user.team?' · '+user.team:''}</p>:<><label className="field">Profil demo<select className="role-picker" value={chosen} onChange={e=>setChosen(e.target.value)}>
    {members.map(m=><option key={m.id} value={m.id}>{m.name} · {roles[m.role].name}</option>)}
   </select></label>
-  <Button variant="primary" disabled={chosen===user.id} onClick={()=>switchProfile(chosen)}>Schimbă profilul</Button>
+  <Button variant="primary" disabled={chosen===user.id} onClick={()=>switchProfile(chosen)}>Schimbă profilul</Button></>}
   <button className="link" onClick={logout}>Deconectare</button>
  </>}
  {type==='member'&&<MemberForm member={data}/>}
@@ -467,6 +513,7 @@ function Overlay({type,data}){
  {type==='alert'&&<AlertDetail id={data}/>}
  {type==='camera'&&<CameraDetail {...data}/>}
  {type==='method'&&<Method/>}
+ {type==='sendAlert'&&<SendAlertForm/>}
  {type==='form'&&!data?.wizard&&<><p>{data.text}</p>{data.fields?<form className="stack" onSubmit={e=>{e.preventDefault();data.save?.(Object.fromEntries(new FormData(e.target)));close();notify(data.done||'Previzualizare actualizată')}}>{data.fields.map(([label,value],i)=><Field key={label} name={String(i)} required label={label} defaultValue={value}/>)}<Button variant="primary">{data.submit||'Salvează în demo'}</Button></form>:<Button onClick={close}>Închide</Button>}</>}
  </div>}</div></div>
 }

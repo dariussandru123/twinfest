@@ -10,6 +10,7 @@ fs.mkdirSync('dist',{recursive:true});
 for (const name of ['maplibre-gl.js','maplibre-gl.css','LICENSE.txt'])
   fs.copyFileSync('node_modules/maplibre-gl/dist/'+name,'dist/'+name);
 fs.copyFileSync('index.html','dist/index.html');
+fs.copyFileSync('field.html','dist/field.html');
 fs.mkdirSync('dist/media',{recursive:true})
 fs.writeFileSync('dist/'+dronePhotoPath,dronePhoto)
 for(const name of ['media/day-opening.png','media/day-thermal.png']){
@@ -49,17 +50,19 @@ for(const folder of ['media/day-1','media/day-1-thermal']){
  }
 }
 const options={entryPoints:['src/main.jsx'],bundle:true,loader:{'.geojson':'json','.webp':'dataurl'},outfile:'dist/app.js',minify:true,legalComments:'eof',define:{__DETAIL_WORKER__:JSON.stringify(worker),__PARALLEL_WORKER__:JSON.stringify(parallelWorker),__DAY_DETAILS__:JSON.stringify(detailFiles),'process.env.NODE_ENV':'"production"'}};
+// The field staff app: a separate, phone-sized page served by the same local server (/field).
+const field={...options,entryPoints:['src/field/main.jsx'],outfile:'dist/field.js'};
 if (dev){
- const ctx=await esbuild.context(options);
+ const contexts=await Promise.all([options,field].map(o=>esbuild.context(o)));
  try {
-   await ctx.rebuild();
-   await ctx.watch();
+   for(const ctx of contexts){await ctx.rebuild();await ctx.watch();}
    await serve({open:process.argv.includes('--open')});
  } catch (error) {
-   await ctx.dispose();
+   await Promise.all(contexts.map(ctx=>ctx.dispose()));
    throw error;
  }
 } else {
+ await esbuild.build(field);
  // Keep the JS and CSS from the same build when a dev watcher is active.
  const {outputFiles}=await esbuild.build({...options,write:false})
  const built=new Map(outputFiles.map(file=>[file.path.split(/[\\/]/).pop(),file.text]))

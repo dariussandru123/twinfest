@@ -21,6 +21,7 @@ import './check-simulation-events.mjs'
 import './check-motion.mjs'
 import './check-entrance.mjs'
 import './check-render-crowd.mjs'
+import './check-comms.mjs'
 import {cameraRevision} from './src/festival/camera-profile.js'
 import {afterPagePaint} from './src/festival/page-change.js'
 {
@@ -742,10 +743,20 @@ assert.doesNotMatch(renderPage('live'),/aria-controls="nav-simulare"/)
 assert.doesNotMatch(renderPage('program'),/Adaugă artist|Importă programul/)
 assert.doesNotMatch(renderPage('camere'),/Adaugă cameră/)
 assert.doesNotMatch(renderPage('camere'),/Simulează cadre AI/)
-assert.match(renderPage('teren'),/Configurația festivalului/)
+// Operators only see live operations; any other page falls back to live monitoring.
+const operatorPage=renderPage('teren')
+assert.match(operatorPage,/<h2>Monitorizare live<\/h2>/)
+assert.match(operatorPage,/href="#alerte"/)
+assert.doesNotMatch(operatorPage,/href="#(acasa|program|laborator|simulare|teren|echipa|configurare)"/)
 assert.doesNotMatch(renderPage('acasa'),/Confirmă configurația|Editează datele festivalului/)
 assert.match(renderPage('acasa'),/Monitorizare live/)
 demoAs('luca')
+// Analysts plan and review: no live operations and no alert bell; they land on the overview.
+const analystPage=renderPage('live')
+assert.match(analystPage,/href="#acasa" aria-current="page"/)
+assert.match(analystPage,/href="#(program|simulare|laborator)"/)
+assert.doesNotMatch(analystPage,/href="#(live|camere|alerte|comunicare)"/)
+assert.doesNotMatch(analystPage,/aria-label="Notificări/)
 const oldComparison=renderPage('scenarii')
 assert.match(oldComparison,/href="#simulare" aria-current="page"/)
 assert.match(oldComparison,/id="sim-scenarios" aria-label="Compară scenarii"/)
@@ -784,10 +795,11 @@ assert.doesNotMatch(alertsPage,/Surse monitorizate/)
  for(const id of ['daria','luca']){
   global.sessionStorage={getItem:key=>key==='festival-twin:demo-user'?id:key==='festival-twin:live-start:v1'?JSON.stringify({at:Date.now()-4000,rate:120,offset:250,paused:true}):null}
   const page=renderPage('alerte')
+  // Analysts have no live operations: the alert center falls back to their overview.
+  if(id==='luca'){assert.ok(!page.includes('class="incident-focus"')&&!page.includes('Atribuie echipei'));continue}
   assert.ok(page.includes('class="incident-focus"')&&page.includes('Barieră coborâtă'))
   assert.ok(page.includes('class="map-target"')&&page.includes('>Localizează</button>'))
-  assert.equal(page.includes('Atribuie echipei'),id==='daria')
-  assert.equal(page.includes('Marchează ca rezolvată'),id==='daria')
+  assert.ok(page.includes('Atribuie echipei')&&page.includes('Marchează ca rezolvată'))
  }
  global.sessionStorage=saved
 }
@@ -795,7 +807,7 @@ for(const screen of [livePage,cameraPage,renderPage('acasa'),renderPage('simular
  assert.doesNotMatch(screen,/class="hazard-button/)
 }
 assert.match(livePage,/role="progressbar" aria-label="Progresul zilei de festival"/)
-assert.match(livePage,/class="ops-toggle"[^>]*>.*?Pauză<\/button>/)
+assert.match(livePage,/class="btn primary ops-toggle"[^>]*>.*?Pauză<\/button>/)
 assert.match(livePage,/aria-label="Viteza redării"[^>]*>.*?selected=""[^>]*>120×/)
 assert.match(cameraPage,/Simulat · 120×/)
 assert.doesNotMatch(cameraPage,/class="ops-player"|>Pauză</)

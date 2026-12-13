@@ -3,3 +3,4 @@ dist/
 camera-archive/
 *.zip
 .env*
+comms-data/

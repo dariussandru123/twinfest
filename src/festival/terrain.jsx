@@ -8,7 +8,7 @@ import {densityColors,densityLabels} from '../photo-layer'
 import {Site,MapTarget,markerTone} from './alert-map'
 import {densityReadings,placeDensities} from './live-density'
 import {alertPosition,densityBand,densityText,mapReadings,cameraMarker,viewport,placeLabels} from './live-map'
-import {useUI,IconButton,Head,Photo,fmt,time,alertTime} from './ui'
+import {useUI,Button,IconButton,Head,Photo,fmt,time,alertTime} from './ui'
 
 const home=[370,249]
 function PhotoPoints({points,project}){
@@ -296,9 +296,9 @@ function LivePlayer(){
    <div><i style={{width:progress*100+'%'}}/></div>
    <time>{time(open)}</time><time>{time(close)}{close>=1440&&' +1'}</time>
   </div>
-  <button type="button" className="ops-toggle" onClick={toggle} title={ended?'Reia de la '+time(open):paused?'Continuă de la '+current:'Pune redarea în pauză'}>
+  <Button type="button" variant="primary" className="ops-toggle" onClick={toggle} title={ended?'Reia de la '+time(open):paused?'Continuă de la '+current:'Pune redarea în pauză'}>
    <Icon size={15} aria-hidden="true" fill={ended?'none':'currentColor'}/>{action}
-  </button>
+  </Button>
   <label className="ops-rate">
    <select aria-label="Viteza redării" title="Multiplicator de timp" value={rate} onChange={e=>setRate(Number(e.target.value))}>
     {LIVE_RATES.map(n=><option key={n} value={n}>{n}×</option>)}

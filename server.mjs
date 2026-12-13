@@ -10,12 +10,14 @@ import { visionRoute } from './vision-api.mjs'
 import { cartoRoute,basemapKey } from './carto.mjs'
 import { artistRoute } from './artists.mjs'
 import { assistantRoute, loadModels } from './assistant.mjs'
+import { commsRoute, isCommsPath } from './comms.mjs'
 
 // Only serve the built frontend. Never expose the source tree or local configuration.
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'],
   ['/app.js', 'app.js'], ['/app.css', 'app.css'],
   ['/maplibre-gl.js', 'maplibre-gl.js'], ['/maplibre-gl.css', 'maplibre-gl.css'],
+  ['/field', 'field.html'], ['/field.js', 'field.js'], ['/field.css', 'field.css'],
   ['/LICENSE.txt', 'LICENSE.txt'], ['/'+dronePhotoPath,dronePhotoPath],
   ['/media/day-opening.png','media/day-opening.png'],
   ['/media/day-thermal.png','media/day-thermal.png']
@@ -31,6 +33,7 @@ async function respond(req, res) {
     res.writeHead(403).end()
     return
   }
+  if (isCommsPath(path)) return commsRoute(req,res)
   if (path.startsWith('/api/carto/')) return cartoRoute(req,res)
   if (req.url === '/api/gis') return aiRoute(req,res)
   if (req.url === '/api/assistant' || req.url === '/api/assistant/models') return assistantRoute(req,res)
@@ -79,13 +82,13 @@ export async function serve({open = false, check = false} = {}) {
         }
       }
       const url = 'http://localhost:' + port + '/'
-      const paths = ['','app.js','app.css','maplibre-gl.js','maplibre-gl.css']
+      const paths = ['','app.js','app.css','maplibre-gl.js','maplibre-gl.css','field','field.js','field.css']
       await Promise.all(paths.map(async path => {
         const response = await fetch(url + path, {signal: AbortSignal.timeout(4000)})
         if (response.status !== 200 || !(await response.arrayBuffer()).byteLength)
           throw Error('Verificarea a esuat pentru ' + url + path + '. Ruleaza npm run build.')
       }))
-      console.log('Festival Twin  ' + url + '  (HTTP 200, 5/5 fisiere)')
+      console.log('Festival Twin  ' + url + '  (HTTP 200, '+paths.length+'/'+paths.length+' fisiere)  · Aplicatia de teren: '+url+'field')
       const photo=await fetch(url+dronePhotoPath,{signal:AbortSignal.timeout(4000)})
       if(!photo.ok||photo.headers.get('content-type')!=='image/png'||!Buffer.from(await photo.arrayBuffer()).equals(dronePhoto))
         throw Error('Fotografia etalon a dronei nu corespunde originalului.')

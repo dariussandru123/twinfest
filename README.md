@@ -134,6 +134,24 @@ După finalizare, redarea locală pornește în buclă cu 3 secunde pentru fieca
 
 Termoviziunea imită aspectul unei camere în infraroșu și nu măsoară temperaturi. Numărătorile demo ghidează densitatea din imagine. Aplicația nu numără persoane din pixeli.
 
+## Conturi, alerte în teren și apeluri
+
+Când serverul local rulează, aplicația folosește conturi reale cu parolă, păstrate pe acest calculator în `comms-data/comms.json` (ignorat de git). Fișierul HTML offline păstrează profilurile demonstrative fără parolă.
+
+- **Camera de control** (`http://localhost:5173/`): Administrator `mara`, Coordonator `andrei`, Operator `daria`, Analist `luca`.
+- **Aplicația de teren** (`http://localhost:5173/field`): `ioana` și `radu` (Echipă acces), `vlad` (Echipă tehnică), `elena` (Coordonare teren).
+- Parola demo este `festival` pentru toate conturile. Pe ecranul de conectare, apasă un cont ca să completezi formularul.
+
+Fiecare filă are propria sesiune, deci poți deschide în același browser camera de control într-o fereastră și câțiva colegi din teren în altele. Nimic nu este expus în rețea: serverul răspunde doar la `localhost`.
+
+**Alerte.** Coordonatorii, operatorii și administratorii trimit o alertă nouă din **Alerte → Trimite alertă** sau trimit în teren o alertă simulată din detaliile ei. Destinatarul este o persoană, o echipă sau toată echipa. În aplicația de teren, alerta apare cu sunet și vibrație. Primul coleg care apasă **Preiau** o preia, apoi o marchează **Rezolvată**. Camera de control vede fiecare pas, cu ora și persoana.
+
+**Mesaje.** În **Timp real → Comunicare** vezi personalul din teren, cine este conectat și ce alertă are în lucru. Poți scrie fiecărei persoane sau canalului **Toată echipa**. Colegii din teren își scriu și între ei.
+
+**Apeluri vocale și video.** Apelurile merg direct între browsere (WebRTC), fără servere externe. Serverul local transmite doar mesajele de inițiere. Dacă o filă nu poate folosi camera sau microfonul, apelul continuă cu o imagine desenată și fără sunet. Coordonatorul poate **transfera** un apel activ: persoana din teren îl sună imediat pe colegul ales, iar coordonatorul iese din apel. Cu mai multe file pe același calculator, folosește căști sau oprește microfonul într-una dintre ele, altfel apare ecou.
+
+Administratorul creează, modifică și șterge conturi din **Echipă**, cu utilizator, parolă, rol și echipă. Contorul de mesaje necitite și alertele preluate apar ca notificări în orice pagină.
+
 ## Configurare
 
 Teren GIS afișează planul salvat în browser sau demonstrația NIBIRU. Schimbă numele, importă un fișier sau continuă cu harta existentă. „Deschide harta” păstrează în browser versiunea modificată. „Configurare AI” te aduce înapoi din editor.

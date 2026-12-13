@@ -1,7 +1,9 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react'
-import {AlertTriangle,ArrowUpRight,Check,CheckCircle2,ChevronDown,ChevronRight,Clock,LocateFixed,MapPin,Map as MapIcon,Radio,Settings,Users,Video,X} from 'lucide-react'
+import {AlertTriangle,ArrowUpRight,Check,CheckCircle2,ChevronDown,ChevronRight,Clock,LocateFixed,MapPin,Map as MapIcon,Radio,Send,Settings,Users,Video,X} from 'lucide-react'
 import {TEAMS} from './actions'
-import {useUI,alertTime,colors,recoveryNote} from './ui'
+import {useUI,alertTime,colors,recoveryNote,Button,IconButton} from './ui'
+import {FieldDispatch,levelColor} from './comms-page'
+import {sendAlert,updateAlert} from '../comms/client'
 import {projectPlan} from './plan'
 import {alertPosition,mapReadings} from './live-map'
 import {IncidentMap} from './alert-map'
@@ -19,8 +21,8 @@ function TeamNotice({received}){
  const {team,id}=received
  return <div className="team-notice" role="status">
   <Radio size={20}/><span><b>Localizare primită · {team} · {received.when}{received.exercise&&' · Exercițiu'}</b>{received.label} · {received.place}</span>
-  <button onClick={()=>go('live',received.zone,false,received)}><LocateFixed size={17}/>Localizează</button>
-  <button aria-label="Închide localizarea" onClick={()=>teamLocations.dismiss(id)}><X size={16}/></button>
+  <Button variant="primary" icon={LocateFixed} onClick={()=>go('live',received.zone,false,received)}>Localizează</Button>
+  <IconButton label="Închide localizarea" icon={X} onClick={()=>teamLocations.dismiss(id)}/>
  </div>
 }
 
@@ -51,18 +53,29 @@ function TeamSelect({value,change,filter=false}){
  </label>
 }
 
+// With the comms server online, assigning sends the alert to that team's phones and resolving closes it there too.
+// Offline (demo), both only change this browser's alert log.
 function Dispatch({item,map}){
- const {can,status,setStatus,notify,teamLocations}=useUI()
- const {id}=item,current=status[id],assigned=current?.state==='În lucru',closed=resolved(current)
+ const {can,status,setStatus,notify,teamLocations,online}=useUI()
+ const {id}=item,current=status[id],closed=resolved(current)
+ const sent=current?.state==='Trimisă',working=current?.state==='În lucru',assigned=sent||working
  const responsible=owner(item,status)
  const [team,pick]=useState(responsible)
+ const [busy,setBusy]=useState(false)
  const changed=responsible!==team
- function update(state){
-  if(closed||!can('editAlerts'))return
+ async function update(state){
+  if(closed||!can('editAlerts')||busy)return
   const next=state==='Rezolvată'?responsible:team
+  setBusy(true)
+  try{
+   if(online&&state==='În lucru')await sendAlert({key:item.remote?.key??'sim-'+id,title:item.title,desc:item.desc,
+     level:item.level in levelColor?item.level:'Ridicată',site:item.site,zone:item.zone??-1,team:next})
+   else if(online&&item.remote)await updateAlert(item.remote.id,'Rezolvată')
+  }catch(err){notify(err.message);setBusy(false);return}
+  setBusy(false)
   setStatus(prev=>resolved(prev[id])?prev:{...prev,[id]:{state,team:next}})
   if(state==='În lucru')teamLocations.share(map.location(item,next))
-  notify(state==='Rezolvată'?'Alertă rezolvată · '+item.site:'Alertă atribuită · '+next)
+  notify(state==='Rezolvată'?'Alertă rezolvată · '+item.site:(online?'Alertă trimisă în teren · ':'Alertă atribuită · ')+next)
  }
  return <div className="dispatch">
   <div className="dispatch-owner">
@@ -70,20 +83,20 @@ function Dispatch({item,map}){
    {!closed&&can('editAlerts')?<TeamSelect value={team} change={pick}/>:<strong><Users size={17}/>{responsible}</strong>}
   </div>
   {!closed&&can('editAlerts')&&<>
-   {(!assigned||changed)&&<button className="dispatch-assign" onClick={()=>update('În lucru')}>
-    <Users size={16}/>{assigned?'Reatribuie':'Atribuie echipei'}
-   </button>}
-   {assigned&&!changed&&<span className="dispatch-progress"><Check size={16}/>În lucru</span>}
-   <button className="dispatch-resolve" disabled={changed} onClick={()=>update('Rezolvată')}>
-    <CheckCircle2 size={17}/>Marchează ca rezolvată
-   </button>
+   {(!assigned||changed)&&<Button variant="primary" icon={online?Send:Users} className="dispatch-assign" disabled={busy} onClick={()=>update('În lucru')}>
+    {online?(assigned?'Retrimite echipei':'Trimite echipei'):(assigned?'Reatribuie':'Atribuie echipei')}
+   </Button>}
+   {assigned&&!changed&&<span className="dispatch-progress"><Check size={16}/>{sent?'Trimisă · așteaptă preluarea':'În lucru'}</span>}
+   <Button icon={CheckCircle2} className="dispatch-resolve" disabled={changed||busy} onClick={()=>update('Rezolvată')}>
+    Marchează ca rezolvată
+   </Button>
   </>}
   {closed&&<strong className="dispatch-done"><CheckCircle2 size={18}/>{current.automaticAt!=null?'Rezolvată automat':'Rezolvată'}</strong>}
  </div>
 }
 
 function Incident({item:a,map}){
- const {status}=useUI()
+ const {status,online,can}=useUI()
  const [camera,viewCamera]=useState(false)
  const state=status[a.id],closed=resolved(state),pin=map.location(a)
  const gis=<IncidentMap pos={pin.pos} level={a.level} site={a.site} projection={map.projection} clear={closed||!!a.recovery} onLocate={()=>map.locate(a)}/>
@@ -111,6 +124,7 @@ function Incident({item:a,map}){
    {camera?<AlertFrame item={a} onLocate={()=>map.locate(a)} fallback={gis}/>:gis}
   </div>
   <Dispatch key={owner(a,status)} item={a} map={map}/>
+  {online&&can('editAlerts')&&(a.remote||!resolved(status[a.id]))&&<FieldDispatch issue={a}/>}
  </article>
 }
 
@@ -140,7 +154,7 @@ function EmptyAlerts({projection,filtered,reset}){
 }
 
 export function AlertPage(){
- const {status,open,monitor,issues,can,teamLocations}=useUI()
+ const {status,open,monitor,issues,can,online,teamLocations}=useUI()
  const {view:{filter,team,selection},setView,received}=teamLocations
  const change=patch=>setView(prev=>({...prev,selection:null,...patch}))
  const notices=filter===2?[]:received.filter(p=>!team||p.team===team)
@@ -166,10 +180,11 @@ export function AlertPage(){
    <h2>Centrul de alerte</h2>
    <span><i/>{alertTime(minute)} · {demo?'Exercițiu':ended?'Încheiat':paused?'În pauză':'Simulat'}</span>
    {can('editCameras')&&globalThis.location?.protocol!=='file:'&&<span>Unele alerte generează imagini AI și consumă credit</span>}
-   {can('configurare')&&<button aria-label="Preferințe alerte" title="Preferințe alerte" onClick={()=>open('editSetup',{title:'Limite și alerte',step:6})}><Settings size={19}/></button>}
+   {online&&can('editAlerts')&&<Button variant="primary" icon={Send} className="alert-send" onClick={()=>open('sendAlert')}>Trimite alertă</Button>}
+   {can('configurare')&&<button className="alert-settings" aria-label="Preferințe alerte" title="Preferințe alerte" onClick={()=>open('editSetup',{title:'Limite și alerte',step:6})}><Settings size={19}/></button>}
   </div>
   <div className="incident-toolbar">
-   <div role="group" aria-label="Stare alertă" className="incident-tabs">{states.map((label,i)=>
+   <div role="group" aria-label="Stare alertă" className="tabs incident-tabs">{states.map((label,i)=>
     <button key={i} aria-pressed={filter===i} onClick={()=>change({filter:i})}>{label} <b>{groups[i].length}</b></button>
    )}</div>
    <TeamSelect value={team} change={team=>change({team})} filter/>

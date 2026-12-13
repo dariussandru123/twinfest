@@ -165,7 +165,7 @@ export function Team(){
  <Panel title="Membri și permisiuni">{members.map(m=>
   <button key={m.id} className="alert" onClick={()=>m.id===user.id?open('profile'):open('member',m)}>
    <span className="demo-avatar">{initials(m.name)}</span>
-   <div className="grow"><strong>{m.name}{user.id===m.id?' (tu)':''}</strong><p>{roles[m.role].name}</p></div>
+   <div className="grow"><strong>{m.name}{user.id===m.id?' (tu)':''}</strong><p>{roles[m.role]?.name}{m.team?' · '+m.team:''}{m.username?' · '+m.username:''}</p></div>
    <span className="link">{user.id===m.id?'Profilul meu':'Editează'}</span>
   </button>)}</Panel></>
 }
